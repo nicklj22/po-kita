@@ -1,0 +1,194 @@
+@use('App\Enums\BatchStatus')
+@use('App\Enums\DpType')
+
+@php
+    $downPayment = match ($batch->dp_type) {
+        DpType::None => __('none, buyers pay in full'),
+        DpType::Percent => __(':value% of the order', ['value' => $batch->dp_value]),
+        DpType::Fixed => __(':amount per order', ['amount' => rupiah($batch->dp_value)]),
+    };
+
+    $actions = [
+        BatchStatus::Open->value => __('Open for orders'),
+        BatchStatus::Closed->value => __('Close orders'),
+        BatchStatus::Fulfilling->value => __('Start fulfilment'),
+        BatchStatus::Completed->value => __('Mark completed'),
+    ];
+
+    $status = $batch->displayStatus();
+@endphp
+
+<x-layouts::app :title="$batch->title">
+    <div class="w-full max-w-3xl space-y-8">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <flux:heading size="xl" level="1">{{ $batch->title }}</flux:heading>
+                    <x-batch-status :status="$status" />
+                </div>
+                <flux:subheading size="lg">
+                    {{ __('Opens :opens · Closes :closes', ['opens' => datetime_wib($batch->opens_at), 'closes' => datetime_wib($batch->closes_at)]) }}
+                </flux:subheading>
+            </div>
+
+            <flux:button icon="pencil-square" class="h-11!" :href="route('batches.edit', $batch)" wire:navigate>{{ __('Edit') }}</flux:button>
+        </div>
+
+        <x-batch-nav :batch="$batch" />
+
+        @if (session('status'))
+            <flux:callout icon="check-circle" :heading="session('status')" />
+        @endif
+
+        @error('status')
+            <flux:callout variant="danger" icon="x-circle" :heading="$message" />
+        @enderror
+
+        @error('product')
+            <flux:callout variant="danger" icon="x-circle" :heading="$message" />
+        @enderror
+
+        <section class="space-y-3">
+            <flux:heading size="lg" level="2">{{ __('Order link') }}</flux:heading>
+            <div x-data="{ copied: false }" class="space-y-2">
+                <flux:input x-ref="link" :value="route('batches.public', $batch)" :aria-label="__('Order link')" readonly onclick="this.select()" />
+                <div class="flex flex-wrap gap-2">
+                    <flux:button
+                        icon="clipboard-document"
+                        class="h-11!"
+                        x-on:click="copied = await copyText($refs.link); setTimeout(() => copied = false, 2000)"
+                    >
+                        <span x-show="! copied">{{ __('Copy link') }}</span>
+                        <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
+                    </flux:button>
+                    <flux:button icon="arrow-top-right-on-square" class="h-11!" :href="route('batches.public', $batch)" target="_blank">{{ __('Open the page') }}</flux:button>
+                </div>
+            </div>
+            <flux:text>
+                {{ $batch->status === BatchStatus::Draft
+                    ? __('Buyers can open this link once you open the batch. Until then, only you can preview it.')
+                    : __('Post this link on Instagram, TikTok, or WhatsApp.') }}
+            </flux:text>
+        </section>
+
+        <section class="space-y-3">
+            <flux:heading size="lg" level="2">{{ __('Status') }}</flux:heading>
+            <flux:text>{{ __('Down payment: :dp.', ['dp' => $downPayment]) }}</flux:text>
+
+            @if ($status !== $batch->status)
+                <flux:text>{{ __('Its closing time has passed, so buyers can no longer order.') }}</flux:text>
+            @endif
+
+            @if ($status->nextStatuses() === [])
+                <flux:text>{{ __('This batch is :status, so its status can no longer change.', ['status' => strtolower($status->label())]) }}</flux:text>
+            @else
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($status->nextStatuses() as $next)
+                        @if ($next === BatchStatus::Cancelled)
+                            <flux:modal.trigger name="cancel-batch">
+                                <flux:button variant="ghost" icon="x-mark" class="h-11!">{{ __('Cancel batch') }}</flux:button>
+                            </flux:modal.trigger>
+                        @else
+                            <form method="POST" action="{{ route('batches.status', $batch) }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="{{ $next->value }}">
+
+                                <flux:button type="submit" :variant="$loop->first ? 'primary' : 'filled'" class="h-11!">{{ $actions[$next->value] }}</flux:button>
+                            </form>
+                        @endif
+                    @endforeach
+                </div>
+
+                @if ($status->canMoveTo(BatchStatus::Cancelled))
+                    <flux:modal name="cancel-batch" class="max-w-md">
+                        <form method="POST" action="{{ route('batches.status', $batch) }}" class="space-y-6">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="status" value="{{ BatchStatus::Cancelled->value }}">
+
+                            <div>
+                                <flux:heading size="lg">{{ __('Cancel :title?', ['title' => $batch->title]) }}</flux:heading>
+                                <flux:subheading>{{ __('Buyers can no longer order, and the batch cannot be reopened. Orders already placed are not changed.') }}</flux:subheading>
+                            </div>
+
+                            <div class="flex justify-end space-x-2 rtl:space-x-reverse">
+                                <flux:modal.close>
+                                    <flux:button variant="filled" class="h-11!">{{ __('Keep batch') }}</flux:button>
+                                </flux:modal.close>
+
+                                <flux:button variant="danger" type="submit" class="h-11!">{{ __('Cancel batch') }}</flux:button>
+                            </div>
+                        </form>
+                    </flux:modal>
+                @endif
+            @endif
+        </section>
+
+        <section class="space-y-3">
+            <div class="flex items-center justify-between gap-4">
+                <flux:heading size="lg" level="2">{{ __('Products') }}</flux:heading>
+                <flux:button icon="plus" class="h-11!" :href="route('batches.products.create', $batch)" wire:navigate>{{ __('Add product') }}</flux:button>
+            </div>
+
+            @if ($batch->products->isEmpty())
+                <flux:callout icon="cube" :heading="__('No products yet')" :text="__('Add at least one product before you open the batch.')" />
+            @else
+                <div class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                    @foreach ($batch->products as $product)
+                        @php($canDelete = auth()->user()->can('delete', $product))
+                        <div class="flex flex-wrap items-center gap-4 p-4">
+                            @if ($product->imageUrl())
+                                <img src="{{ $product->imageUrl() }}" alt="" class="size-14 shrink-0 rounded-md border border-zinc-200 object-cover dark:border-zinc-700">
+                            @endif
+
+                            <div class="min-w-0 flex-1">
+                                <flux:heading>{{ $product->name }}</flux:heading>
+                                <flux:text>
+                                    {{ rupiah($product->price) }} · {{ $product->quota === null ? __('no quota') : __('quota :quota', ['quota' => $product->quota]) }}
+                                </flux:text>
+                                @if ($product->variants->isNotEmpty())
+                                    <flux:text>
+                                        {{ $product->variants->map(fn ($variant) => $variant->extra_price > 0 ? $variant->name.' (+'.rupiah($variant->extra_price).')' : $variant->name)->join(', ') }}
+                                    </flux:text>
+                                @endif
+                            </div>
+
+                            <div class="flex gap-2">
+                                <flux:button icon="pencil-square" class="h-11!" :href="route('products.edit', $product)" wire:navigate>{{ __('Edit') }}</flux:button>
+
+                                @if ($canDelete)
+                                    <flux:modal.trigger :name="'delete-product-'.$product->id">
+                                        <flux:button variant="ghost" icon="trash" class="h-11!">{{ __('Delete') }}</flux:button>
+                                    </flux:modal.trigger>
+                                @endif
+                            </div>
+
+                            @if ($canDelete)
+                                <flux:modal :name="'delete-product-'.$product->id" class="max-w-md">
+                                    <form method="POST" action="{{ route('products.destroy', $product) }}" class="space-y-6">
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <div>
+                                            <flux:heading size="lg">{{ __('Delete :name?', ['name' => $product->name]) }}</flux:heading>
+                                            <flux:subheading>{{ __('The product and its variants are removed from this batch.') }}</flux:subheading>
+                                        </div>
+
+                                        <div class="flex justify-end space-x-2 rtl:space-x-reverse">
+                                            <flux:modal.close>
+                                                <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
+                                            </flux:modal.close>
+
+                                            <flux:button variant="danger" type="submit" class="h-11!">{{ __('Delete') }}</flux:button>
+                                        </div>
+                                    </form>
+                                </flux:modal>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    </div>
+</x-layouts::app>
