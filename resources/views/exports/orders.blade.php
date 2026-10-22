@@ -1,0 +1,41 @@
+<x-exports.layout :title="__('Orders')" :batch="$batch">
+    @if ($orders->isEmpty())
+        <p>{{ __('No orders match these filters.') }}</p>
+    @else
+        {{-- dompdf needs about 750 MB for 1,000 orders in one table, and about 250 MB in tables of 50. --}}
+        @foreach ($orders->chunk(50) as $chunk)
+            <table>
+                <thead>
+                    <tr>
+                        <th>{{ __('Order') }}</th>
+                        <th>{{ __('Buyer') }}</th>
+                        <th>{{ __('Address') }}</th>
+                        <th>{{ __('Items') }}</th>
+                        <th class="num">{{ __('Subtotal') }}</th>
+                        <th class="num">{{ __('Paid') }}</th>
+                        <th>{{ __('Status') }}</th>
+                        <th>{{ __('Tracking number') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($chunk as $order)
+                        <tr>
+                            <td>{{ $order->code }}<br>{{ $order->created_at?->format('j M Y, H:i') }}</td>
+                            <td>{{ $order->customer_name }}<br>{{ $order->customer_whatsapp }}</td>
+                            <td>{{ $order->shipping_address }}</td>
+                            <td>
+                                @foreach ($order->items as $item)
+                                    {{ $item->item_name }} x{{ $item->qty }}@unless ($loop->last)<br>@endunless
+                                @endforeach
+                            </td>
+                            <td class="num">{{ rupiah($order->subtotal) }}</td>
+                            <td class="num">{{ rupiah($order->amount_paid) }}</td>
+                            <td>{{ $order->payment_status->label() }}<br>{{ $order->fulfillment_status->label() }}</td>
+                            <td>{{ $order->tracking_number }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endforeach
+    @endif
+</x-exports.layout>

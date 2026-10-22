@@ -1,0 +1,263 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\BatchStatus;
+use App\Enums\DpType;
+use App\Enums\PaymentStatus;
+use Carbon\CarbonImmutable;
+use Database\Factories\BatchFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * @property int $id
+ * @property int $store_id
+ * @property string $title
+ * @property string $slug
+ * @property BatchStatus $status
+ * @property CarbonImmutable $opens_at
+ * @property CarbonImmutable $closes_at
+ * @property DpType $dp_type
+ * @property int $dp_value
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
+#[Fillable(['title', 'slug', 'opens_at', 'closes_at', 'dp_type', 'dp_value'])]
+class Batch extends Model
+{
+    /** @use HasFactory<BatchFactory> */
+    use HasFactory;
+
+    /**
+     * The model's default values for attributes.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => BatchStatus::Draft->value,
+        'dp_type' => DpType::None->value,
+        'dp_value' => 0,
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => BatchStatus::class,
+            'opens_at' => 'datetime',
+            'closes_at' => 'datetime',
+            'dp_type' => DpType::class,
+            'dp_value' => 'integer',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Store, $this>
+     */
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    /**
+     * Each loaded product gets this batch as its `batch`, so a list of products does not load it again.
+     *
+     * @return HasMany<Product, $this>
+     */
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class)->chaperone();
+    }
+
+    /**
+     * @return HasMany<Order, $this>
+     */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    /**
+     * @return HasMany<Order, $this>
+     */
+    public function activeOrders(): HasMany
+    {
+        return $this->orders()->active();
+    }
+
+    /**
+     * Active orders still waiting for their first payment.
+     *
+     * @return HasMany<Order, $this>
+     */
+    public function unpaidOrders(): HasMany
+    {
+        return $this->activeOrders()->where('payment_status', PaymentStatus::Unpaid);
+    }
+
+    /**
+     * Checked on every order, so the deadline holds even when the scheduler is not running.
+     */
+    public function isAcceptingOrders(): bool
+    {
+        return $this->status === BatchStatus::Open
+            && now()->greaterThanOrEqualTo($this->opens_at)
+            && now()->lessThan($this->closes_at)
+            && $this->store->user->suspended_at === null;
+    }
+
+    /**
+     * Buyers can no longer order once the closing time passes, so seller pages show an open batch as closed
+     * from then on, before the hourly job saves it.
+     */
+    public function displayStatus(): BatchStatus
+    {
+        return $this->status === BatchStatus::Open && now()->greaterThanOrEqualTo($this->closes_at)
+            ? BatchStatus::Closed
+            : $this->status;
+    }
+
+    /**
+     * Percentages round up to whole rupiah, and no down payment exceeds the subtotal.
+     */
+    public function dpAmountFor(int $subtotal): int
+    {
+        return match ($this->dp_type) {
+            DpType::None => 0,
+            DpType::Percent => min((int) ceil($subtotal * $this->dp_value / 100), $subtotal),
+            DpType::Fixed => min($this->dp_value, $subtotal),
+        };
+    }
+
+    /**
+     * Prices the buyer's items from the loaded products. Items whose product or variant is gone are left out,
+     * and a product with variants needs one.
+     *
+     * @param  array<int, array{product_id: int, variant_id: int|null, qty: int}>  $items
+     * @return Collection<int, array{product: Product, variant: ProductVariant|null, name: string, unit_price: int, qty: int}>
+     */
+    public function priceItems(array $items): Collection
+    {
+        return collect($items)->map(function (array $item) {
+            $product = $this->products->firstWhere('id', $item['product_id']);
+            $variant = $product?->variants->firstWhere('id', $item['variant_id']);
+
+            if ($product === null || $variant?->id !== $item['variant_id'] || ($variant === null && $product->variants->isNotEmpty())) {
+                return null;
+            }
+
+            return [
+                'product' => $product,
+                'variant' => $variant,
+                'name' => $variant === null ? $product->name : "{$product->name} ({$variant->name})",
+                'unit_price' => $product->price + ($variant->extra_price ?? 0),
+                'qty' => $item['qty'],
+            ];
+        })->filter()->values();
+    }
+
+    /**
+     * What the seller has to buy or make: committed orders' items per product, then per copied item name,
+     * so a renamed or removed variant keeps its own line.
+     *
+     * @return Collection<int, array{product: Product, qty: int, total: int, lines: Collection<int, array{name: string, qty: int, total: int}>}>
+     */
+    public function recap(): Collection
+    {
+        return $this->products()
+            ->whereHas('committedOrderItems')
+            ->with(['committedOrderItems' => fn ($items) => $items->orderBy('item_name')->orderBy('id')])
+            ->orderBy('id')
+            ->get()
+            ->map(function (Product $product) {
+                $lines = [];
+                $qty = 0;
+                $total = 0;
+
+                foreach ($product->committedOrderItems as $item) {
+                    $line = $lines[$item->item_name] ?? ['name' => $item->item_name, 'qty' => 0, 'total' => 0];
+                    $line['qty'] += $item->qty;
+                    $line['total'] += $item->qty * $item->unit_price;
+                    $lines[$item->item_name] = $line;
+
+                    $qty += $item->qty;
+                    $total += $item->qty * $item->unit_price;
+                }
+
+                return ['product' => $product, 'qty' => $qty, 'total' => $total, 'lines' => collect(array_values($lines))];
+            })
+            ->values();
+    }
+
+    /**
+     * Checks the move against the current row, locked, so the closing job or another tab
+     * cannot overwrite a status the seller changed after this copy was loaded.
+     * An open batch past its closing time also moves on as the closed batch the seller sees.
+     *
+     * @throws ValidationException when the move is not allowed
+     */
+    public function updateStatus(BatchStatus $status): void
+    {
+        DB::transaction(function () use ($status) {
+            $fresh = self::query()->lockForUpdate()->findOrFail($this->id);
+            $this->setRawAttributes($fresh->getAttributes(), sync: true);
+
+            if (! $this->status->canMoveTo($status) && ! $this->displayStatus()->canMoveTo($status)) {
+                throw ValidationException::withMessages([
+                    'status' => __('A batch that is :from cannot be changed to :to.', [
+                        'from' => strtolower($this->displayStatus()->label()),
+                        'to' => strtolower($status->label()),
+                    ]),
+                ]);
+            }
+
+            if ($status === BatchStatus::Open) {
+                $this->ensureReadyToOpen();
+            }
+
+            $this->status = $status;
+            $this->save();
+        });
+    }
+
+    /**
+     * Orders with money received fill every product's quota, so the batch can close early. Unpaid orders do not count:
+     * the seller may still cancel them, and a closed batch cannot reopen. Needs the `withCommittedQuantity()` scope.
+     */
+    public function isSoldOut(): bool
+    {
+        return $this->products->isNotEmpty()
+            && $this->products->every(fn (Product $product) => $product->quota !== null && (int) $product->committed_quantity >= $product->quota);
+    }
+
+    /**
+     * @throws ValidationException when buyers could not order or pay yet
+     */
+    private function ensureReadyToOpen(): void
+    {
+        if (! $this->products()->exists()) {
+            throw ValidationException::withMessages(['status' => __('Add at least one product before opening the batch.')]);
+        }
+
+        if (now()->greaterThanOrEqualTo($this->closes_at)) {
+            throw ValidationException::withMessages(['status' => __('Set a closing time in the future before opening the batch.')]);
+        }
+
+        $midtransIsSetUp = filled(config('services.midtrans.server_key')) && filled(config('services.midtrans.client_key'));
+
+        if (! $midtransIsSetUp && ! $this->store->paymentMethods()->exists()) {
+            throw ValidationException::withMessages(['status' => __('Add a payment account before opening the batch, so buyers know where to pay.')]);
+        }
+    }
+}

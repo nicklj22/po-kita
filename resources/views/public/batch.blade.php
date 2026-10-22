@@ -1,0 +1,51 @@
+@use('App\Enums\BatchStatus')
+@use('App\Enums\DpType')
+
+@php
+    $store = $batch->store;
+    $description = $batch->status === BatchStatus::Open && $batch->closes_at->isFuture()
+        ? __('Pre-order from :store. Orders close :date.', ['store' => $store->name, 'date' => datetime_wib($batch->closes_at)])
+        : __('Pre-order from :store.', ['store' => $store->name]);
+
+    $notice = match (true) {
+        $batch->status === BatchStatus::Draft, $batch->isAcceptingOrders() => null,
+        $store->user->suspended_at !== null => __('This store is not taking orders right now.'),
+        $batch->status === BatchStatus::Cancelled => __('This PO was cancelled.'),
+        $batch->status === BatchStatus::Open && $batch->opens_at->isFuture() => __('Orders open :date.', ['date' => datetime_wib($batch->opens_at)]),
+        default => __('This PO is no longer taking orders.'),
+    };
+
+    $downPayment = match ($batch->dp_type) {
+        DpType::None => null,
+        DpType::Percent => __('Pay a :value% down payment when you order, and the rest when your order is ready.', ['value' => $batch->dp_value]),
+        DpType::Fixed => __('Pay a :amount down payment when you order, and the rest when your order is ready.', ['amount' => rupiah($batch->dp_value)]),
+    };
+@endphp
+
+<x-layouts::public
+    :title="$batch->title"
+    :description="$description"
+    :image="$batch->products->first(fn ($product) => $product->image_path !== null)?->imageUrl() ?? $store->logoUrl()"
+>
+    <div class="space-y-6">
+        <x-store-header :store="$store" />
+
+        <div class="space-y-1">
+            <flux:heading size="xl" level="1">{{ $batch->title }}</flux:heading>
+            @if ($batch->closes_at->isFuture() && in_array($batch->status, [BatchStatus::Draft, BatchStatus::Open], true))
+                <flux:text>{{ __('Orders close :date.', ['date' => datetime_wib($batch->closes_at)]) }}</flux:text>
+            @endif
+            @if ($downPayment)
+                <flux:text>{{ $downPayment }}</flux:text>
+            @endif
+        </div>
+
+        @if ($batch->status === BatchStatus::Draft)
+            <flux:callout icon="eye" :heading="__('Preview')" :text="__('This batch is a draft. Only you can see this page until you open it.')" />
+        @elseif ($notice)
+            <flux:callout icon="clock" :heading="$notice" />
+        @endif
+
+        <livewire:batch-cart :batch="$batch" />
+    </div>
+</x-layouts::public>

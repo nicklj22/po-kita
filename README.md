@@ -1,0 +1,98 @@
+# PO-Kita
+
+PO-Kita helps Indonesian social-media sellers run pre-order (PO) and jastip sales. A seller opens a PO batch and shares one link. Buyers order and pay through that link without creating an account, and the app recaps every order, payment, and item total for the seller.
+
+Built with Laravel 13, Livewire 4, Flux UI, and Tailwind CSS 4.
+
+## Requirements
+
+Install these once per laptop:
+
+| Tool | Version | Where to get it |
+| :--- | :--- | :--- |
+| PHP and Composer | PHP 8.3 or newer (8.4 recommended), Composer 2 | [Laravel Herd](https://herd.laravel.com) on macOS and Windows, or [php.new](https://php.new) on Linux |
+| Node.js | 24 LTS | Included in Herd, or from [nodejs.org](https://nodejs.org) |
+| Git | Any recent version | [git-scm.com](https://git-scm.com) |
+| MySQL | 8.4 | [DBngin](https://dbngin.com) on macOS and Windows: create a MySQL 8.4 server and start it |
+
+PHP needs these extensions: `pdo_mysql`, `pdo_sqlite`, `mbstring`, `dom`, `xml`, `xmlreader`, `zip`, `gd`, `curl`, `openssl`, and `fileinfo`. Herd includes all of them. Run `composer check-platform-reqs` to see which ones are missing, then enable them in `php.ini`.
+
+**Using XAMPP instead?** Its database works, but start only its MySQL (which is really MariaDB 10.4) and set `DB_CONNECTION=mariadb` in `.env`. XAMPP's own PHP 8.2 is too old for Laravel 13, so check that `php -v` shows 8.3 or newer.
+
+To browse the database, use DBeaver, MySQL Workbench, HeidiSQL (Windows), or the free version of TablePlus.
+
+## Getting started
+
+Start MySQL 8.4 in DBngin, then run:
+
+```bash
+git clone https://github.com/<username>/po-kita.git
+cd po-kita
+composer run setup
+composer run dev
+```
+
+`composer run setup` installs the PHP and frontend packages, creates `.env` from `.env.example`, creates the `po_kita` database, runs the migrations and seeders, links the storage folder, and builds the frontend. Running it again is safe: it keeps your data and your app key.
+
+`composer run dev` starts the web server, the queue worker, the scheduler, and Vite together. Open http://localhost:8000.
+
+The default `.env` connects to MySQL on `127.0.0.1:3306` as `root` with no password, which is DBngin's default. If your server uses a different login, change `DB_USERNAME` and `DB_PASSWORD` in `.env`.
+
+**No MySQL on this laptop?** Copy `.env.example` to `.env` and switch it to SQLite before running `composer run setup`. The steps are in the comments in `.env.example`. SQLite is enough to look around, but develop on MySQL.
+
+## Demo data
+
+`composer run setup` loads demo data, and `composer run reset-db` brings it back before a demo. Every demo account uses the password `password`; set `DEMO_PASSWORD` in `.env` before seeding to change it.
+
+| Account | Email |
+| :--- | :--- |
+| Admin | `admin@pokita.test` |
+| Seller with a verified store, bank, e-wallet, and QRIS accounts | `seller@pokita.test` |
+| Seller with an unverified store, the subject of the sample reports | `newseller@pokita.test` |
+
+The demo seller has a batch in every status: an open batch with variants and quotas, one that closes 10 minutes after seeding, and a fulfilling batch whose orders cover every order and payment status. Buyers need no account: open a batch's public link from the seller's Batches page.
+
+`composer run dev` also runs the scheduler and the queue. Every hour the scheduler closes batches that are past their closing time or sold out to paid orders and checks pending Midtrans payments. At 09:00 WIB it emails payment reminders. Emails are queued and, in development, written to `storage/logs/laravel.log`.
+
+## Commands
+
+| Command | What it does |
+| :--- | :--- |
+| `composer run dev` | Starts the web server, queue worker, scheduler, and Vite |
+| `composer test` | Checks code style (Pint), runs static analysis (Larastan), and runs the test suite |
+| `php artisan test --filter=SomeTest` | Runs a single test |
+| `composer run lint` | Fixes code style with Pint |
+| `composer run reset-db` | Wipes the database and loads fresh demo data |
+
+Run `composer test` before every commit. GitHub Actions runs the same checks on MySQL for every push to `main` and every pull request.
+
+### Running the tests on MySQL
+
+`composer test` uses an in-memory SQLite database, which is fast but more lenient than MySQL. To run the tests on MySQL as well, create an empty `po_kita_test` database, then:
+
+- macOS and Linux: `DB_CONNECTION=mysql DB_DATABASE=po_kita_test php artisan test`
+- Windows PowerShell: `$env:DB_CONNECTION="mysql"; $env:DB_DATABASE="po_kita_test"; php artisan test`, then close that terminal
+
+### Midtrans sandbox (optional)
+
+The app works without Midtrans. With empty keys, buyers pay by transfer and upload a proof, and the seller approves it on the Payments page. To try online payments, create a Midtrans account, switch the dashboard to **Sandbox**, and put the sandbox keys in `.env` (never commit them):
+
+```dotenv
+MIDTRANS_SERVER_KEY=
+MIDTRANS_CLIENT_KEY=
+```
+
+Pay with Midtrans's sandbox simulator. Midtrans cannot send notifications to a laptop, so the tracking page asks Midtrans for the payment status whenever the buyer opens it, and the scheduler checks pending payments every hour. To receive notifications locally anyway, run `cloudflared tunnel --url http://localhost:8000` and set the sandbox Payment Notification URL to `https://<name>.trycloudflare.com/payments/midtrans/notification`. The address changes every time the tunnel restarts.
+
+## Troubleshooting
+
+| Problem | Fix |
+| :--- | :--- |
+| `composer install` reports a missing extension | Enable it in `php.ini` (often `zip` or `gd` on Windows) and run the command again. |
+| "could not find driver" after switching databases | Enable `pdo_mysql` (or `pdo_pgsql`) in `php.ini`. |
+| `SQLSTATE[HY000] [2002] Connection refused` | Start the MySQL server in DBngin. If XAMPP's MySQL is also running, stop one of them, because both use port 3306. |
+| `Access denied for user 'root'` | Set `DB_USERNAME` and `DB_PASSWORD` in `.env` to your MySQL server's login. |
+| "Vite manifest not found" | Run `npm run build`, or keep `composer run dev` running. |
+| Uploaded images do not show | Run `php artisan storage:link`. |
+| Emails never arrive | In development, emails are written to `storage/logs/laravel.log` instead of being sent. |
+| Links in emails point to the wrong address | Set `APP_URL` in `.env` to the address you open, such as `http://localhost:8000`. |
