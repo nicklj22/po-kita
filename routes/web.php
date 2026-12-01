@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\LoginHistoryController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SellerController;
 use App\Http\Controllers\Admin\SellerSuspensionController;
@@ -125,6 +126,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::patch('reports/{report}', [ReportController::class, 'update'])->name('reports.update');
+
+    Route::get('logins', LoginHistoryController::class)->name('logins.index');
 });
 
 require __DIR__.'/settings.php';
