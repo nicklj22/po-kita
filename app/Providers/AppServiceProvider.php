@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -66,7 +67,9 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Buyers order without an account, so checkout is limited per IP address to stop spam orders.
      * Many phones share one mobile carrier address, so that limit is loose, and each browser session
-     * gets a tighter one. Payments are limited per order as well.
+     * gets a tighter one. Payments are limited per order as well. Sign-ups are limited to five new
+     * accounts an hour per IP address, counting only sign-ups that created an account, so a form
+     * sent back with a mistake does not use one up.
      */
     protected function configureRateLimits(): void
     {
@@ -86,5 +89,12 @@ class AppServiceProvider extends ServiceProvider
             ->response(fn () => back()->withErrors([
                 'payment' => __('Too many tries for this order. Wait a minute, then try again.'),
             ])));
+
+        RateLimiter::for('register', fn (Request $request) => Limit::perHour(5)
+            ->by('ip|'.$request->ip())
+            ->after(fn () => Auth::check())
+            ->response(fn (Request $request) => back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->withErrors(['email' => __('Too many new accounts from this network. Try again later.')])));
     }
 }

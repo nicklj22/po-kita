@@ -30,8 +30,15 @@ use App\Http\Controllers\PublicBatchController;
 use App\Http\Controllers\PublicStoreController;
 use App\Http\Controllers\StoreController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 
 Route::view('/', 'welcome')->name('home');
+
+// Fortify's sign-up route, again with a limit on new accounts per IP address. This file loads after
+// Fortify's routes, so this definition replaces Fortify's own.
+Route::post('register', [RegisteredUserController::class, 'store'])
+    ->middleware(['guest:'.config('fortify.guard'), 'throttle:register'])
+    ->name('register.store');
 
 Route::get('stores/{store:slug}', PublicStoreController::class)->name('stores.public');
 Route::get('po/{batch:slug}', PublicBatchController::class)->name('batches.public');
