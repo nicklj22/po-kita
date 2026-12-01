@@ -29,6 +29,10 @@
                         <flux:sidebar.item icon="flag" :href="route('admin.reports.index')" :current="request()->routeIs('admin.reports.*')" :badge="$openReports ?: null" wire:navigate>
                             {{ __('Reports') }}
                         </flux:sidebar.item>
+
+                        <flux:sidebar.item icon="arrow-right-end-on-rectangle" :href="route('admin.logins.index')" :current="request()->routeIs('admin.logins.*')" wire:navigate>
+                            {{ __('Login history') }}
+                        </flux:sidebar.item>
                     </flux:sidebar.group>
                 @else
                     <flux:sidebar.group :heading="__('Store')" class="grid">

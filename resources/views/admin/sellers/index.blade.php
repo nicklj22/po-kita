@@ -47,6 +47,7 @@
                             @if ($seller->suspended_at)
                                 <flux:text>{{ __('Suspended :date', ['date' => datetime_wib($seller->suspended_at)]) }}</flux:text>
                             @endif
+                            <flux:link :href="route('admin.logins.index', ['user' => $seller])" class="inline-flex min-h-11 items-center text-sm font-medium" wire:navigate>{{ __('Login history') }}</flux:link>
                         </div>
 
                         <div class="flex flex-wrap gap-2">
