@@ -28,6 +28,7 @@ class EmailVerificationTest extends TestCase
         $response = $this->actingAs($user)->get(route('verification.notice'));
 
         $response->assertOk();
+        $response->assertSee('Check your spam or junk folder');
     }
 
     public function test_unverified_users_are_redirected_to_the_email_verification_prompt(): void
