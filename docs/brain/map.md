@@ -7,6 +7,7 @@
 | Batch | One PO: products, an opening and closing time, a down-payment rule, and its own link |
 | DP | Down payment. Paid when ordering; the rest is asked for when the goods are ready |
 | Quota | How many of a product can be sold. Empty means no limit |
+| Time to pay | Hours a new order may stay unpaid. After that it expires and gives its quota back. Empty means no limit |
 | Fulfilment | Pending → Processing → Ready → Shipped → Completed, one step at a time |
 
 ## Where things are
@@ -19,7 +20,7 @@
 | Allowed statuses and their labels | `app/Enums/` |
 | Sample QRIS for stores without their own code | `resources/views/components/sample-qris.blade.php` |
 | Emails to buyers, alerts to sellers | `app/Notifications/` (`BuyerNotification`, `SellerAlert`) |
-| Timed jobs: close batches, reminders | `app/Console/Commands/`, `routes/console.php` |
+| Timed jobs: close batches, expire unpaid orders, reminders | `app/Console/Commands/`, `routes/console.php` |
 | Rupiah, WIB time, WhatsApp number format | `app/helpers.php` |
 | Buyer pages | `resources/views/public`, `checkout`, `orders/track.blade.php`, layout `layouts/public` |
 | Live cart | `resources/views/components/⚡batch-cart.blade.php` |
@@ -36,6 +37,7 @@
 6. **Authorization** is on the route (`can:update,batch`), not in the view.
 7. **Emails and alerts** are sent after the transaction commits.
 8. Money is a whole number of rupiah. Times are stored and shown in WIB.
+9. **Deadlines** are part of the quota query (`Order::active()`), never left to a timed job. A transfer proof waiting for the seller stops the clock.
 
 ## Traps
 

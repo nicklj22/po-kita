@@ -36,6 +36,7 @@ test('the jobs run hourly, and reminders daily at 09:00 WIB', function () {
 
     expect($events->all())->toBe([
         'batches:close' => '0 * * * *',
+        'orders:expire-unpaid' => '0 * * * *',
         'orders:send-reminders' => '0 9 * * *',
     ])->and(config('app.timezone'))->toBe('Asia/Jakarta');
 });

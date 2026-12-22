@@ -23,7 +23,9 @@
         default => null,
     };
 
-    $poCancelled = $order->batch->status === BatchStatus::Cancelled && $status->canMoveTo(FulfillmentStatus::Cancelled);
+    $expired = $order->payment_status === PaymentStatus::Expired && $status !== FulfillmentStatus::Cancelled;
+
+    $poCancelled = ! $expired && $order->batch->status === BatchStatus::Cancelled && $status->canMoveTo(FulfillmentStatus::Cancelled);
 
     $refundable = $status === FulfillmentStatus::Cancelled
         && $order->amount_paid > 0
@@ -60,6 +62,8 @@
                         ? __('This PO was cancelled. Send the :amount back to the buyer, cancel this order, then mark it refunded.', ['amount' => rupiah($order->amount_paid)])
                         : __('This PO was cancelled and nothing was paid, so you can cancel this order.') }}
                 </flux:text>
+            @elseif ($expired)
+                <flux:text>{{ __('The buyer did not pay before :date, so its items went back into the batch quota. Nothing left to do.', ['date' => datetime_wib($order->payment_due_at)]) }}</flux:text>
             @elseif ($next === FulfillmentStatus::Shipped)
                 @if ($order->payment_status === PaymentStatus::Paid)
                     <form method="POST" action="{{ route('orders.status', $order) }}" class="flex flex-wrap items-end gap-3">
@@ -84,7 +88,12 @@
                 @elseif ($next === FulfillmentStatus::Completed)
                     <flux:text>{{ __('Mark it completed once the buyer has the goods.') }}</flux:text>
                 @elseif ($order->payment_status === PaymentStatus::Unpaid)
-                    <flux:text>{{ __('The buyer has not paid yet.') }}</flux:text>
+                    <flux:text>
+                        {{ __('The buyer has not paid yet.') }}
+                        @if ($status === FulfillmentStatus::Pending && $order->payment_due_at?->isFuture())
+                            {{ __('The order expires on :date. Start processing it only if you want to keep it without a payment.', ['date' => datetime_wib($order->payment_due_at)]) }}
+                        @endif
+                    </flux:text>
                 @endif
 
                 <form method="POST" action="{{ route('orders.status', $order) }}">
@@ -128,7 +137,7 @@
                 <flux:text>{{ __('This order is cancelled. Nothing was paid, so there is nothing to refund.') }}</flux:text>
             @endif
 
-            @if ($status->canMoveTo(FulfillmentStatus::Cancelled))
+            @if ($status->canMoveTo(FulfillmentStatus::Cancelled) && ! $expired)
                 <flux:modal.trigger name="cancel-order">
                     <flux:button variant="ghost" icon="x-mark" class="h-11!">{{ __('Cancel order') }}</flux:button>
                 </flux:modal.trigger>
@@ -238,7 +247,7 @@
                         <dt><flux:text>{{ __('Paid') }}</flux:text></dt>
                         <dd><flux:text>{{ rupiah($order->amount_paid) }}</flux:text></dd>
                     </div>
-                    @if ($due > 0 && $status !== FulfillmentStatus::Cancelled && $order->batch->status !== BatchStatus::Cancelled)
+                    @if ($due > 0 && ! $expired && $status !== FulfillmentStatus::Cancelled && $order->batch->status !== BatchStatus::Cancelled)
                         <div class="flex justify-between gap-4">
                             <dt><flux:text variant="strong">{{ __('Still due') }}</flux:text></dt>
                             <dd><flux:text variant="strong">{{ rupiah($due) }}</flux:text></dd>

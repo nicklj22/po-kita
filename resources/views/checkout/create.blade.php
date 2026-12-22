@@ -103,7 +103,12 @@
 
             <div class="space-y-2">
                 <flux:button type="submit" variant="primary" class="h-12! w-full text-base!">{{ __('Place order') }}</flux:button>
-                <flux:text class="text-center">{{ __('You get an order code and a link to track your order.') }}</flux:text>
+                <flux:text class="text-center">
+                    {{ __('You get an order code and a link to track your order.') }}
+                    @if ($batch->payment_window_hours !== null)
+                        {{ trans_choice('{1} Pay within 1 hour, or the order expires.|[2,*] Pay within :count hours, or the order expires.', $batch->payment_window_hours) }}
+                    @endif
+                </flux:text>
             </div>
         </form>
     </div>

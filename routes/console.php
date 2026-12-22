@@ -10,4 +10,5 @@ Artisan::command('inspire', function () {
 
 // No rule waits for these: checkout and the tracking page check everything themselves.
 Schedule::command('batches:close')->hourly();
+Schedule::command('orders:expire-unpaid')->hourly();
 Schedule::command('orders:send-reminders')->dailyAt('09:00');

@@ -326,14 +326,6 @@ test('order steps move one at a time from the order page', function () {
     expect($order->refresh()->fulfillment_status)->toBe(FulfillmentStatus::Completed);
 });
 
-test('the payment filter leaves out Expired, which no order can have yet', function () {
-    Order::factory()->for($this->batch)->create();
-
-    $this->get(route('batches.orders.index', $this->batch))
-        ->assertSee('value="refunded"', false)
-        ->assertDontSee('value="expired"', false);
-});
-
 test('the search finds an order by the last digits of its WhatsApp number', function () {
     Order::factory()->for($this->batch)->create(['code' => 'K7Q3MX', 'customer_whatsapp' => '6281234568765']);
 

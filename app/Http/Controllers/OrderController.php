@@ -13,6 +13,8 @@ class OrderController extends Controller
 {
     public function show(Order $order): View
     {
+        $order->expireIfOverdue();
+
         return view('orders.show', [
             'order' => $order->load(['batch', 'items']),
             'payments' => $order->payments()->oldest()->oldest('id')->get(),
