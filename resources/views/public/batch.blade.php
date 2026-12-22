@@ -74,5 +74,12 @@
         @endif
 
         <livewire:batch-cart :batch="$batch" />
+
+        @if ($batch->status !== BatchStatus::Draft)
+            <flux:text>
+                {{ __('Something wrong with this PO?') }}
+                <flux:link :href="route('stores.report', ['store' => $store, 'batch' => $batch->slug])" class="inline-flex min-h-11 items-center">{{ __('Report it') }}</flux:link>
+            </flux:text>
+        @endif
     </div>
 </x-layouts::public>

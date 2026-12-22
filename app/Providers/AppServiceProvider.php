@@ -94,5 +94,11 @@ class AppServiceProvider extends ServiceProvider
             ->response(fn () => back()->withInput()->withErrors([
                 'code' => __('Too many tries from this network. Wait a minute, then try again.'),
             ])));
+
+        RateLimiter::for('reports', fn (Request $request) => Limit::perHour(10)
+            ->by('ip|'.$request->ip())
+            ->response(fn () => back()->withInput()->withErrors([
+                'reason' => __('Too many reports from this network. Try again in an hour.'),
+            ])));
     }
 }

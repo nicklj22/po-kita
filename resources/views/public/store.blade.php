@@ -44,5 +44,10 @@
                 @endif
             </section>
         @endif
+
+        <flux:text>
+            {{ __('Something wrong with this store?') }}
+            <flux:link :href="route('stores.report', $store)" class="inline-flex min-h-11 items-center">{{ __('Report it') }}</flux:link>
+        </flux:text>
     </div>
 </x-layouts::public>
