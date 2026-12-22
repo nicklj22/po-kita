@@ -230,8 +230,7 @@ class DatabaseSeeder extends Seeder
 
         $this->advance($nanda, '-9 days 10:20', FulfillmentStatus::Cancelled);
         $this->advance($maya, '-7 days 11:05', FulfillmentStatus::Cancelled);
-        $this->at('-7 days 15:40');
-        $maya->markRefunded();
+        $this->sendBack($maya, '-7 days 15:40', 'BCA', '5271083396012');
 
         $rizky = $this->placeOrder($batch, 'Rizky Ramadhan', '-11 days 17:22', [[$printed, 1]], DeliveryMethod::Pickup);
         $this->pay($rizky, PaymentType::Dp, '-11 days 17:40');
@@ -281,6 +280,13 @@ class DatabaseSeeder extends Seeder
             $order = $this->placeOrder($batch, $name, $when, [[$kitkat, $qty]]);
             $this->pay($order, PaymentType::Full, $when.' +22 minutes');
         }
+
+        // Eka paid for four, but one could not be bought, so part of the money goes back.
+        $eka = $batch->orders()->where('customer_name', 'Eka Putri')->firstOrFail();
+        $this->at('-14 hours');
+        Auth::setUser($store->user);
+        $eka->setShippingFee(15000);
+        $eka->setUnavailable([$eka->items()->firstOrFail()->id => 1]);
 
         $unpaid = $this->placeOrder($batch, 'Gita Maharani', '-6 days 15:28', [[$kitkat, 5]]);
         $this->at('-5 days 16:00');
@@ -592,6 +598,15 @@ class DatabaseSeeder extends Seeder
         $this->at($when.' +12 minutes');
 
         $order->recordPayment($payment);
+    }
+
+    private function sendBack(Order $order, string $when, string $bank, string $accountNumber): void
+    {
+        $this->at($when);
+        Auth::setUser($order->batch->store->user);
+
+        $account = new PaymentMethod(['type' => PaymentMethodType::Bank, 'provider' => $bank, 'account_name' => $order->customer_name, 'account_number' => $accountNumber]);
+        $order->markRefunded($this->transferReceipt("refunds/{$order->code}.jpg", $order->batch->store->user->name, $account, $order->refundOwed(), blurred: false));
     }
 
     private function advance(Order $order, string $when, FulfillmentStatus $status): void

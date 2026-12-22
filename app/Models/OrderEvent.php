@@ -57,6 +57,9 @@ class OrderEvent extends Model
             OrderEventType::ProofRejected => __('Transfer proof rejected: :reason', ['reason' => $this->message]),
             OrderEventType::PaymentReceived => __('Payment of :amount confirmed', ['amount' => $amount]),
             OrderEventType::ShippingFeeSet => __('Shipping fee set to :amount', ['amount' => $amount]),
+            OrderEventType::ItemsChanged => $this->message === ''
+                ? __('All items are available again, new total :amount', ['amount' => $amount])
+                : __('Not available: :items. New total :amount', ['items' => $this->message, 'amount' => $amount]),
             OrderEventType::Processing => __('The seller started on the order'),
             OrderEventType::Ready => __('Order ready'),
             OrderEventType::Shipped => __('Order shipped'),

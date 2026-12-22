@@ -7,6 +7,7 @@ use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Refund;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,12 +28,12 @@ class DashboardController extends Controller
         // Orders of a cancelled PO are neither live nor payable, even before the seller cancels each one.
         $liveOrders = fn () => $orders()->active()->whereRelation('batch', 'status', '!=', BatchStatus::Cancelled);
 
-        // Revenue is money received, minus orders the seller has refunded.
-        $received = fn () => Payment::query()
-            ->where('status', PaymentAttemptStatus::Paid)
-            ->whereHas('order', fn (Builder $query) => $query
-                ->where('payment_status', '!=', PaymentStatus::Refunded)
-                ->whereRelation('batch', 'store_id', $store->id));
+        // Revenue is money received minus money sent back. A refunded order counts for nothing on either side.
+        $kept = fn (Builder $query) => $query
+            ->where('payment_status', '!=', PaymentStatus::Refunded)
+            ->whereRelation('batch', 'store_id', $store->id);
+        $received = fn () => Payment::query()->where('status', PaymentAttemptStatus::Paid)->whereHas('order', $kept);
+        $refunded = fn () => Refund::query()->whereHas('order', $kept);
 
         return view('dashboard', [
             'store' => $store,
@@ -50,8 +51,8 @@ class DashboardController extends Controller
                 ->get(),
             'orderCount' => $liveOrders()->count(),
             'unpaidCount' => $liveOrders()->where('payment_status', PaymentStatus::Unpaid)->count(),
-            'revenue' => (int) $received()->sum('amount'),
-            'revenueDays' => $this->revenueDays($received()),
+            'revenue' => (int) $received()->sum('amount') - (int) $refunded()->sum('amount'),
+            'revenueDays' => $this->revenueDays($received(), $refunded()),
         ]);
     }
 
@@ -59,15 +60,17 @@ class DashboardController extends Controller
      * The last 30 days of revenue, one entry per WIB day, grouped in PHP so it works on any database.
      *
      * @param  Builder<Payment>  $received
+     * @param  Builder<Refund>  $refunded
      * @return Collection<int, array{date: string, label: string, long: string, amount: int}>
      */
-    private function revenueDays(Builder $received): Collection
+    private function revenueDays(Builder $received, Builder $refunded): Collection
     {
         $since = now()->subDays(29)->startOfDay();
 
         $payments = $received->where('paid_at', '>=', $since)->get(['amount', 'paid_at']);
+        $refunds = $refunded->where('created_at', '>=', $since)->get(['amount', 'created_at']);
 
-        return collect(range(0, 29))->map(function (int $offset) use ($since, $payments) {
+        return collect(range(0, 29))->map(function (int $offset) use ($since, $payments, $refunds) {
             $day = $since->addDays($offset);
 
             return [
@@ -76,7 +79,8 @@ class DashboardController extends Controller
                 'long' => $day->translatedFormat('D j M Y'),
                 'amount' => $payments
                     ->filter(fn (Payment $payment) => $payment->paid_at?->isSameDay($day) === true)
-                    ->sum(fn (Payment $payment) => $payment->amount),
+                    ->sum(fn (Payment $payment) => $payment->amount)
+                    - $refunds->filter(fn (Refund $refund) => $refund->created_at?->isSameDay($day) === true)->sum(fn (Refund $refund) => $refund->amount),
             ];
         });
     }

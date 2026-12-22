@@ -183,11 +183,7 @@
                         <ul class="list-unstyled vstack gap-2">
                             @foreach ($order->items as $item)
                                 <li class="d-flex justify-content-between gap-3">
-                                    <span>
-                                        {{ $item->item_name }}
-                                        <span class="d-block small font-monospace text-body-secondary">{{ $item->qty }} × {{ rupiah($item->unit_price) }}</span>
-                                    </span>
-                                    <span class="font-monospace text-nowrap">{{ rupiah($item->unit_price * $item->qty) }}</span>
+                                    <x-item-line :item="$item" />
                                 </li>
                             @endforeach
                         </ul>
@@ -232,6 +228,27 @@
                 </dl>
             </section>
         </div>
+
+        @if ($order->refunds->isNotEmpty())
+            <div class="col-12">
+                <section class="card" aria-labelledby="refunds-heading">
+                    <div class="card-body vstack gap-3">
+                        <h2 id="refunds-heading">{{ __('Money sent back to you') }}</h2>
+                        <ul class="list-unstyled vstack gap-3">
+                            @foreach ($order->refunds as $refund)
+                                <li class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                    <div>
+                                        <p class="font-monospace">{{ rupiah($refund->amount) }}</p>
+                                        <p class="small text-body-secondary">{{ __('Sent back on :date', ['date' => datetime_wib($refund->created_at)]) }}</p>
+                                    </div>
+                                    <a href="{{ URL::signedRoute('orders.track.refund-proof', [$order, $refund]) }}" class="btn btn-light" target="_blank"><i class="bi bi-eye me-1" aria-hidden="true"></i> {{ __('View proof') }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        @endif
 
         @if ($batch->updates->isNotEmpty())
             <div class="col-12">

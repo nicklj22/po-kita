@@ -84,7 +84,7 @@
             <section class="vstack gap-3" aria-labelledby="overpaid-heading">
                 <div>
                     <h2 id="overpaid-heading">{{ __('Paid more than the total') }}</h2>
-                    <p class="text-body-secondary">{{ __('These buyers paid more than their order costs. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</p>
+                    <p class="text-body-secondary">{{ __('These buyers paid more than their order costs. Send the extra back to them, then upload the transfer proof on the order page.') }}</p>
                 </div>
 
                 <ul class="list-group list-group-flush">

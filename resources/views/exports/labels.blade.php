@@ -37,8 +37,8 @@
                                 <p class="lines">{{ $order->shipping_address }}</p>
                             @endif
                             <div class="items">
-                                @foreach ($order->items as $item)
-                                    <p>&#9744; {{ $item->qty }} × {{ $item->item_name }}</p>
+                                @foreach ($order->items->filter(fn ($item) => $item->availableQty() > 0) as $item)
+                                    <p>&#9744; {{ $item->availableQty() }} × {{ $item->item_name }}</p>
                                 @endforeach
                             </div>
                         </td>

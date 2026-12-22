@@ -132,7 +132,7 @@
                                             <a href="{{ route('orders.show', $order) }}" class="link-tap font-monospace me-2">{{ $order->code }}</a>
                                             {{ $order->customer_name }}
                                         </p>
-                                        <p class="text-body-secondary">{{ $order->items->map(fn ($item) => $item->item_name.' ×'.$item->qty)->join(', ') }}</p>
+                                        <p class="text-body-secondary">{{ $order->items->filter(fn ($item) => $item->availableQty() > 0)->map(fn ($item) => $item->item_name.' ×'.$item->availableQty())->join(', ') }}</p>
                                         <p class="small text-body-secondary">{{ datetime_wib($order->created_at) }}</p>
                                     </div>
 
@@ -141,6 +141,9 @@
                                         <p class="small text-body-secondary">{{ __(':amount paid', ['amount' => rupiah($order->amount_paid)]) }}</p>
                                         @if ($order->awaitsShippingFee() && $order->canChangeShippingFee())
                                             <p class="small text-body-secondary">{{ __('Shipping fee not set') }}</p>
+                                        @endif
+                                        @if ($order->refundOwed() > 0)
+                                            <p class="small fw-bold">{{ __(':amount to send back', ['amount' => rupiah($order->refundOwed())]) }}</p>
                                         @endif
                                     </div>
 

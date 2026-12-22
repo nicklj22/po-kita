@@ -33,8 +33,10 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicBatchController;
 use App\Http\Controllers\PublicReportController;
 use App\Http\Controllers\PublicStoreController;
+use App\Http\Controllers\RefundProofController;
 use App\Http\Controllers\ShippingFeeController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\UnavailableItemsController;
 use App\Http\Middleware\RedirectOldLinks;
 use Illuminate\Support\Facades\Route;
 
@@ -56,6 +58,7 @@ Route::post('track', [OrderLookupController::class, 'store'])->middleware('throt
 
 Route::middleware('signed')->group(function () {
     Route::get('track/{order:code}', OrderTrackingController::class)->name('orders.track');
+    Route::get('track/{order:code}/refunds/{refund}/proof', RefundProofController::class)->scopeBindings()->name('orders.track.refund-proof');
     Route::post('track/{order:code}/payments/manual', ManualPaymentController::class)->middleware('throttle:payments')->name('orders.payments.manual');
 });
 
@@ -109,7 +112,9 @@ Route::middleware(['auth', 'verified', 'role:seller'])->group(function () {
             Route::patch('orders/{order}/tracking-number', [OrderController::class, 'update'])->name('orders.tracking-number');
             Route::patch('orders/{order}/shipping-fee', ShippingFeeController::class)->name('orders.shipping-fee');
             Route::patch('orders/{order}/status', OrderStatusController::class)->name('orders.status');
+            Route::patch('orders/{order}/unavailable-items', UnavailableItemsController::class)->name('orders.unavailable-items');
             Route::patch('orders/{order}/refund', OrderRefundController::class)->name('orders.refund');
+            Route::get('orders/{order}/refunds/{refund}/proof', RefundProofController::class)->scopeBindings()->name('orders.refund-proof');
             Route::patch('orders/{order}/final-payment', FinalPaymentRequestController::class)->name('orders.final-payment');
         });
 

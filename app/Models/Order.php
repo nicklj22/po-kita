@@ -9,9 +9,11 @@ use App\Enums\OrderEventType;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Notifications\ItemsUnavailable;
 use App\Notifications\OrderReady;
 use App\Notifications\OrderShipped;
 use App\Notifications\PaymentConfirmed;
+use App\Notifications\RefundSent;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\OrderFactory;
@@ -128,6 +130,14 @@ class Order extends Model implements HasLocalePreference
     public function logEvent(OrderEventType $type, ?int $amount = null, ?string $message = null, ?int $userId = null, ?CarbonInterface $at = null): void
     {
         $this->events()->create(['type' => $type, 'amount' => $amount, 'message' => $message, 'user_id' => $userId, 'created_at' => $at ?? now()]);
+    }
+
+    /**
+     * @return HasMany<Refund, $this>
+     */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class);
     }
 
     /**
@@ -257,12 +267,88 @@ class Order extends Model implements HasLocalePreference
             : $this->payment_status->label();
     }
 
-    public function canChangeShippingFee(): bool
+    /**
+     * Until the order is on its way the seller can still change what it costs.
+     */
+    public function canChangeItems(): bool
     {
-        return $this->delivery_method === DeliveryMethod::Shipping
-            && in_array($this->fulfillment_status, [FulfillmentStatus::Pending, FulfillmentStatus::Processing, FulfillmentStatus::Ready], true)
+        return in_array($this->fulfillment_status, [FulfillmentStatus::Pending, FulfillmentStatus::Processing, FulfillmentStatus::Ready], true)
             && ! in_array($this->payment_status, [PaymentStatus::Expired, PaymentStatus::Refunded], true)
             && $this->batch->status !== BatchStatus::Cancelled;
+    }
+
+    public function canChangeShippingFee(): bool
+    {
+        return $this->delivery_method === DeliveryMethod::Shipping && $this->canChangeItems();
+    }
+
+    /**
+     * Money the seller has to send back: everything of a cancelled order, otherwise what the buyer paid over the total.
+     */
+    public function refundOwed(): int
+    {
+        return match (true) {
+            $this->payment_status === PaymentStatus::Refunded => 0,
+            $this->fulfillment_status === FulfillmentStatus::Cancelled => $this->amount_paid,
+            default => max(0, -$this->amountDue()),
+        };
+    }
+
+    /**
+     * Takes pieces the seller could not buy off the order and its total. They keep their quota, because there
+     * are none left to sell. The down payment never becomes more than the items cost.
+     *
+     * @param  array<int, int>  $quantities  unavailable pieces by item id; items left out stay as they are
+     *
+     * @throws ValidationException when the order is already sent or no longer active, or nothing would be left
+     */
+    public function setUnavailable(array $quantities): void
+    {
+        DB::transaction(function () use ($quantities) {
+            $this->refreshLocked();
+
+            if (! $this->canChangeItems()) {
+                throw ValidationException::withMessages(['unavailable' => __('The items of this order can no longer change.')]);
+            }
+
+            $items = $this->items()->oldest('id')->get();
+
+            foreach ($items as $item) {
+                $item->unavailable_qty = max(0, min($quantities[$item->id] ?? $item->unavailable_qty, $item->qty));
+            }
+
+            if ($items->sum(fn (OrderItem $item) => $item->availableQty()) === 0) {
+                throw ValidationException::withMessages(['unavailable' => __('Nothing would be left in this order. Cancel it instead.')]);
+            }
+
+            if (! $items->contains(fn (OrderItem $item) => $item->isDirty())) {
+                return;
+            }
+
+            $items->each->save();
+            $this->setRelation('items', $items);
+            $this->subtotal = $items->sum(fn (OrderItem $item) => $item->total());
+            $this->dp_amount = min($this->dp_amount, $this->subtotal);
+            $this->updatePaidStatus();
+            $this->save();
+
+            $missing = $items->where('unavailable_qty', '>', 0)->map(fn (OrderItem $item) => "{$item->unavailable_qty} × {$item->item_name}")->join(', ');
+            $this->logEvent(OrderEventType::ItemsChanged, $this->total(), Str::limit($missing, 250), Auth::user()?->id);
+
+            if ($missing !== '') {
+                $this->notify(new ItemsUnavailable($missing));
+            }
+        });
+    }
+
+    /**
+     * An order with money received is Paid once nothing is due, and partly paid when its total went up.
+     */
+    private function updatePaidStatus(): void
+    {
+        if ($this->amount_paid > 0) {
+            $this->payment_status = $this->amountDue() <= 0 ? PaymentStatus::Paid : PaymentStatus::DpPaid;
+        }
     }
 
     /**
@@ -282,11 +368,7 @@ class Order extends Model implements HasLocalePreference
 
             $changed = $this->shipping_fee !== $fee;
             $this->shipping_fee = $fee;
-
-            if ($this->amount_paid > 0) {
-                $this->payment_status = $this->amountDue() <= 0 ? PaymentStatus::Paid : PaymentStatus::DpPaid;
-            }
-
+            $this->updatePaidStatus();
             $this->save();
 
             if ($changed) {
@@ -469,26 +551,40 @@ class Order extends Model implements HasLocalePreference
     }
 
     /**
-     * Records that the seller sent the buyer's money back, which releases the order's quota.
+     * Records that the seller sent back what refundOwed() says. A cancelled order becomes Refunded, which releases
+     * its quota. An active order goes on with only the money it costs.
      *
-     * @throws ValidationException when the order is not cancelled, has nothing paid, or is already refunded
+     * @throws ValidationException when nothing has to be sent back, or the shipping fee is still missing
      */
-    public function markRefunded(): void
+    public function markRefunded(string $proofPath): Refund
     {
-        DB::transaction(function () {
+        return DB::transaction(function () use ($proofPath) {
             $this->refreshLocked();
+            $cancelled = $this->fulfillment_status === FulfillmentStatus::Cancelled;
+            $amount = $this->refundOwed();
 
-            if ($this->fulfillment_status !== FulfillmentStatus::Cancelled) {
-                throw ValidationException::withMessages(['order' => __('Cancel the order before you mark it refunded.')]);
+            if ($amount === 0) {
+                throw ValidationException::withMessages(['order' => $cancelled || $this->amount_paid === 0
+                    ? __('This order has no payment to refund.')
+                    : __('Cancel the order before you mark it refunded.')]);
             }
 
-            if ($this->amount_paid === 0 || $this->payment_status === PaymentStatus::Refunded) {
-                throw ValidationException::withMessages(['order' => __('This order has no payment to refund.')]);
+            if (! $cancelled && $this->awaitsShippingFee()) {
+                throw ValidationException::withMessages(['order' => __('Set the shipping fee first, so it comes off the refund.')]);
             }
 
-            $this->payment_status = PaymentStatus::Refunded;
+            if ($cancelled) {
+                $this->payment_status = PaymentStatus::Refunded;
+            } else {
+                $this->amount_paid -= $amount;
+            }
+
             $this->save();
-            $this->logEvent(OrderEventType::Refunded, $this->amount_paid, userId: Auth::user()?->id);
+            $refund = $this->refunds()->create(['amount' => $amount, 'proof_path' => $proofPath]);
+            $this->logEvent(OrderEventType::Refunded, $amount, userId: Auth::user()?->id);
+            $this->notify(new RefundSent($refund));
+
+            return $refund;
         });
     }
 

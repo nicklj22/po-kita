@@ -136,8 +136,11 @@
                     :action="route('orders.refund', $order)"
                     :cancel="__('Not yet')"
                     :submit="__('Mark refunded')"
+                    files
+                    :open="$errors->has('proof')"
                 >
                     <p>{{ __('Only do this after :amount is back with :name. PO-Kita does not send the money for you.', ['amount' => rupiah($order->amount_paid), 'name' => $order->customer_name]) }}</p>
+                    <x-refund-proof />
                 </x-modal>
             @elseif ($order->payment_status === PaymentStatus::Refunded)
                 <p class="text-body-secondary">{{ __('This order is cancelled and refunded. Nothing left to do.') }}</p>
@@ -166,6 +169,24 @@
                 </x-modal>
             @endif
         </section>
+
+        @if ($status !== FulfillmentStatus::Cancelled && $order->refundOwed() > 0)
+            <section class="vstack gap-3" aria-labelledby="refund-heading">
+                <h2 id="refund-heading">{{ __('Send :amount back', ['amount' => rupiah($order->refundOwed())]) }}</h2>
+                <p class="text-body-secondary">{{ $order->awaitsShippingFee()
+                    ? __('The buyer paid more than the order costs. Set the shipping fee first, so it comes off the refund.')
+                    : __('The buyer paid more than the order costs. PO-Kita does not send the money for you: transfer it to the buyer, then upload the proof.') }}</p>
+
+                @unless ($order->awaitsShippingFee())
+                    <form method="POST" action="{{ route('orders.refund', $order) }}" enctype="multipart/form-data" class="vstack gap-3 align-items-start">
+                        @csrf
+                        @method('PATCH')
+                        <x-refund-proof />
+                        <button type="submit" class="btn btn-light">{{ __('Save refund') }}</button>
+                    </form>
+                @endunless
+            </section>
+        @endif
 
         @if ($order->canChangeShippingFee() && ! ($next === FulfillmentStatus::Ready && $order->awaitsShippingFee()))
             <section class="vstack gap-3" aria-labelledby="shipping-fee-heading">
@@ -247,11 +268,7 @@
                 <ul class="list-group list-group-flush border-bottom mb-3">
                     @foreach ($order->items as $item)
                         <li class="d-flex align-items-baseline justify-content-between gap-3 list-group-item">
-                            <div>
-                                <p>{{ $item->item_name }}</p>
-                                <p class="text-body-secondary font-monospace">{{ $item->qty }} × {{ rupiah($item->unit_price) }}</p>
-                            </div>
-                            <p class="flex-shrink-0 font-monospace">{{ rupiah($item->qty * $item->unit_price) }}</p>
+                            <x-item-line :item="$item" />
                         </li>
                     @endforeach
                 </ul>
@@ -286,7 +303,7 @@
                             <dt class="fw-bold">{{ __('Still due') }}</dt>
                             <dd>{{ rupiah($due) }}</dd>
                         </div>
-                    @elseif ($due < 0)
+                    @elseif ($due < 0 && $order->refundOwed() > 0)
                         <div class="d-flex justify-content-between gap-3">
                             <dt class="fw-bold">{{ __('Paid more than the total') }}</dt>
                             <dd>{{ rupiah(-$due) }}</dd>
@@ -294,6 +311,43 @@
                     @endif
                 </dl>
             </div>
+
+            @if ($order->canChangeItems())
+                <div>
+                    <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#unavailable-items">{{ __('Item not available?') }}</button>
+                </div>
+
+                <x-modal
+                    id="unavailable-items"
+                    :title="__('What could you not get?')"
+                    :action="route('orders.unavailable-items', $order)"
+                    :submit="__('Save')"
+                    :open="$errors->hasAny(['unavailable', 'unavailable.*'])"
+                >
+                    <p>{{ __('Enter how many pieces are missing. The total goes down, and the buyer gets an email if they gave an address.') }}</p>
+
+                    @foreach ($order->items as $item)
+                        <x-field :id="'unavailable-'.$item->id" :name="'unavailable.'.$item->id" :label="$item->item_name" :hint="trans_choice('{1} 1 piece ordered|[2,*] :count pieces ordered', $item->qty)">
+                            <input
+                                type="number"
+                                id="unavailable-{{ $item->id }}"
+                                name="unavailable[{{ $item->id }}]"
+                                value="{{ old('unavailable.'.$item->id, $item->unavailable_qty) }}"
+                                min="0"
+                                max="{{ $item->qty }}"
+                                inputmode="numeric"
+                                @class(['form-control', 'is-invalid' => $errors->has('unavailable.'.$item->id)])
+                                aria-describedby="unavailable-{{ $item->id }}-hint unavailable-{{ $item->id }}-error"
+                                required
+                            >
+                        </x-field>
+                    @endforeach
+
+                    @error('unavailable')
+                        <p class="text-danger" role="alert">{{ $message }}</p>
+                    @enderror
+                </x-modal>
+            @endif
         </section>
 
         <section class="vstack gap-3" aria-labelledby="payments-heading">
@@ -323,6 +377,23 @@
                 </ul>
             @endif
         </section>
+
+        @if ($order->refunds->isNotEmpty())
+            <section class="vstack gap-3" aria-labelledby="refunds-heading">
+                <h2 id="refunds-heading">{{ __('Refunds') }}</h2>
+                <ul class="list-group list-group-flush">
+                    @foreach ($order->refunds as $refund)
+                        <li class="d-flex flex-wrap align-items-center gap-3 list-group-item">
+                            <div class="col-12 col-md">
+                                <p class="font-monospace">{{ rupiah($refund->amount) }}</p>
+                                <p class="text-body-secondary">{{ __('Sent back on :date', ['date' => datetime_wib($refund->created_at)]) }}</p>
+                            </div>
+                            <a href="{{ route('orders.refund-proof', [$order, $refund]) }}" class="btn btn-light" target="_blank"><i class="bi bi-eye me-1" aria-hidden="true"></i> {{ __('View proof') }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
 
         @if ($events->isNotEmpty())
             <section class="vstack gap-3" aria-labelledby="history-heading">

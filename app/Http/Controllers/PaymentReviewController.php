@@ -36,11 +36,9 @@ class PaymentReviewController extends Controller
                 ->oldest()
                 ->oldest('id')
                 ->get(),
-            // Refunded and completed orders are settled.
             'overpaidOrders' => Order::query()
                 ->whereColumn('amount_paid', '>', 'subtotal')
                 ->where('payment_status', '!=', PaymentStatus::Refunded)
-                ->where('fulfillment_status', '!=', FulfillmentStatus::Completed)
                 ->whereRelation('batch', 'store_id', $storeId)
                 ->with('batch')
                 ->oldest()

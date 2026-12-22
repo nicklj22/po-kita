@@ -7,9 +7,12 @@ use App\Models\Batch;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Store;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
 beforeEach(function () {
+    Storage::fake('private');
     $this->batch = Batch::factory()->open()->create();
     $this->actingAs($this->batch->store->user);
 });
@@ -278,8 +281,8 @@ test('the seller cancels a paid order, then marks it refunded', function () {
         ->assertSee(['The buyer paid Rp 100.000. Send it back to them, then mark the order refunded.', 'Mark refunded'])
         ->assertDontSee('Cancel order');
 
-    $this->patch(route('orders.refund', $order))
-        ->assertSessionHas('status', 'Order K7Q3MX is marked refunded.');
+    $this->patch(route('orders.refund', $order), ['proof' => UploadedFile::fake()->image('refund.jpg')])
+        ->assertSessionHas('status', 'Refund of Rp 100.000 for order K7Q3MX saved.');
 
     expect($order->refresh())
         ->payment_status->toBe(PaymentStatus::Refunded)
@@ -292,9 +295,9 @@ test('an order cannot be marked refunded unless it is cancelled with money paid'
     $active = Order::factory()->for($this->batch)->paid()->create();
     $nothingPaid = Order::factory()->for($this->batch)->create(['fulfillment_status' => FulfillmentStatus::Cancelled]);
 
-    $this->patch(route('orders.refund', $active))
+    $this->patch(route('orders.refund', $active), ['proof' => UploadedFile::fake()->image('refund.jpg')])
         ->assertSessionHasErrors(['order' => 'Cancel the order before you mark it refunded.']);
-    $this->patch(route('orders.refund', $nothingPaid))
+    $this->patch(route('orders.refund', $nothingPaid), ['proof' => UploadedFile::fake()->image('refund.jpg')])
         ->assertSessionHasErrors(['order' => 'This order has no payment to refund.']);
 
     expect($active->refresh()->payment_status)->toBe(PaymentStatus::Paid)

@@ -84,7 +84,7 @@ test('a rejected proof, a new shipping fee and a refund are written down', funct
 
     $order->refresh()->recordPayment(Payment::factory()->for($order)->create(['amount' => 118000]));
     $order->updateFulfillmentStatus(FulfillmentStatus::Cancelled);
-    $order->markRefunded();
+    $order->markRefunded('refunds/a.jpg');
 
     expect($order->events()->oldest('id')->get()->map(fn (OrderEvent $event) => [$event->type, $event->amount, $event->message])->all())->toBe([
         [OrderEventType::ProofRejected, 100000, 'Nominal salah'],

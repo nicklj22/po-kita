@@ -27,6 +27,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     field?.scrollIntoView({ block: 'center' });
     field?.focus({ preventScroll: true });
+
+    // The error may be inside a dialog, so open it again.
+    const dialog = document.querySelector('.modal[data-open]');
+
+    if (dialog) {
+        dialog.addEventListener('shown.bs.modal', () => dialog.querySelector('.is-invalid')?.focus(), { once: true });
+        bootstrap.Modal.getOrCreateInstance(dialog).show();
+    }
 });
 
 // The Clipboard API exists only over HTTPS or on localhost, so a phone on http://192.168… selects the text and copies it the old way.
