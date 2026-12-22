@@ -24,6 +24,7 @@ use App\Notifications\ProofUploaded;
 use Carbon\CarbonImmutable;
 use GdImage;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
@@ -74,7 +75,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        if (User::query()->exists()) {
+        // Accounts of real people do not matter here, so a live server can get fresh demo data next to them.
+        if ($this->demoUsers()->exists()) {
             return;
         }
 
@@ -105,6 +107,14 @@ class DatabaseSeeder extends Seeder
         } finally {
             Carbon::setTestNow($clock);
         }
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private function demoUsers(): Builder
+    {
+        return User::query()->whereLike('email', '%@pokita.test');
     }
 
     /**
@@ -386,7 +396,7 @@ class DatabaseSeeder extends Seeder
         ];
         $logins = [];
 
-        foreach (User::query()->oldest('id')->get() as $index => $user) {
+        foreach ($this->demoUsers()->oldest('id')->get() as $index => $user) {
             $login = ['user' => $user, 'ip_address' => '203.0.113.'.(20 + $index * 7), 'user_agent' => $browsers[$index % 3]];
 
             if (! $user->isAdmin()) {
