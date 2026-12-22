@@ -171,7 +171,6 @@ test('a batch opens only with products and a future closing time', function () {
 });
 
 test('a batch opens only when buyers have a way to pay', function () {
-    config(['services.midtrans.server_key' => null, 'services.midtrans.client_key' => null]);
     $batch = Batch::factory()->for($this->store)->has(Product::factory())->create();
 
     $this->patch(route('batches.status', $batch), ['status' => 'open'])
@@ -179,7 +178,7 @@ test('a batch opens only when buyers have a way to pay', function () {
 
     expect($batch->refresh()->status)->toBe(BatchStatus::Draft);
 
-    config(['services.midtrans.server_key' => 'SB-Mid-server-test', 'services.midtrans.client_key' => 'SB-Mid-client-test']);
+    PaymentMethod::factory()->for($this->store)->create();
 
     $this->patch(route('batches.status', $batch), ['status' => 'open'])
         ->assertSessionHasNoErrors();

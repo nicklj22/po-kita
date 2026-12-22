@@ -5,7 +5,7 @@
     <div class="w-full max-w-3xl space-y-8">
         <div>
             <flux:heading size="xl" level="1">{{ __('Payments') }}</flux:heading>
-            <flux:subheading size="lg">{{ __('Check transfer proofs from buyers. Midtrans payments are confirmed automatically.') }}</flux:subheading>
+            <flux:subheading size="lg">{{ __('Check transfer proofs from buyers.') }}</flux:subheading>
         </div>
 
         @if (session('status'))
@@ -110,7 +110,7 @@
             <section class="space-y-3" aria-labelledby="overpaid-heading">
                 <div>
                     <flux:heading size="lg" level="2" id="overpaid-heading">{{ __('Paid more than the subtotal') }}</flux:heading>
-                    <flux:text>{{ __('These buyers paid one part twice, for example by transfer and through Midtrans. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</flux:text>
+                    <flux:text>{{ __('These buyers paid more than their order costs. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</flux:text>
                 </div>
 
                 <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">

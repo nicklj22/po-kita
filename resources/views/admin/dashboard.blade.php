@@ -45,7 +45,7 @@
                     <dd><flux:heading size="xl">{{ rupiah($paymentTotal) }}</flux:heading></dd>
                 </div>
             </dl>
-            <flux:text class="mt-3">{{ __('All time. Active batches are open, closed, or fulfilling. Payments count every confirmed transfer and Midtrans payment, including refunded orders.') }}</flux:text>
+            <flux:text class="mt-3">{{ __('All time. Active batches are open, closed, or fulfilling. Payments count every confirmed transfer, including refunded orders.') }}</flux:text>
         </section>
     </div>
 </x-layouts::app>

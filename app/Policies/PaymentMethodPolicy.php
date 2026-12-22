@@ -8,7 +8,6 @@ use App\Models\Batch;
 use App\Models\Order;
 use App\Models\PaymentMethod;
 use App\Models\User;
-use App\Services\Midtrans;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -23,8 +22,8 @@ class PaymentMethodPolicy
     }
 
     /**
-     * Determine whether the user can delete the payment method. Opening a batch needs an account when
-     * Midtrans is off, so the last one stays while a batch is open or its buyers still have something to pay.
+     * Determine whether the user can delete the payment method. Opening a batch needs an account,
+     * so the last one stays while a batch is open or its buyers still have something to pay.
      */
     public function delete(User $user, PaymentMethod $paymentMethod): Response
     {
@@ -32,8 +31,7 @@ class PaymentMethodPolicy
             return Response::deny();
         }
 
-        $buyersNeedIt = ! app(Midtrans::class)->enabled()
-            && PaymentMethod::where('store_id', $paymentMethod->store_id)->count() === 1
+        $buyersNeedIt = PaymentMethod::where('store_id', $paymentMethod->store_id)->count() === 1
             && ($this->hasOpenBatch($paymentMethod->store_id) || $this->hasOrdersToPay($paymentMethod->store_id));
 
         return $buyersNeedIt

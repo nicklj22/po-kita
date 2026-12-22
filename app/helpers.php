@@ -1,5 +1,9 @@
 <?php
 
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Support\Carbon;
 
 if (! function_exists('rupiah')) {
@@ -21,7 +25,7 @@ if (! function_exists('label_in_sentence')) {
 
 if (! function_exists('datetime_wib')) {
     /**
-     * Converts first, so a UTC time (from Midtrans, for example) prints the WIB clock time.
+     * Converts first, so a UTC time prints the WIB clock time.
      */
     function datetime_wib(DateTimeInterface $date): string
     {
@@ -39,5 +43,15 @@ if (! function_exists('whatsapp_number')) {
         $digits = preg_replace('/\D/', '', $input);
 
         return preg_replace(str_contains($input, '+') ? '/^(?:62)?0/' : '/^(?:(?:62)?0|(?=8))/', '62', $digits);
+    }
+}
+
+if (! function_exists('qr_svg')) {
+    /**
+     * The QR code of a text or link as an SVG file.
+     */
+    function qr_svg(string $text, int $size = 512): string
+    {
+        return (new Writer(new ImageRenderer(new RendererStyle($size, 2), new SvgImageBackEnd)))->writeString($text);
     }
 }
