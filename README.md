@@ -2,7 +2,7 @@
 
 PO-Kita helps Indonesian social-media sellers run pre-order (PO) and jastip sales. A seller opens a PO batch and shares one link. Buyers order and pay through that link without creating an account, and the app recaps every order, payment, and item total for the seller.
 
-Built with Laravel 13, Livewire 4, Flux UI, and Tailwind CSS 4.
+Built with Laravel 13, Livewire 4, and Bootstrap 5.
 
 ## Requirements
 

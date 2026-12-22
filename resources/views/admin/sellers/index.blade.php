@@ -1,61 +1,61 @@
 <x-layouts::app :title="__('Sellers')">
-    <div class="w-full max-w-3xl space-y-8">
+    <div class="col-xl-10 vstack gap-5">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Sellers') }}</flux:heading>
-            <flux:subheading size="lg">{{ __('Verify stores you have checked. Suspending a seller logs them out and stops their orders and payments.') }}</flux:subheading>
+            <h1>{{ __('Sellers') }}</h1>
+            <p class="text-body-secondary">{{ __('Verify stores you have checked. Suspending a seller logs them out and stops their orders and payments.') }}</p>
         </div>
 
         @if (session('status'))
-            <flux:callout icon="check-circle" :heading="session('status')" />
+            <x-notice icon="check-circle" :heading="session('status')" />
         @endif
 
-        <form method="GET" action="{{ route('admin.sellers.index') }}" role="search" class="flex flex-wrap items-end gap-3">
-            <flux:input type="search" name="search" :label="__('Search')" :value="$search" :placeholder="__('Name, email, or store')" class="min-w-0 flex-1 basis-56" />
-            <flux:button type="submit" class="h-11!">{{ __('Search') }}</flux:button>
+        <form method="GET" action="{{ route('admin.sellers.index') }}" role="search" class="d-flex flex-wrap align-items-end gap-3">
+            <x-input type="search" name="search" :label="__('Search')" :value="$search" :placeholder="__('Name, email, or store')" wrapper="col-12 col-md" />
+            <button type="submit" class="btn btn-light">{{ __('Search') }}</button>
         </form>
 
         @if ($sellers->isEmpty())
             @if ($search !== '')
-                <flux:callout icon="magnifying-glass" :heading="__('No sellers match “:search”', ['search' => $search])" :text="__('Try part of their name, email, or store name.')" />
+                <x-notice icon="search" :heading="__('No sellers match “:search”', ['search' => $search])" :text="__('Try part of their name, email, or store name.')" />
             @else
-                <flux:callout icon="users" :heading="__('No sellers yet')" :text="__('Sellers show up here once they register.')" />
+                <x-notice icon="people" :heading="__('No sellers yet')" :text="__('Sellers show up here once they register.')" />
             @endif
         @else
-            <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+            <ul class="list-group list-group-flush">
                 @foreach ($sellers as $seller)
-                    <li class="flex flex-wrap items-center gap-4 p-4">
-                        <div class="min-w-0 flex-1 basis-64">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <flux:heading>{{ $seller->name }}</flux:heading>
+                    <li class="d-flex flex-wrap align-items-center gap-3 list-group-item">
+                        <div class="col-12 col-md">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <p class="fw-bold">{{ $seller->name }}</p>
                                 @if ($seller->suspended_at)
-                                    <flux:badge size="sm" color="red">{{ __('Suspended') }}</flux:badge>
+                                    <x-status color="danger">{{ __('Suspended') }}</x-status>
                                 @endif
                                 @if ($seller->store?->verified_at)
-                                    <flux:badge size="sm" color="green" icon="check-badge">{{ __('Verified') }}</flux:badge>
+                                    <x-status color="success"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ __('Verified') }}</x-status>
                                 @endif
                             </div>
-                            <flux:text class="break-words">{{ $seller->email }}</flux:text>
+                            <p class="text-body-secondary text-break">{{ $seller->email }}</p>
                             @if ($seller->store)
-                                <flux:link :href="route('stores.public', $seller->store)" class="inline-flex min-h-11 items-center text-sm font-medium">{{ $seller->store->name }}</flux:link>
+                                <a href="{{ route('stores.public', $seller->store) }}" class="link-tap small">{{ $seller->store->name }}</a>
                             @endif
-                            <flux:text>
+                            <p class="text-body-secondary">
                                 {{ $seller->store
                                     ? trans_choice('{0} No batches|{1} 1 batch|[2,*] :count batches', $seller->store->batches_count)
                                     : __('No store set up yet') }}
                                 · {{ __('Joined :date', ['date' => $seller->created_at->translatedFormat('j M Y')]) }}
-                            </flux:text>
+                            </p>
                             @if ($seller->suspended_at)
-                                <flux:text>{{ __('Suspended :date', ['date' => datetime_wib($seller->suspended_at)]) }}</flux:text>
+                                <p class="text-body-secondary">{{ __('Suspended :date', ['date' => datetime_wib($seller->suspended_at)]) }}</p>
                             @endif
-                            <flux:link :href="route('admin.logins.index', ['user' => $seller])" class="inline-flex min-h-11 items-center text-sm font-medium" wire:navigate>{{ __('Login history') }}</flux:link>
+                            <a href="{{ route('admin.logins.index', ['user' => $seller]) }}" class="link-tap small">{{ __('Login history') }}</a>
                         </div>
 
-                        <div class="flex flex-wrap gap-2">
+                        <div class="d-flex flex-wrap gap-2">
                             @if ($seller->store)
                                 <form method="POST" action="{{ $seller->store->verified_at ? route('admin.sellers.unverify', $seller) : route('admin.sellers.verify', $seller) }}">
                                     @csrf
                                     @method($seller->store->verified_at ? 'DELETE' : 'PUT')
-                                    <flux:button type="submit" class="h-11!">{{ $seller->store->verified_at ? __('Remove verification') : __('Verify store') }}</flux:button>
+                                    <button type="submit" class="btn btn-light">{{ $seller->store->verified_at ? __('Remove verification') : __('Verify store') }}</button>
                                 </form>
                             @endif
 
@@ -63,36 +63,24 @@
                                 <form method="POST" action="{{ route('admin.sellers.unsuspend', $seller) }}">
                                     @csrf
                                     @method('DELETE')
-                                    <flux:button type="submit" class="h-11!">{{ __('Unsuspend') }}</flux:button>
+                                    <button type="submit" class="btn btn-light">{{ __('Unsuspend') }}</button>
                                 </form>
                             @else
-                                <flux:modal.trigger :name="'suspend-seller-'.$seller->id">
-                                    <flux:button variant="ghost" class="h-11!">{{ __('Suspend') }}</flux:button>
-                                </flux:modal.trigger>
+                                <button type="button" class="btn btn-link" data-bs-toggle="modal" data-bs-target="#suspend-seller-{{ $seller->id }}">{{ __('Suspend') }}</button>
                             @endif
                         </div>
 
                         @unless ($seller->suspended_at)
-                            <flux:modal :name="'suspend-seller-'.$seller->id" class="max-w-md">
-                                <form method="POST" action="{{ route('admin.sellers.suspend', $seller) }}" class="space-y-6">
-                                    @csrf
-                                    @method('PUT')
-
-                                    <div>
-                                        <flux:heading size="lg">{{ __('Suspend :name?', ['name' => $seller->name]) }}</flux:heading>
-                                        <flux:subheading>{{ __('They are logged out. Until you unsuspend them, their batches take no orders, and buyers cannot pay for orders already placed or get payment reminders.') }}</flux:subheading>
-                                    </div>
-
-                                    <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-                                        <flux:modal.close>
-                                            <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
-                                        </flux:modal.close>
-
-                                        {{-- Flux's danger red-500 is 3.8:1 behind white text; red-600 and red-700 pass. --}}
-                                        <flux:button variant="danger" type="submit" class="h-11!">{{ __('Suspend seller') }}</flux:button>
-                                    </div>
-                                </form>
-                            </flux:modal>
+                            <x-modal
+                                id="suspend-seller-{{ $seller->id }}"
+                                :title="__('Suspend :name?', ['name' => $seller->name])"
+                                :action="route('admin.sellers.suspend', $seller)"
+                                method="PUT"
+                                :submit="__('Suspend seller')"
+                                color="danger"
+                            >
+                                <p>{{ __('They are logged out. Until you unsuspend them, their batches take no orders, and buyers cannot pay for orders already placed or get payment reminders.') }}</p>
+                            </x-modal>
                         @endunless
                     </li>
                 @endforeach

@@ -9,103 +9,134 @@
 <form
     method="POST"
     action="{{ $batch ? route('batches.update', $batch) : route('batches.store') }}"
-    class="space-y-6"
-    x-data="{ dpType: @js($dpType), shipping: @js($allowShipping), pickup: @js($allowPickup) }"
+    class="vstack gap-4"
+    x-data="{
+        dpType: @js($dpType),
+        shipping: @js($allowShipping),
+        pickup: @js($allowPickup),
+        dpValue: @js(old('dp_value', $batch?->dp_value ?: null)),
+        get dpExample() {
+            const value = Number(this.dpValue);
+            const max = this.dpType === 'percent' ? 100 : 100000000;
+
+            if (this.dpType === 'none' || ! Number.isInteger(value) || value < 1 || value > max) {
+                return '';
+            }
+
+            // Same rounding and cap as Batch::dpAmountFor().
+            const order = 200000;
+            const now = Math.min(this.dpType === 'percent' ? Math.ceil(order * value / 100) : value, order);
+            const rupiah = (amount) => 'Rp ' + amount.toLocaleString('id-ID');
+
+            return @js(__('On an order of :order, buyers pay :now now and :later later.'))
+                .replace(':order', rupiah(order))
+                .replace(':now', rupiah(now))
+                .replace(':later', rupiah(order - now));
+        },
+    }"
 >
     @csrf
     @if ($batch)
         @method('PUT')
     @endif
 
-    <flux:input name="title" :label="__('Title')" :value="old('title', $batch?->title)" required autofocus />
+    <x-input name="title" :label="__('Title')" :value="old('title', $batch?->title)" required autofocus />
 
-    <flux:input
+    <x-input
         name="slug"
         :label="__('Batch link')"
-        :description="$batch
+        :hint="$batch
             ? __('Buyers order at :url. Links you already shared keep working if you change it.', ['url' => route('batches.public', $batch)])
             : __('The end of your order link, :base/your-batch. Leave it empty to use the title.', ['base' => url('po')])"
         :value="old('slug', $batch?->slug)"
     />
 
-    <div class="grid gap-6 sm:grid-cols-2">
-        <flux:input type="datetime-local" name="opens_at" :label="__('Opens at (WIB)')" :value="$opensAt" required />
-        <flux:input type="datetime-local" name="closes_at" :label="__('Closes at (WIB)')" :value="$closesAt" required />
+    <div class="row row-cols-1 row-cols-sm-2 g-4">
+        <x-input type="datetime-local" name="opens_at" :label="__('Opens at (WIB)')" :value="$opensAt" required />
+        <x-input type="datetime-local" name="closes_at" :label="__('Closes at (WIB)')" :value="$closesAt" required />
     </div>
 
-    <flux:select name="dp_type" :label="__('Down payment')" x-model="dpType">
+    <x-select name="dp_type" :label="__('Down payment')" x-model="dpType">
         @foreach (\App\Enums\DpType::cases() as $option)
-            <flux:select.option :value="$option->value" :selected="$option->value === $dpType">{{ $option->label() }}</flux:select.option>
+            <option value="{{ $option->value }}" @selected($option->value === $dpType)>{{ $option->label() }}</option>
         @endforeach
-    </flux:select>
+    </x-select>
 
     <div x-show="dpType !== 'none'">
-        <flux:input.group
+        <x-input
+            type="number"
             name="dp_value"
+            min="1"
+            :value="old('dp_value', $batch?->dp_value ?: null)"
+            x-on:input="dpValue = $el.value"
             :label="__('Down payment amount')"
-            :description="__('Buyers pay this when they order, and the rest when the goods are ready.')"
+            :hint="__('Buyers pay this when they order, and the rest when the goods are ready.')"
         >
-            <flux:input type="number" name="dp_value" min="1" :value="old('dp_value', $batch?->dp_value ?: null)" />
-            <flux:input.group.suffix>
-                <span x-text="dpType === 'percent' ? '%' : 'rupiah'"></span>
-            </flux:input.group.suffix>
-        </flux:input.group>
+            <x-slot:after><span x-text="dpType === 'percent' ? '%' : 'rupiah'"></span></x-slot:after>
+        </x-input>
+        <div aria-live="polite">
+            <p class="form-text mt-2" x-show="dpExample" x-text="dpExample" x-cloak></p>
+        </div>
     </div>
 
-    <flux:input.group
+    <x-input
+        type="number"
         name="payment_window_hours"
+        min="1"
+        max="168"
+        :value="old('payment_window_hours', $batch ? $batch->payment_window_hours : 24)"
         :label="__('Time to pay (optional)')"
-        :description="__('An order that is not paid within this time expires, and its items go back on sale. Leave it empty for no limit. A change only counts for new orders.')"
-    >
-        <flux:input type="number" name="payment_window_hours" min="1" max="168" :value="old('payment_window_hours', $batch ? $batch->payment_window_hours : 24)" />
-        <flux:input.group.suffix>{{ __('hours') }}</flux:input.group.suffix>
-    </flux:input.group>
+        :hint="__('An order that is not paid within this time expires, and its items go back on sale. Leave it empty for no limit. A change only counts for new orders.')"
+        :after="__('hours')"
+    />
 
-    <fieldset class="space-y-3">
-        <legend class="text-sm font-medium text-zinc-800 dark:text-white">{{ __('Delivery') }}</legend>
+    <fieldset class="vstack gap-2">
+        <legend class="form-label fs-6">{{ __('Delivery') }}</legend>
 
-        <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
-            <div class="space-y-4 p-4">
-                <label class="-m-4 flex min-h-11 items-center gap-3 p-4">
-                    <input type="hidden" name="allow_shipping" value="0">
-                    <input type="checkbox" name="allow_shipping" value="1" class="size-5 accent-zinc-800 dark:accent-white" x-model="shipping" @checked($allowShipping)>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-white">{{ __('Ship to the buyer') }}</span>
-                </label>
-                <div x-show="shipping" @if (! $allowShipping) x-cloak @endif>
-                    <flux:input.group
-                        name="flat_shipping_fee"
-                        :label="__('Shipping fee per order (optional)')"
-                        :description="__('Every order pays this. Leave it empty to set the fee for each order yourself, before you mark it ready.')"
-                    >
-                        <flux:input.group.prefix>Rp</flux:input.group.prefix>
-                        <flux:input type="number" name="flat_shipping_fee" min="0" :value="old('flat_shipping_fee', $batch?->flat_shipping_fee)" />
-                    </flux:input.group>
-                </div>
+        <div>
+            <input type="hidden" name="allow_shipping" value="0">
+            <div class="form-check py-2 mb-0">
+                <input type="checkbox" id="allow_shipping" name="allow_shipping" value="1" class="form-check-input" x-model="shipping" @checked($allowShipping)>
+                <label for="allow_shipping" class="form-check-label fw-bold ps-1">{{ __('Ship to the buyer') }}</label>
             </div>
-
-            <div class="space-y-4 p-4">
-                <label class="-m-4 flex min-h-11 items-center gap-3 p-4">
-                    <input type="hidden" name="allow_pickup" value="0">
-                    <input type="checkbox" name="allow_pickup" value="1" class="size-5 accent-zinc-800 dark:accent-white" x-model="pickup" @checked($allowPickup)>
-                    <span class="text-sm font-medium text-zinc-800 dark:text-white">{{ __('Let the buyer pick it up') }}</span>
-                </label>
-                <div x-show="pickup" @if (! $allowPickup) x-cloak @endif>
-                    <flux:input
-                        name="pickup_location"
-                        :label="__('Pickup place and time')"
-                        :description="__('Buyers see this on the batch page, so leave out anything you do not want to share with everyone.')"
-                        :value="old('pickup_location', $batch?->pickup_location)"
-                        maxlength="200"
-                    />
-                </div>
+            <div x-show="shipping" @if (! $allowShipping) x-cloak @endif>
+                <x-input
+                    type="number"
+                    name="flat_shipping_fee"
+                    min="0"
+                    before="Rp"
+                    :value="old('flat_shipping_fee', $batch?->flat_shipping_fee)"
+                    :label="__('Shipping fee per order (optional)')"
+                    :hint="__('Every order pays this. Leave it empty to set the fee for each order yourself, before you mark it ready.')"
+                    wrapper="pb-3"
+                />
             </div>
         </div>
 
-        <flux:error name="allow_shipping" />
+        <div>
+            <input type="hidden" name="allow_pickup" value="0">
+            <div class="form-check py-2 mb-0">
+                <input type="checkbox" id="allow_pickup" name="allow_pickup" value="1" class="form-check-input" x-model="pickup" @checked($allowPickup)>
+                <label for="allow_pickup" class="form-check-label fw-bold ps-1">{{ __('Let the buyer pick it up') }}</label>
+            </div>
+            <div x-show="pickup" @if (! $allowPickup) x-cloak @endif>
+                <x-input
+                    name="pickup_location"
+                    maxlength="200"
+                    :value="old('pickup_location', $batch?->pickup_location)"
+                    :label="__('Pickup place and time')"
+                    :hint="__('Buyers see this on the batch page, so leave out anything you do not want to share with everyone.')"
+                />
+            </div>
+        </div>
+
+        @error('allow_shipping')
+            <p class="invalid-feedback d-block">{{ $message }}</p>
+        @enderror
     </fieldset>
 
-    <div class="flex gap-2">
-        <flux:button variant="primary" type="submit" class="h-11!" data-test="save-batch-button">{{ __('Save') }}</flux:button>
-        <flux:button variant="ghost" class="h-11!" :href="$batch ? route('batches.show', $batch) : route('batches.index')" wire:navigate>{{ __('Cancel') }}</flux:button>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" data-test="save-batch-button">{{ __('Save') }}</button>
+        <a href="{{ $batch ? route('batches.show', $batch) : route('batches.index') }}" class="btn btn-link">{{ __('Cancel') }}</a>
     </div>
 </form>

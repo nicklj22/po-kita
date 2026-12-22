@@ -1,77 +1,71 @@
 @use('App\Enums\ReportStatus')
 
 <x-layouts::app :title="__('Reports')">
-    <div class="w-full max-w-3xl space-y-8">
+    <div class="col-xl-10 vstack gap-5">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Reports') }}</flux:heading>
-            <flux:subheading size="lg">{{ __('Reports from buyers about sellers and batches. Mark a report reviewed once you have checked it, or acted on once you have dealt with the seller.') }}</flux:subheading>
+            <h1>{{ __('Reports') }}</h1>
+            <p class="text-body-secondary">{{ __('Reports from buyers about sellers and batches. Mark a report reviewed once you have checked it, or acted on once you have dealt with the seller.') }}</p>
         </div>
 
         @if (session('status'))
-            <flux:callout icon="check-circle" :heading="session('status')" />
+            <x-notice icon="check-circle" :heading="session('status')" />
         @endif
 
         @if ($errors->any())
-            <flux:callout variant="danger" icon="x-circle" :heading="$errors->first()" />
+            <x-notice color="danger" icon="x-circle" :heading="$errors->first()" />
         @endif
 
-        <nav aria-label="{{ __('Report status') }}" class="flex flex-wrap gap-2">
+        <nav aria-label="{{ __('Report status') }}" class="nav nav-pills nav-pills-sheet gap-1">
             @foreach (ReportStatus::cases() as $case)
-                <flux:button
-                    :variant="$case === $status ? 'primary' : 'ghost'"
-                    class="h-11!"
-                    :href="route('admin.reports.index', ['status' => $case->value])"
-                    :aria-current="$case === $status ? 'page' : null"
-                    wire:navigate
-                >
+                <a href="{{ route('admin.reports.index', ['status' => $case->value]) }}" @class(['nav-link', 'active' => $case === $status]) @if ($case === $status) aria-current="page" @endif>
                     {{ $case->label() }} ({{ $counts[$case->value] }})
-                </flux:button>
+                </a>
             @endforeach
         </nav>
 
         @if ($reports->isEmpty())
-            <flux:callout
+            <x-notice
                 icon="flag"
                 :heading="__('No :status reports', ['status' => strtolower($status->label())])"
                 :text="$status === ReportStatus::Open ? __('Reports from buyers wait here until you review them.') : __('Reports you mark :status show up here.', ['status' => strtolower($status->label())])"
             />
         @else
-            <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+            <ul class="list-group list-group-flush">
                 @foreach ($reports as $report)
-                    <li class="space-y-3 p-4">
-                        <div class="space-y-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <flux:heading>
-                                    <flux:link :href="route('stores.public', $report->store)" class="inline-flex min-h-11 items-center">{{ $report->store->name }}</flux:link>
-                                </flux:heading>
+                    <li class="vstack gap-3 list-group-item">
+                        <div class="vstack gap-1">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <p class="fw-bold">
+                                    <a href="{{ route('stores.public', $report->store) }}" class="link-tap">{{ $report->store->name }}</a>
+                                </p>
                                 @if ($report->store->user->suspended_at)
-                                    <flux:badge size="sm" color="red">{{ __('Suspended') }}</flux:badge>
+                                    <x-status color="danger">{{ __('Suspended') }}</x-status>
                                 @endif
                                 @if ($report->store->verified_at)
-                                    <flux:badge size="sm" color="green" icon="check-badge">{{ __('Verified') }}</flux:badge>
+                                    <x-status color="success"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ __('Verified') }}</x-status>
                                 @endif
                             </div>
                             @if ($report->batch)
-                                <flux:text>
+                                <p class="text-body-secondary">
                                     {{ __('Batch:') }}
-                                    <flux:link :href="route('batches.public', $report->batch)" class="inline-flex min-h-11 items-center">{{ $report->batch->title }}</flux:link>
-                                </flux:text>
+                                    <a href="{{ route('batches.public', $report->batch) }}" class="link-tap">{{ $report->batch->title }}</a>
+                                </p>
                             @endif
-                            <flux:text variant="strong" class="whitespace-pre-line">{{ $report->reason }}</flux:text>
-                            <flux:text class="break-words">{{ __('From :contact · :date', ['contact' => $report->reporter_contact, 'date' => datetime_wib($report->created_at)]) }}</flux:text>
+                            <p class="text-pre-line">{{ $report->reason }}</p>
+                            <p class="text-body-secondary text-break">{{ __('From :contact · :date', ['contact' => $report->reporter_contact, 'date' => datetime_wib($report->created_at)]) }}</p>
                         </div>
 
-                        <div class="flex flex-wrap gap-2">
-                            <flux:button class="h-11!" :href="route('admin.sellers.index', ['search' => $report->store->user->email])" wire:navigate>{{ __('Manage seller') }}</flux:button>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ route('admin.sellers.index', ['search' => $report->store->user->email]) }}" class="btn btn-light">{{ __('Manage seller') }}</a>
 
                             @foreach ($report->status->nextStatuses() as $next)
                                 <form method="POST" action="{{ route('admin.reports.update', $report) }}">
                                     @csrf
                                     @method('PATCH')
                                     <input type="hidden" name="status" value="{{ $next->value }}">
-                                    <flux:button type="submit" :variant="$next === ReportStatus::ActedOn ? 'primary' : 'filled'" class="h-11!">
+                                    <button type="submit" class="btn {{ $next === ReportStatus::ActedOn ? 'btn-primary' : 'btn-light' }}">
                                         {{ __('Mark :status', ['status' => strtolower($next->label())]) }}
-                                    </flux:button>
+                                    </button>
                                 </form>
                             @endforeach
                         </div>
