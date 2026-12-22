@@ -71,6 +71,13 @@
                     ? __('Buyers can open this link once you open the batch. Until then, only you can preview it.')
                     : __('Post this link on Instagram, TikTok, or WhatsApp.') }}
             </flux:text>
+            <div class="flex items-center gap-4">
+                <img src="{{ route('batches.qr-code', $batch) }}" alt="{{ __('QR code of the order link') }}" width="112" height="112" class="size-28 shrink-0 rounded-md border border-zinc-200 dark:border-zinc-700">
+                <div class="min-w-0 space-y-2">
+                    <flux:text>{{ __('Buyers scan this code to open the order page. Use it in an Instagram Story or on a flyer.') }}</flux:text>
+                    <flux:button icon="arrow-down-tray" class="h-11!" :href="route('batches.qr-code', $batch)" :download="$batch->slug.'-qr.png'">{{ __('Download QR code') }}</flux:button>
+                </div>
+            </div>
         </section>
 
         <section class="space-y-3">
