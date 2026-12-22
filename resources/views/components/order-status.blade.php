@@ -2,11 +2,11 @@
 
 @php
     $color = match ($status) {
-        \App\Enums\PaymentStatus::DpPaid => 'blue',
-        \App\Enums\PaymentStatus::Paid, \App\Enums\FulfillmentStatus::Completed => 'green',
-        \App\Enums\FulfillmentStatus::Cancelled => 'red',
-        default => 'zinc',
+        \App\Enums\PaymentStatus::DpPaid => 'warning',
+        \App\Enums\PaymentStatus::Paid, \App\Enums\FulfillmentStatus::Shipped, \App\Enums\FulfillmentStatus::Completed => 'success',
+        \App\Enums\FulfillmentStatus::Cancelled => 'danger',
+        default => 'light',
     };
 @endphp
 
-<flux:badge size="sm" :color="$color" {{ $attributes }}>{{ $status->label() }}</flux:badge>
+<x-status :color="$color" {{ $attributes }}>{{ $status->label() }}</x-status>

@@ -2,6 +2,16 @@
 
 Newest first. Each entry: what was decided, and why.
 
+## 2026-12: Bootstrap 5 instead of Flux UI and Tailwind
+
+The course teaches Bootstrap with Laravel (session 3) and uses it in the Blade session. The project should show Laravel, so the front end uses plain Blade components and classes that the whole class can read. Flux and Tailwind were removed, not kept beside it: two libraries would fight over the same styles.
+Livewire stays only where a page must change without reloading: the cart and the account settings.
+Given up: ready-made Flux components. Ours are in `resources/views/components`.
+
+## 2026-12: design direction "Gagang + Jendela"
+
+Handle arches from the logo's bag, and one navy window per page, in five colours chosen by the team. See `DESIGN.md`. It replaces the *nota* direction below.
+
 ## 2026-12: the lecturer's technology recommendations
 
 | Recommendation | Decision | Why |
@@ -10,7 +20,7 @@ Newest first. Each entry: what was decided, and why.
 | Localization | **Added** | Buyers and sellers are Indonesian, but the app was English only |
 | Real seeder | **Improved** | The seeder had little data and "Placeholder photo" pictures. Now it has dated orders, product photos, and a receipt per transfer |
 | Authentication | **Already complete** | Sign-up, email verification, password reset, two-factor, passkeys, roles and rate limits exist. Google login could be added later, but needs a Google account and keys |
-| Bootstrap, Bulma or Material UI | **Not added** | Flux UI already is the component library. A second one would fight with Tailwind over the same styles and make pages heavier |
+| Bootstrap, Bulma or Material UI | **Bootstrap, added later** | At first not added, because Flux UI already was the component library. Now it replaces it, see below |
 | Deep linking | **Extended** | Shareable, signed links existed. Changing a link broke the shared ones; now the old link still works, and products have their own link |
 
 ## 2026-12: design direction

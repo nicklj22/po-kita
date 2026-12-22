@@ -31,31 +31,28 @@ new class extends Component {
 
         tap(Auth::user(), $logout(...))->delete();
 
-        $this->redirect('/', navigate: true);
+        $this->redirect('/');
     }
 }; ?>
 
-<flux:modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable class="max-w-lg">
-    <form method="POST" wire:submit="deleteUser" class="space-y-6">
-        <div>
-            <flux:heading size="lg">{{ __('Are you sure you want to delete your account?') }}</flux:heading>
+{{-- Livewire leaves the outer element alone, because Bootstrap changes it when the modal opens. --}}
+<div class="modal fade" id="confirm-user-deletion" tabindex="-1" aria-labelledby="confirm-user-deletion-title" aria-hidden="true" wire:ignore.self>
+    <div class="modal-dialog modal-dialog-centered">
+        <form wire:submit="deleteUser" class="modal-content">
+            <div class="modal-body vstack gap-3">
+                <h2 id="confirm-user-deletion-title" class="modal-title">{{ __('Are you sure you want to delete your account?') }}</h2>
+                <p>{{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}</p>
 
-            <flux:subheading>
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
-            </flux:subheading>
-        </div>
+                <x-input wire:model="password" id="delete-password" :label="__('Password')" type="password" autocomplete="current-password" />
 
-        <flux:input wire:model="password" :label="__('Password')" type="password" viewable />
-        <flux:error name="account" />
-
-        <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-            <flux:modal.close>
-                <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
-            </flux:modal.close>
-
-            <flux:button variant="danger" type="submit" class="h-11!" data-test="confirm-delete-user-button">
-                {{ __('Delete account') }}
-            </flux:button>
-        </div>
-    </form>
-</flux:modal>
+                @error('account')
+                    <x-notice color="danger" icon="x-circle" :heading="$message" />
+                @enderror
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                <button type="submit" class="btn btn-danger" data-test="confirm-delete-user-button">{{ __('Delete account') }}</button>
+            </div>
+        </form>
+    </div>
+</div>

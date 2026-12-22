@@ -2,27 +2,27 @@
 @use('App\Enums\FulfillmentStatus')
 
 <x-layouts::app :title="__('Payments')">
-    <div class="w-full max-w-3xl space-y-8">
+    <div class="col-xl-10 vstack gap-5">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Payments') }}</flux:heading>
-            <flux:subheading size="lg">{{ __('Check transfer proofs from buyers. Midtrans payments are confirmed automatically.') }}</flux:subheading>
+            <h1>{{ __('Payments') }}</h1>
+            <p class="text-body-secondary">{{ __('Check transfer proofs from buyers. Midtrans payments are confirmed automatically.') }}</p>
         </div>
 
         @if (session('status'))
-            <flux:callout icon="check-circle" :heading="session('status')" />
+            <x-notice icon="check-circle" :heading="session('status')" />
         @endif
 
         @if ($errors->any())
-            <flux:callout variant="danger" icon="x-circle" :heading="$errors->first()" />
+            <x-notice color="danger" icon="x-circle" :heading="$errors->first()" />
         @endif
 
-        <section class="space-y-3" aria-labelledby="proofs-heading">
-            <flux:heading size="lg" level="2" id="proofs-heading">{{ __('Proofs to check') }}</flux:heading>
+        <section class="vstack gap-3" aria-labelledby="proofs-heading">
+            <h2 id="proofs-heading">{{ __('Proofs to check') }}</h2>
 
             @if ($proofs->isEmpty())
-                <flux:callout icon="document-check" :heading="__('No proofs to check')" :text="__('When a buyer uploads a transfer proof, it waits here until you approve or reject it.')" />
+                <x-notice icon="file-earmark-check" :heading="__('No proofs to check')" :text="__('When a buyer uploads a transfer proof, it waits here until you approve or reject it.')" />
             @else
-                <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+                <ul class="list-group list-group-flush">
                     @foreach ($proofs as $payment)
                         @php
                             $cancelled = match (true) {
@@ -31,75 +31,49 @@
                                 default => null,
                             };
                         @endphp
-                        <li class="flex flex-wrap items-center gap-4 p-4">
-                            <div class="min-w-0 flex-1 basis-64">
-                                <div class="flex flex-wrap items-baseline gap-x-2">
-                                    <flux:heading><flux:link :href="route('orders.show', $payment->order)" wire:navigate class="inline-flex min-h-11 items-center">{{ $payment->order->code }}</flux:link></flux:heading>
-                                    <flux:text>{{ $payment->order->customer_name }}</flux:text>
+                        <li class="d-flex flex-wrap align-items-center gap-3 list-group-item">
+                            <div class="col-12 col-md">
+                                <div class="d-flex flex-wrap align-items-baseline column-gap-2">
+                                    <p class="fw-bold"><a href="{{ route('orders.show', $payment->order) }}" class="link-tap">{{ $payment->order->code }}</a></p>
+                                    <p class="text-body-secondary">{{ $payment->order->customer_name }}</p>
                                     @if ($cancelled)
-                                        <flux:badge size="sm" color="red">{{ $cancelled }}</flux:badge>
+                                        <x-status color="danger">{{ $cancelled }}</x-status>
                                     @endif
                                 </div>
-                                <flux:text variant="strong" class="tabular-nums">{{ $payment->type->label() }}: {{ rupiah($payment->amount) }}</flux:text>
-                                <flux:text>{{ $payment->order->batch->title }} · {{ __('Sent :date', ['date' => datetime_wib($payment->created_at)]) }}</flux:text>
+                                <p class="font-monospace">{{ $payment->type->label() }}: {{ rupiah($payment->amount) }}</p>
+                                <p class="text-body-secondary">{{ $payment->order->batch->title }} · {{ __('Sent :date', ['date' => datetime_wib($payment->created_at)]) }}</p>
                                 @if ($cancelled)
-                                    <flux:text class="mt-1">{{ __('If the money reached you, approve it, then refund the buyer from the order page.') }}</flux:text>
+                                    <p class="text-body-secondary mt-1">{{ __('If the money reached you, approve it, then refund the buyer from the order page.') }}</p>
                                 @endif
                             </div>
 
-                            <div class="flex flex-wrap gap-2">
-                                <flux:button icon="eye" class="h-11!" :href="route('payments.proof', $payment)" target="_blank">{{ __('View proof') }}</flux:button>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ route('payments.proof', $payment) }}" class="btn btn-light" target="_blank"><i class="bi bi-eye me-1" aria-hidden="true"></i> {{ __('View proof') }}</a>
 
-                                <flux:modal.trigger :name="'approve-payment-'.$payment->id">
-                                    <flux:button variant="primary" class="h-11!">{{ __('Approve') }}</flux:button>
-                                </flux:modal.trigger>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#approve-payment-{{ $payment->id }}">{{ __('Approve') }}</button>
 
-                                <flux:modal.trigger :name="'reject-payment-'.$payment->id">
-                                    <flux:button variant="ghost" class="h-11!">{{ __('Reject') }}</flux:button>
-                                </flux:modal.trigger>
+                                <button type="button" class="btn btn-link" data-bs-toggle="modal" data-bs-target="#reject-payment-{{ $payment->id }}">{{ __('Reject') }}</button>
                             </div>
 
-                            <flux:modal :name="'approve-payment-'.$payment->id" class="max-w-md">
-                                <form method="POST" action="{{ route('payments.approve', $payment) }}" class="space-y-6">
-                                    @csrf
-                                    @method('PATCH')
+                            <x-modal
+                                id="approve-payment-{{ $payment->id }}"
+                                :title="__('Approve :amount from :name?', ['amount' => rupiah($payment->amount), 'name' => $payment->order->customer_name])"
+                                :action="route('payments.approve', $payment)"
+                                :submit="__('Approve payment')"
+                            >
+                                <p>{{ __('Check that the money reached your account first. Order :code then counts it as paid and the buyer gets an email. This cannot be undone.', ['code' => $payment->order->code]) }}</p>
+                            </x-modal>
 
-                                    <div>
-                                        <flux:heading size="lg">{{ __('Approve :amount from :name?', ['amount' => rupiah($payment->amount), 'name' => $payment->order->customer_name]) }}</flux:heading>
-                                        <flux:subheading>{{ __('Check that the money reached your account first. Order :code then counts it as paid and the buyer gets an email. This cannot be undone.', ['code' => $payment->order->code]) }}</flux:subheading>
-                                    </div>
-
-                                    <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-                                        <flux:modal.close>
-                                            <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
-                                        </flux:modal.close>
-
-                                        <flux:button variant="primary" type="submit" class="h-11!">{{ __('Approve payment') }}</flux:button>
-                                    </div>
-                                </form>
-                            </flux:modal>
-
-                            <flux:modal :name="'reject-payment-'.$payment->id" class="max-w-md">
-                                <form method="POST" action="{{ route('payments.reject', $payment) }}" class="space-y-6">
-                                    @csrf
-                                    @method('PATCH')
-
-                                    <div>
-                                        <flux:heading size="lg">{{ __('Reject the proof for :code?', ['code' => $payment->order->code]) }}</flux:heading>
-                                        <flux:subheading>{{ __('The buyer sees your reason on their tracking page and can upload a new proof.') }}</flux:subheading>
-                                    </div>
-
-                                    <flux:textarea name="reason" :label="__('Reason')" rows="3" maxlength="255" required />
-
-                                    <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-                                        <flux:modal.close>
-                                            <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
-                                        </flux:modal.close>
-
-                                        <flux:button variant="danger" type="submit" class="h-11!">{{ __('Reject proof') }}</flux:button>
-                                    </div>
-                                </form>
-                            </flux:modal>
+                            <x-modal
+                                id="reject-payment-{{ $payment->id }}"
+                                :title="__('Reject the proof for :code?', ['code' => $payment->order->code])"
+                                :action="route('payments.reject', $payment)"
+                                :submit="__('Reject proof')"
+                                color="danger"
+                            >
+                                <x-textarea name="reason" :label="__('Reason')" rows="3" maxlength="255" required />
+                                <p>{{ __('The buyer sees your reason on their tracking page and can upload a new proof.') }}</p>
+                            </x-modal>
                         </li>
                     @endforeach
                 </ul>
@@ -107,71 +81,58 @@
         </section>
 
         @if ($overpaidOrders->isNotEmpty())
-            <section class="space-y-3" aria-labelledby="overpaid-heading">
+            <section class="vstack gap-3" aria-labelledby="overpaid-heading">
                 <div>
-                    <flux:heading size="lg" level="2" id="overpaid-heading">{{ __('Paid more than the subtotal') }}</flux:heading>
-                    <flux:text>{{ __('These buyers paid one part twice, for example by transfer and through Midtrans. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</flux:text>
+                    <h2 id="overpaid-heading">{{ __('Paid more than the subtotal') }}</h2>
+                    <p class="text-body-secondary">{{ __('These buyers paid one part twice, for example by transfer and through Midtrans. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</p>
                 </div>
 
-                <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+                <ul class="list-group list-group-flush">
                     @foreach ($overpaidOrders as $order)
-                        <li class="p-4">
-                            <div class="flex flex-wrap items-baseline gap-x-2">
-                                <flux:heading><flux:link :href="route('orders.show', $order)" wire:navigate class="inline-flex min-h-11 items-center">{{ $order->code }}</flux:link></flux:heading>
-                                <flux:text>{{ $order->customer_name }}</flux:text>
+                        <li class="list-group-item">
+                            <div class="d-flex flex-wrap align-items-baseline column-gap-2">
+                                <p class="fw-bold"><a href="{{ route('orders.show', $order) }}" class="link-tap">{{ $order->code }}</a></p>
+                                <p class="text-body-secondary">{{ $order->customer_name }}</p>
                             </div>
-                            <flux:text variant="strong" class="tabular-nums">{{ __(':paid paid, :extra more than the subtotal', ['paid' => rupiah($order->amount_paid), 'extra' => rupiah(-$order->amountDue())]) }}</flux:text>
-                            <flux:text>{{ $order->batch->title }} · {{ $order->fulfillment_status->label() }}</flux:text>
+                            <p class="font-monospace">{{ __(':paid paid, :extra more than the subtotal', ['paid' => rupiah($order->amount_paid), 'extra' => rupiah(-$order->amountDue())]) }}</p>
+                            <p class="text-body-secondary">{{ $order->batch->title }} · {{ $order->fulfillment_status->label() }}</p>
                         </li>
                     @endforeach
                 </ul>
             </section>
         @endif
 
-        <section class="space-y-3" aria-labelledby="rest-heading">
+        <section class="vstack gap-3" aria-labelledby="rest-heading">
             <div>
-                <flux:heading size="lg" level="2" id="rest-heading">{{ __('Down payments received') }}</flux:heading>
-                <flux:text>{{ __('When the goods are ready, ask for the rest. The order moves to Ready and the buyer can pay the remaining amount.') }}</flux:text>
+                <h2 id="rest-heading">{{ __('Down payments received') }}</h2>
+                <p class="text-body-secondary">{{ __('When the goods are ready, ask for the rest. The order moves to Ready and the buyer can pay the remaining amount.') }}</p>
             </div>
 
             @if ($downPaymentOrders->isEmpty())
-                <flux:callout icon="banknotes" :heading="__('No orders waiting for the rest')" :text="__('Orders with a paid down payment show here until you ask for the remaining amount.')" />
+                <x-notice icon="cash-stack" :heading="__('No orders waiting for the rest')" :text="__('Orders with a paid down payment show here until you ask for the remaining amount.')" />
             @else
-                <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+                <ul class="list-group list-group-flush">
                     @foreach ($downPaymentOrders as $order)
-                        <li class="flex flex-wrap items-center gap-4 p-4">
-                            <div class="min-w-0 flex-1 basis-64">
-                                <div class="flex flex-wrap items-baseline gap-x-2">
-                                    <flux:heading><flux:link :href="route('orders.show', $order)" wire:navigate class="inline-flex min-h-11 items-center">{{ $order->code }}</flux:link></flux:heading>
-                                    <flux:text>{{ $order->customer_name }}</flux:text>
+                        <li class="d-flex flex-wrap align-items-center gap-3 list-group-item">
+                            <div class="col-12 col-md">
+                                <div class="d-flex flex-wrap align-items-baseline column-gap-2">
+                                    <p class="fw-bold"><a href="{{ route('orders.show', $order) }}" class="link-tap">{{ $order->code }}</a></p>
+                                    <p class="text-body-secondary">{{ $order->customer_name }}</p>
                                 </div>
-                                <flux:text variant="strong" class="tabular-nums">{{ __(':paid paid, :due left', ['paid' => rupiah($order->amount_paid), 'due' => rupiah($order->amountDue())]) }}</flux:text>
-                                <flux:text>{{ $order->batch->title }} · {{ $order->fulfillment_status->label() }}</flux:text>
+                                <p class="font-monospace">{{ __(':paid paid, :due left', ['paid' => rupiah($order->amount_paid), 'due' => rupiah($order->amountDue())]) }}</p>
+                                <p class="text-body-secondary">{{ $order->batch->title }} · {{ $order->fulfillment_status->label() }}</p>
                             </div>
 
-                            <flux:modal.trigger :name="'request-rest-'.$order->id">
-                                <flux:button class="h-11!">{{ __('Ask for the rest') }}</flux:button>
-                            </flux:modal.trigger>
+                            <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#request-rest-{{ $order->id }}">{{ __('Ask for the rest') }}</button>
 
-                            <flux:modal :name="'request-rest-'.$order->id" class="max-w-md">
-                                <form method="POST" action="{{ route('orders.final-payment', $order) }}" class="space-y-6">
-                                    @csrf
-                                    @method('PATCH')
-
-                                    <div>
-                                        <flux:heading size="lg">{{ __('Ask :name for :amount?', ['name' => $order->customer_name, 'amount' => rupiah($order->amountDue())]) }}</flux:heading>
-                                        <flux:subheading>{{ __('Order :code moves to Ready. Do this once the goods are in your hands.', ['code' => $order->code]) }}</flux:subheading>
-                                    </div>
-
-                                    <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-                                        <flux:modal.close>
-                                            <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
-                                        </flux:modal.close>
-
-                                        <flux:button variant="primary" type="submit" class="h-11!">{{ __('Mark ready') }}</flux:button>
-                                    </div>
-                                </form>
-                            </flux:modal>
+                            <x-modal
+                                id="request-rest-{{ $order->id }}"
+                                :title="__('Ask :name for :amount?', ['name' => $order->customer_name, 'amount' => rupiah($order->amountDue())])"
+                                :action="route('orders.final-payment', $order)"
+                                :submit="__('Mark ready')"
+                            >
+                                <p>{{ __('Order :code moves to Ready. Do this once the goods are in your hands.', ['code' => $order->code]) }}</p>
+                            </x-modal>
                         </li>
                     @endforeach
                 </ul>

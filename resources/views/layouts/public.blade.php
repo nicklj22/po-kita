@@ -1,4 +1,4 @@
-@props(['title', 'description', 'image' => null, 'indexable' => true, 'wide' => false, 'hero' => null])
+@props(['title', 'description', 'image' => null, 'indexable' => true, 'hero' => null])
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -15,23 +15,25 @@
         <meta property="og:description" content="{{ $description }}" />
         <meta property="og:image" content="{{ $image ?? asset('apple-touch-icon.png') }}" />
     </head>
-    <body class="min-h-screen bg-zinc-50 antialiased dark:bg-zinc-900">
-        <header class="bg-zinc-800">
-            <div @class(['mx-auto flex w-full items-center justify-between gap-3 px-4 py-2', $hero ? 'max-w-6xl' : ($wide ? 'max-w-4xl' : 'max-w-xl')])>
-                <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center rounded-lg">
-                    <img src="{{ asset('logo.svg') }}" alt="{{ config('app.name') }}" class="h-11 w-auto" />
-                </a>
+    <body>
+        <div class="frame vstack gap-3">
+            <header class="window" data-bs-theme="dark">
+                <nav class="navbar navbar-floating" data-bs-theme="light">
+                    <a href="{{ route('home') }}" class="navbar-brand p-0">
+                        <img src="{{ asset('logo.svg') }}" alt="{{ config('app.name', 'Laravel') }}" class="navbar-logo">
+                    </a>
 
-                <x-language-switch />
-            </div>
-            {{ $hero }}
-            <div class="tape h-1.5" aria-hidden="true"></div>
-        </header>
+                    <x-language-switch />
+                </nav>
 
-        <main @class(['mx-auto w-full px-4 py-6 sm:py-10', $hero ? 'max-w-6xl' : ($wide ? 'max-w-4xl' : 'max-w-xl')])>
-            {{ $slot }}
-        </main>
+                {{ $hero }}
+            </header>
 
-        @fluxScripts
+            <main>
+                {{ $slot }}
+            </main>
+        </div>
+
+        @livewireScripts
     </body>
 </html>

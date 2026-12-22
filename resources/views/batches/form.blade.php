@@ -7,7 +7,7 @@
 <form
     method="POST"
     action="{{ $batch ? route('batches.update', $batch) : route('batches.store') }}"
-    class="space-y-6"
+    class="vstack gap-4"
     x-data="{ dpType: @js($dpType) }"
 >
     @csrf
@@ -15,43 +15,44 @@
         @method('PUT')
     @endif
 
-    <flux:input name="title" :label="__('Title')" :value="old('title', $batch?->title)" required autofocus />
+    <x-input name="title" :label="__('Title')" :value="old('title', $batch?->title)" required autofocus />
 
-    <flux:input
+    <x-input
         name="slug"
         :label="__('Batch link')"
-        :description="$batch
+        :hint="$batch
             ? __('Buyers order at :url. Links you already shared keep working if you change it.', ['url' => route('batches.public', $batch)])
             : __('The end of your order link, :base/your-batch. Leave it empty to use the title.', ['base' => url('po')])"
         :value="old('slug', $batch?->slug)"
+   
     />
 
-    <div class="grid gap-6 sm:grid-cols-2">
-        <flux:input type="datetime-local" name="opens_at" :label="__('Opens at (WIB)')" :value="$opensAt" required />
-        <flux:input type="datetime-local" name="closes_at" :label="__('Closes at (WIB)')" :value="$closesAt" required />
+    <div class="row row-cols-1 row-cols-sm-2 g-4">
+        <x-input type="datetime-local" name="opens_at" :label="__('Opens at (WIB)')" :value="$opensAt" required />
+        <x-input type="datetime-local" name="closes_at" :label="__('Closes at (WIB)')" :value="$closesAt" required />
     </div>
 
-    <flux:select name="dp_type" :label="__('Down payment')" x-model="dpType">
+    <x-select name="dp_type" :label="__('Down payment')" x-model="dpType">
         @foreach (\App\Enums\DpType::cases() as $option)
-            <flux:select.option :value="$option->value" :selected="$option->value === $dpType">{{ $option->label() }}</flux:select.option>
+            <option value="{{ $option->value }}" @selected($option->value === $dpType)>{{ $option->label() }}</option>
         @endforeach
-    </flux:select>
+    </x-select>
 
     <div x-show="dpType !== 'none'">
-        <flux:input.group
+        <x-input
+            type="number"
             name="dp_value"
+            min="1"
+            :value="old('dp_value', $batch?->dp_value ?: null)"
             :label="__('Down payment amount')"
-            :description="__('Buyers pay this when they order, and the rest when the goods are ready.')"
+            :hint="__('Buyers pay this when they order, and the rest when the goods are ready.')"
         >
-            <flux:input type="number" name="dp_value" min="1" :value="old('dp_value', $batch?->dp_value ?: null)" />
-            <flux:input.group.suffix>
-                <span x-text="dpType === 'percent' ? '%' : 'rupiah'"></span>
-            </flux:input.group.suffix>
-        </flux:input.group>
+            <x-slot:after><span x-text="dpType === 'percent' ? '%' : 'rupiah'"></span></x-slot:after>
+        </x-input>
     </div>
 
-    <div class="flex gap-2">
-        <flux:button variant="primary" type="submit" class="h-11!" data-test="save-batch-button">{{ __('Save') }}</flux:button>
-        <flux:button variant="ghost" class="h-11!" :href="$batch ? route('batches.show', $batch) : route('batches.index')" wire:navigate>{{ __('Cancel') }}</flux:button>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" data-test="save-batch-button">{{ __('Save') }}</button>
+        <a href="{{ $batch ? route('batches.show', $batch) : route('batches.index') }}" class="btn btn-link">{{ __('Cancel') }}</a>
     </div>
 </form>

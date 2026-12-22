@@ -1,7 +1,7 @@
 <x-layouts::app :title="__('New batch')">
-    <div class="w-full max-w-lg">
-        <flux:heading size="xl" level="1">{{ __('New batch') }}</flux:heading>
-        <flux:subheading size="lg" class="mb-6">{{ __('The batch stays a draft until you open it, so you can add products first.') }}</flux:subheading>
+    <div class="col-lg-8 col-xl-6">
+        <h1>{{ __('New batch') }}</h1>
+        <p class="text-body-secondary mb-4">{{ __('The batch stays a draft until you open it, so you can add products first.') }}</p>
 
         @include('batches.form', ['batch' => null])
     </div>

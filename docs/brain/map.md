@@ -23,7 +23,7 @@
 | Rupiah, WIB time, WhatsApp number format | `app/helpers.php` |
 | Buyer pages | `resources/views/public`, `checkout`, `orders/track.blade.php`, layout `layouts/public` |
 | Live cart | `resources/views/components/⚡batch-cart.blade.php` |
-| Seller and admin pages | `resources/views/batches`, `orders`, `payments`, `admin`, layout `layouts/app/sidebar` |
+| Seller and admin pages | `resources/views/batches`, `orders`, `payments`, `admin`, layout `layouts/app` |
 | Demo data | `database/seeders/DatabaseSeeder.php` |
 
 ## Rules that must not break

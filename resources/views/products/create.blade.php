@@ -1,7 +1,7 @@
 <x-layouts::app :title="__('Add product')">
-    <div class="w-full max-w-lg">
-        <flux:heading size="xl" level="1">{{ __('Add product') }}</flux:heading>
-        <flux:subheading size="lg" class="mb-6">{{ $batch->title }}</flux:subheading>
+    <div class="col-lg-8 col-xl-6">
+        <h1>{{ __('Add product') }}</h1>
+        <p class="text-body-secondary mb-4">{{ $batch->title }}</p>
 
         @include('products.form', ['product' => null])
     </div>

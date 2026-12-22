@@ -66,53 +66,34 @@
     }"
 >
     <template x-if="!supported">
-        <flux:text>{{ __('Passkeys are not supported in this browser.') }}</flux:text>
+        <p class="text-body-secondary">{{ __('Passkeys are not supported in this browser.') }}</p>
     </template>
 
     <template x-if="supported && !showForm">
-        <div>
-            <flux:button
-                variant="primary"
-                icon="plus"
-                class="h-11!"
-                x-on:click="showForm = true"
-            >
-                {{ __('Add passkey') }}
-            </flux:button>
-        </div>
+        <button type="button" class="btn btn-primary" x-on:click="showForm = true">{{ __('Add passkey') }}</button>
     </template>
 
     <template x-if="supported && showForm">
-        <div class="space-y-4 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 p-4">
-            <flux:input
-                label="{{ __('Passkey name') }}"
+        <div class="vstack gap-3">
+            <x-input
+                id="passkey-name"
+                :label="__('Passkey name')"
+                :hint="__('Give this passkey a name to help you identify it later.')"
                 x-model="name"
                 placeholder="{{ __('e.g., MacBook Pro, iPhone') }}"
                 x-on:keydown.enter.prevent="register()"
-                x-ref="passkeyNameInput"
-                x-init="$nextTick(() => $refs.passkeyNameInput?.focus())"
+                x-init="$nextTick(() => $el.focus())"
+           
             />
-            <flux:text class="!mt-1">{{ __('Give this passkey a name to help you identify it later.') }}</flux:text>
 
-            <p x-show="error" x-text="error" x-cloak class="text-sm text-red-600 dark:text-red-400"></p>
+            <p x-show="error" x-text="error" x-cloak class="text-danger-emphasis" role="alert"></p>
 
-            <div class="flex gap-2">
-                <flux:button
-                    variant="primary"
-                    class="h-11!"
-                    x-on:click="register()"
-                    x-bind:disabled="loading || !name.trim()"
-                >
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary" x-on:click="register()" x-bind:disabled="loading || !name.trim()">
                     <span x-show="!loading">{{ __('Register passkey') }}</span>
                     <span x-show="loading" x-cloak>{{ __('Registering...') }}</span>
-                </flux:button>
-                <flux:button
-                    variant="ghost"
-                    class="h-11!"
-                    x-on:click="cancel()"
-                >
-                    {{ __('Cancel') }}
-                </flux:button>
+                </button>
+                <button type="button" class="btn btn-link" x-on:click="cancel()">{{ __('Cancel') }}</button>
             </div>
         </div>
     </template>

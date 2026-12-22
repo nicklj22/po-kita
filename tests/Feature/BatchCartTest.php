@@ -115,5 +115,5 @@ test('the quantity buttons stay usable while a tap is loading, so a quick second
     $batch = Batch::factory()->open()->create();
     Product::factory()->for($batch)->create();
 
-    $this->get(route('batches.public', $batch))->assertSee('wire:click="add(', false)->assertDontSee('data-flux-loading:pointer-events-none', false);
+    $this->get(route('batches.public', $batch))->assertSee('wire:click="add(', false)->assertDontSee('wire:loading.attr="disabled"', false);
 });

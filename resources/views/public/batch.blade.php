@@ -26,40 +26,35 @@
 <x-layouts::public
     :title="$batch->title"
     :description="$description"
-    wide
     :image="$batch->products->first(fn ($product) => $product->image_path !== null)?->imageUrl() ?? $store->logoUrl()"
 >
-    <div class="space-y-6">
-        <div class="space-y-3">
+    <x-slot:hero>
+        <div class="vstack gap-3 px-2 px-lg-4 pt-4 pb-3 pb-lg-4">
             <x-store-header :store="$store" />
 
-            <flux:heading level="1" class="text-3xl! leading-tight! font-extrabold! sm:text-4xl!">{{ $batch->title }}</flux:heading>
+            <h1 class="display-4 fw-bold text-break">{{ $batch->title }}</h1>
 
-            <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+            <div>
                 @if ($batch->closes_at->isFuture() && in_array($batch->status, [BatchStatus::Draft, BatchStatus::Open], true))
-                    <p class="flex items-start gap-2 text-zinc-600 dark:text-zinc-300">
-                        <flux:icon.clock variant="mini" class="mt-0.5 shrink-0 text-accent-content" />
-                        <span>
-                            @if ($batch->isAcceptingOrders())
-                                <strong class="font-semibold text-zinc-800 dark:text-white">{{ __('Closes in :time.', ['time' => $batch->closes_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'skip' => ['month', 'week']])]) }}</strong>
-                            @endif
-                            {{ __('Orders close :date.', ['date' => datetime_wib($batch->closes_at)]) }}
-                        </span>
+                    <p>
+                        @if ($batch->isAcceptingOrders())
+                            <strong>{{ __('Closes in :time.', ['time' => $batch->closes_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'skip' => ['month', 'week']])]) }}</strong>
+                        @endif
+                        {{ __('Orders close :date.', ['date' => datetime_wib($batch->closes_at)]) }}
                     </p>
                 @endif
                 @if ($downPayment)
-                    <p class="flex items-start gap-2 text-zinc-600 dark:text-zinc-300">
-                        <flux:icon.banknotes variant="mini" class="mt-0.5 shrink-0 text-accent-content" />
-                        <span>{{ $downPayment }}</span>
-                    </p>
+                    <p class="text-body-secondary">{{ $downPayment }}</p>
                 @endif
             </div>
         </div>
+    </x-slot:hero>
 
+    <div class="vstack gap-3">
         @if ($batch->status === BatchStatus::Draft)
-            <flux:callout icon="eye" :heading="__('Preview')" :text="__('This batch is a draft. Only you can see this page until you open it.')" />
+            <x-notice color="warning" icon="eye" :heading="__('Preview')" :text="__('This batch is a draft. Only you can see this page until you open it.')" />
         @elseif ($notice)
-            <flux:callout icon="clock" :heading="$notice" />
+            <x-notice color="warning" icon="clock" :heading="$notice" />
         @endif
 
         <livewire:batch-cart :batch="$batch" />

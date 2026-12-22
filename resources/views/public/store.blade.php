@@ -3,46 +3,46 @@
     :description="__('Pre-orders from :store.', ['store' => $store->name])"
     :image="$store->logoUrl()"
 >
-    <div class="space-y-6">
-        <div class="flex items-center gap-4">
-            <flux:avatar size="xl" :src="$store->logoUrl()" :name="$store->name" />
+    <x-slot:hero>
+        <div class="d-flex align-items-center gap-3 px-2 px-lg-4 py-4">
+            <x-store-avatar :store="$store" class="avatar-lg" />
 
-            <div class="min-w-0 space-y-1">
-                <flux:heading level="1" class="text-3xl! leading-tight! font-extrabold!">{{ $store->name }}</flux:heading>
+            <div class="vstack gap-2 align-items-start">
+                <h1 class="display-5 fw-bold text-break">{{ $store->name }}</h1>
                 @if ($store->showsVerifiedBadge())
-                    <flux:badge size="sm" color="green" icon="check-badge">{{ __('Verified') }}</flux:badge>
+                    <x-status color="success"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ __('Verified') }}</x-status>
                 @endif
             </div>
         </div>
+    </x-slot:hero>
 
-        @if ($store->user->suspended_at !== null)
-            <flux:callout icon="clock" :heading="__('This store is not taking orders right now.')" />
-        @else
-            <section class="space-y-3" aria-labelledby="batches-heading">
-                <flux:heading size="lg" level="2" id="batches-heading">{{ __('Open POs') }}</flux:heading>
+    @if ($store->user->suspended_at !== null)
+        <x-notice color="warning" icon="clock" :heading="__('This store is not taking orders right now.')" />
+    @else
+        <section class="card" aria-labelledby="batches-heading">
+            <div class="card-body p-4 p-lg-5 vstack gap-3">
+                <h2 id="batches-heading">{{ __('Open POs') }}</h2>
 
                 @if ($batches->isEmpty())
-                    <flux:callout icon="calendar" :heading="__('No open POs right now')" :text="__('Check back later for this store\'s next PO.')" />
+                    <x-notice icon="calendar" :heading="__('No open POs right now')" :text="__('Check back later for this store\'s next PO.')" />
                 @else
-                    <ul class="space-y-3">
+                    <div class="list-group list-group-flush">
                         @foreach ($batches as $batch)
-                            <li>
-                                <a href="{{ route('batches.public', $batch) }}" class="card group flex items-center gap-4 p-5 transition-colors hover:border-brand active:bg-zinc-100 dark:hover:border-brand dark:active:bg-zinc-700">
-                                    <div class="min-w-0 flex-1">
-                                    <flux:heading class="text-lg! font-bold!">{{ $batch->title }}</flux:heading>
-                                    <flux:text class="mt-1">
+                            <a href="{{ route('batches.public', $batch) }}" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between gap-3">
+                                <span>
+                                    <strong class="d-block">{{ $batch->title }}</strong>
+                                    <span class="text-body-secondary">
                                         {{ $batch->opens_at->isFuture()
                                             ? __('Orders open :date', ['date' => datetime_wib($batch->opens_at)])
                                             : __('Orders close :date', ['date' => datetime_wib($batch->closes_at)]) }}
-                                    </flux:text>
-                                    </div>
-                                    <flux:icon.chevron-right variant="mini" class="shrink-0 text-accent-content" />
-                                </a>
-                            </li>
+                                    </span>
+                                </span>
+                                <i class="bi bi-arrow-right fs-5" aria-hidden="true"></i>
+                            </a>
                         @endforeach
-                    </ul>
+                    </div>
                 @endif
-            </section>
-        @endif
-    </div>
+            </div>
+        </section>
+    @endif
 </x-layouts::public>

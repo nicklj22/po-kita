@@ -1,3 +1,8 @@
+import * as bootstrap from 'bootstrap';
+
+// Livewire pages open and close Bootstrap's modals from their own scripts.
+window.bootstrap = bootstrap;
+
 // A second click while the first request is still loading would save the form twice.
 document.addEventListener('submit', (event) => {
     const form = event.target;
@@ -16,15 +21,12 @@ document.addEventListener('submit', (event) => {
 });
 
 // After a refused form the page starts at the top, so go to the first field with an error, which may be out of view.
-const showFirstError = () => {
-    const field = document.querySelector('form [aria-invalid="true"], form [data-invalid]');
+document.addEventListener('DOMContentLoaded', () => {
+    const field = document.querySelector('form .is-invalid');
 
     field?.scrollIntoView({ block: 'center' });
     field?.focus({ preventScroll: true });
-};
-
-document.addEventListener('DOMContentLoaded', showFirstError);
-document.addEventListener('livewire:navigated', showFirstError);
+});
 
 // The Clipboard API exists only over HTTPS or on localhost, so a phone on http://192.168… selects the text and copies it the old way.
 // Resolves to whether the text was copied; if not, it stays selected for the buyer to copy by hand.
@@ -57,11 +59,17 @@ window.addEventListener('pageshow', (event) => {
     }
 });
 
-// Chart.js loads only on pages that have a revenue chart. Livewire fires this on the first load and after wire:navigate.
-document.addEventListener('livewire:navigated', () => {
-    const canvases = document.querySelectorAll('canvas[data-revenue-chart]');
+// Chart.js loads only on pages that have a revenue chart.
+const canvases = document.querySelectorAll('canvas[data-revenue-chart]');
 
-    if (canvases.length > 0) {
-        import('./revenue-chart.js').then(({ renderRevenueChart }) => canvases.forEach(renderRevenueChart));
-    }
+if (canvases.length > 0) {
+    import('./revenue-chart.js').then(({ renderRevenueChart }) => canvases.forEach(renderRevenueChart));
+}
+
+// Livewire pages say "saved" with $this->dispatch('toast', text: '…').
+window.addEventListener('toast', ({ detail }) => {
+    const toast = document.getElementById('toast');
+
+    toast.querySelector('.toast-body').textContent = detail.text;
+    bootstrap.Toast.getOrCreateInstance(toast).show();
 });

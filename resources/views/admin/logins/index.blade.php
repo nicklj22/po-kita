@@ -1,52 +1,52 @@
 <x-layouts::app :title="__('Login history')">
-    <div class="w-full max-w-3xl space-y-8">
+    <div class="col-xl-10 vstack gap-5">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Login history') }}</flux:heading>
-            <flux:subheading size="lg">{{ __('Each sign-up and login, with the IP address and browser it came from. Select a name to see only that account, or an IP address to see every account that used it.') }}</flux:subheading>
+            <h1>{{ __('Login history') }}</h1>
+            <p class="text-body-secondary">{{ __('Each sign-up and login, with the IP address and browser it came from. Select a name to see only that account, or an IP address to see every account that used it.') }}</p>
         </div>
 
         @if ($user || $ip !== '')
-            <div class="flex flex-wrap items-center gap-x-4">
+            <div class="d-flex flex-wrap align-items-center gap-3">
                 @if ($user)
-                    <flux:text>{{ __('Showing :name (:email) only', ['name' => $user->name, 'email' => $user->email]) }}</flux:text>
+                    <p class="text-body-secondary">{{ __('Showing :name (:email) only', ['name' => $user->name, 'email' => $user->email]) }}</p>
                 @endif
                 @if ($ip !== '')
-                    <flux:text>{{ __('Showing IP address :ip only', ['ip' => $ip]) }}</flux:text>
+                    <p class="text-body-secondary">{{ __('Showing IP address :ip only', ['ip' => $ip]) }}</p>
                 @endif
-                <flux:link :href="route('admin.logins.index')" class="inline-flex min-h-11 items-center text-sm font-medium" wire:navigate>{{ __('Show everyone') }}</flux:link>
+                <a href="{{ route('admin.logins.index') }}" class="link-tap small">{{ __('Show everyone') }}</a>
             </div>
         @endif
 
         @if ($records->isEmpty())
             @if ($user || $ip !== '')
-                <flux:callout icon="arrow-right-end-on-rectangle" :heading="__('No logins recorded for this')" :text="__('Sign-ups and logins from before the login history was added are not recorded.')" />
+                <x-notice icon="box-arrow-in-right" :heading="__('No logins recorded for this')" :text="__('Sign-ups and logins from before the login history was added are not recorded.')" />
             @else
-                <flux:callout icon="arrow-right-end-on-rectangle" :heading="__('No logins recorded yet')" :text="__('Each sign-up and login shows up here as it happens.')" />
+                <x-notice icon="box-arrow-in-right" :heading="__('No logins recorded yet')" :text="__('Each sign-up and login shows up here as it happens.')" />
             @endif
         @else
-            <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+            <ul class="list-group list-group-flush">
                 @foreach ($records as $record)
-                    <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 p-4">
-                        <div class="min-w-0 flex-1 basis-64">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <flux:link :href="route('admin.logins.index', ['user' => $record->user])" class="inline-flex min-h-11 items-center font-medium" wire:navigate>{{ $record->user->name }}</flux:link>
+                    <li class="d-flex flex-wrap align-items-start justify-content-between gap-3 list-group-item">
+                        <div class="col-12 col-md">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <a href="{{ route('admin.logins.index', ['user' => $record->user]) }}" class="link-tap">{{ $record->user->name }}</a>
                                 @if ($record->user->isAdmin())
-                                    <flux:badge size="sm">{{ __('Admin') }}</flux:badge>
+                                    <x-status>{{ __('Admin') }}</x-status>
                                 @endif
                             </div>
-                            <flux:text class="break-words">{{ $record->user->email }}</flux:text>
-                            <flux:text>
+                            <p class="text-body-secondary text-break">{{ $record->user->email }}</p>
+                            <p class="text-body-secondary">
                                 {{ $record->type->label() }}
                                 · <span title="{{ $record->user_agent }}">{{ $record->device() }}</span>
-                            </flux:text>
+                            </p>
                             @if ($record->ip_address)
-                                <flux:link :href="route('admin.logins.index', ['ip' => $record->ip_address])" class="inline-flex min-h-11 items-center text-sm font-medium break-all" wire:navigate>{{ __('IP :ip', ['ip' => $record->ip_address]) }}</flux:link>
+                                <a href="{{ route('admin.logins.index', ['ip' => $record->ip_address]) }}" class="link-tap small text-break">{{ __('IP :ip', ['ip' => $record->ip_address]) }}</a>
                             @else
-                                <flux:text>{{ __('No IP address recorded') }}</flux:text>
+                                <p class="text-body-secondary">{{ __('No IP address recorded') }}</p>
                             @endif
                         </div>
 
-                        <flux:text class="shrink-0">{{ datetime_wib($record->created_at) }}</flux:text>
+                        <p class="text-body-secondary flex-shrink-0">{{ datetime_wib($record->created_at) }}</p>
                     </li>
                 @endforeach
             </ul>
