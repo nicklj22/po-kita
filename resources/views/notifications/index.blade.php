@@ -1,39 +1,39 @@
 <x-layouts::app :title="__('Notifications')">
-    <div class="w-full max-w-3xl space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="col-xl-10 vstack gap-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
-                <flux:heading size="xl" level="1">{{ __('Notifications') }}</flux:heading>
-                <flux:subheading>
+                <h1>{{ __('Notifications') }}</h1>
+                <p class="text-body-secondary">
                     {{ $unreadCount > 0 ? trans_choice('{1} 1 unread|[2,*] :count unread', $unreadCount) : __('Nothing unread') }}
-                </flux:subheading>
+                </p>
             </div>
 
             @if ($unreadCount > 0)
                 <form method="POST" action="{{ route('notifications.read') }}">
                     @csrf
-                    <flux:button type="submit" class="h-11!">{{ __('Mark all as read') }}</flux:button>
+                    <button type="submit" class="btn btn-light">{{ __('Mark all as read') }}</button>
                 </form>
             @endif
         </div>
 
         @if (session('status'))
-            <flux:callout icon="check-circle" :heading="session('status')" />
+            <x-notice icon="check-circle" :heading="session('status')" />
         @endif
 
         @if ($notifications->isEmpty())
-            <flux:callout icon="bell" :heading="__('No notifications yet')" :text="__('New orders, transfer proofs to check, and batches that close on their own show up here.')" />
+            <x-notice icon="bell" :heading="__('No notifications yet')" :text="__('New orders, transfer proofs to check, and batches that close on their own show up here.')" />
         @else
-            <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+            <ul class="list-group list-group-flush">
                 @foreach ($notifications as $notification)
-                    <li class="px-4 py-2">
-                        <div class="flex flex-wrap items-center gap-x-2">
-                            <flux:link :href="route('notifications.show', $notification->id)" class="inline-flex min-h-11 items-center font-medium">{{ $notification->data['title'] }}</flux:link>
+                    <li class="list-group-item">
+                        <div class="d-flex flex-wrap align-items-center column-gap-2">
+                            <a href="{{ route('notifications.show', $notification->id) }}" class="link-tap">{{ $notification->data['title'] }}</a>
                             @if ($notification->read_at === null)
-                                <flux:badge size="sm">{{ __('New') }}</flux:badge>
+                                <x-status>{{ __('New') }}</x-status>
                             @endif
                         </div>
-                        <flux:text>{{ $notification->data['body'] }}</flux:text>
-                        <flux:text class="mt-1 mb-2 tabular-nums">{{ datetime_wib($notification->created_at) }}</flux:text>
+                        <p class="text-body-secondary">{{ $notification->data['body'] }}</p>
+                        <p class="text-body-secondary mt-1 mb-2 font-monospace">{{ datetime_wib($notification->created_at) }}</p>
                     </li>
                 @endforeach
             </ul>

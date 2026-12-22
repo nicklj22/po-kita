@@ -2,12 +2,11 @@
 
 @php
     $color = match ($status) {
-        \App\Enums\BatchStatus::Open => 'green',
-        \App\Enums\BatchStatus::Closed => 'yellow',
-        \App\Enums\BatchStatus::Fulfilling => 'blue',
-        \App\Enums\BatchStatus::Cancelled => 'red',
-        default => 'zinc',
+        \App\Enums\BatchStatus::Open => 'success',
+        \App\Enums\BatchStatus::Fulfilling => 'warning',
+        \App\Enums\BatchStatus::Cancelled => 'danger',
+        default => 'light',
     };
 @endphp
 
-<flux:badge size="sm" :color="$color" {{ $attributes }}>{{ $status->label() }}</flux:badge>
+<x-status :color="$color" {{ $attributes }}>{{ $status->label() }}</x-status>

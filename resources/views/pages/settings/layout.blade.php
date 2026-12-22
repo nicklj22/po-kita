@@ -1,20 +1,20 @@
-<div class="flex items-start max-md:flex-col">
-    <div class="me-10 w-full pb-4 md:w-[220px]">
-        <flux:navlist aria-label="{{ __('Settings') }}">
-            <flux:navlist.item class="h-11!" :href="route('profile.edit')" wire:navigate>{{ __('Profile') }}</flux:navlist.item>
-            <flux:navlist.item class="h-11!" :href="route('security.edit')" wire:navigate>{{ __('Security') }}</flux:navlist.item>
-            <flux:navlist.item class="h-11!" :href="route('appearance.edit')" wire:navigate>{{ __('Appearance') }}</flux:navlist.item>
-        </flux:navlist>
+@props(['heading' => '', 'subheading' => ''])
+
+<div class="row g-4">
+    <div class="col-lg-3">
+        <nav class="nav nav-pills nav-pills-sheet flex-lg-column gap-1" aria-label="{{ __('Settings') }}">
+            @foreach (['profile.edit' => __('Profile'), 'security.edit' => __('Security'), 'appearance.edit' => __('Appearance')] as $route => $name)
+                <a href="{{ route($route) }}" @class(['nav-link', 'active' => request()->routeIs($route)]) @if (request()->routeIs($route)) aria-current="page" @endif>{{ $name }}</a>
+            @endforeach
+        </nav>
     </div>
 
-    <flux:separator class="md:hidden" />
-
-    <div class="flex-1 self-stretch max-md:pt-6">
-        <flux:heading>{{ $heading ?? '' }}</flux:heading>
-        <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
-
-        <div class="mt-5 w-full max-w-lg">
-            {{ $slot }}
+    <div class="col-lg-9 col-xl-7 vstack gap-4">
+        <div>
+            <h2>{{ $heading }}</h2>
+            <p class="text-body-secondary">{{ $subheading }}</p>
         </div>
+
+        {{ $slot }}
     </div>
 </div>

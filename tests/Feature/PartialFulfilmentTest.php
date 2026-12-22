@@ -159,7 +159,7 @@ test('at least one piece stays, and no more can be missing than were ordered', f
 
 test('the dialog opens again after an error, with the numbers the seller typed', function () {
     $order = ($this->makeOrder)();
-    $opens = "\$flux.modal('unavailable-items').show()";
+    $opens = 'data-open';
 
     $this->get(route('orders.show', $order))->assertDontSee($opens, false);
     $this->followingRedirects();

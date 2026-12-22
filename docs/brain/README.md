@@ -15,7 +15,7 @@ Read this page, then open **only** the note your task needs.
 - PO-Kita lets Indonesian jastip and pre-order sellers open a **batch** (one PO), share one link, and collect orders and payments.
 - **Buyers have no account.** They come back through a signed link to their order.
 - Sellers log in; admins verify stores, suspend sellers, and read reports.
-- Laravel 13, Livewire 4, Flux UI (free), Tailwind 4, MySQL. Tests use Pest on in-memory SQLite.
+- Laravel 13, Livewire 4, Bootstrap 5, MySQL. Tests use Pest on in-memory SQLite.
 - It is a web-programming course project, so a clear demo matters as much as correct code.
 
 ## Working rules

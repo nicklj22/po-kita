@@ -9,151 +9,171 @@
 @endphp
 
 <x-layouts::public :title="__('Checkout')" :description="$batch->title" :indexable="false">
-    <div class="space-y-6" x-data="{ delivery: @js($delivery->value), totals: @js($totals) }">
-        <x-store-header :store="$batch->store" />
-
-        <div class="space-y-1">
-            <flux:heading size="xl" level="1">{{ __('Checkout') }}</flux:heading>
-            <flux:text>{{ $batch->title }}</flux:text>
+    <x-slot:hero>
+        <div class="vstack gap-3 px-2 px-lg-4 py-4">
+            <x-store-header :store="$batch->store" />
+            <div>
+                <h1 class="display-5 fw-bold">{{ __('Checkout') }}</h1>
+                <p class="text-body-secondary">{{ $batch->title }}</p>
+            </div>
         </div>
+    </x-slot:hero>
 
+    <div class="row g-3" x-data="{ delivery: @js($delivery->value), totals: @js($totals) }">
         @error('order')
-            <flux:callout variant="danger" icon="x-circle" :heading="$message" />
+            <div class="col-12">
+                <x-notice color="danger" icon="x-circle" :heading="$message" />
+            </div>
         @enderror
 
-        <section class="nota-shadow" aria-labelledby="order-heading">
-            <div class="nota">
-            <div class="flex items-center justify-between gap-4 px-4 pt-2">
-                <flux:heading size="lg" level="2" id="order-heading">{{ __('Your order') }}</flux:heading>
-                <flux:link :href="route('batches.public', $batch)" class="inline-flex min-h-11 items-center text-sm">{{ __('Change items') }}</flux:link>
-            </div>
-
-            <ul class="px-4">
-                @foreach ($lines as $line)
-                    <li class="flex items-start justify-between gap-4 py-3">
-                        <div class="min-w-0">
-                            <flux:text variant="strong">{{ $line['name'] }}</flux:text>
-                            <flux:text class="tabular-nums">{{ $line['qty'] }} × {{ rupiah($line['unit_price']) }}</flux:text>
-                        </div>
-                        <flux:text variant="strong" class="shrink-0 tabular-nums">{{ rupiah($line['unit_price'] * $line['qty']) }}</flux:text>
-                    </li>
-                @endforeach
-            </ul>
-
-            @foreach ($methods as $method)
-                @php($fee = $batch->shippingFeeFor($method))
-                <dl class="nota-line space-y-2 border-t p-4" x-show="delivery === @js($method->value)" @if ($method !== $delivery) x-cloak @endif>
-                    @if ($method === DeliveryMethod::Shipping)
-                        <div class="flex justify-between gap-4">
-                            <dt><flux:text>{{ __('Shipping fee') }}</flux:text></dt>
-                            <dd><flux:text class="text-end tabular-nums">{{ $fee === null ? __('Added by the seller later') : ($fee === 0 ? __('Free') : rupiah($fee)) }}</flux:text></dd>
-                        </div>
-                    @endif
-                    <div class="flex justify-between gap-4">
-                        <dt><flux:text variant="strong" class="font-medium">{{ $fee === null ? __('Total without shipping') : __('Total') }}</flux:text></dt>
-                        <dd><flux:text variant="strong" class="font-medium whitespace-nowrap tabular-nums">{{ rupiah($totals[$method->value]) }}</flux:text></dd>
+        <div class="col-lg-5">
+            <section class="card" aria-labelledby="order-heading">
+                <div class="card-body vstack gap-3">
+                    <div class="d-flex align-items-center justify-content-between gap-3">
+                        <h2 id="order-heading">{{ __('Your order') }}</h2>
+                        <a href="{{ route('batches.public', $batch) }}" class="link-tap">{{ __('Change items') }}</a>
                     </div>
 
-                    @if ($downPayment > 0)
-                        <div class="flex justify-between gap-4">
-                            <dt><flux:text>{{ __('Down payment, paid now') }}</flux:text></dt>
-                            <dd><flux:text class="whitespace-nowrap tabular-nums">{{ rupiah($downPayment) }}</flux:text></dd>
-                        </div>
-                        <div class="flex justify-between gap-4">
-                            <dt><flux:text>{{ $fee === null ? __('Rest, paid with the shipping fee when your order is ready') : __('Rest, paid when your order is ready') }}</flux:text></dt>
-                            <dd><flux:text class="whitespace-nowrap tabular-nums">{{ rupiah($totals[$method->value] - $downPayment) }}</flux:text></dd>
-                        </div>
-                    @elseif ($fee === null)
-                        <flux:text>{{ __('You pay the shipping fee when your order is ready.') }}</flux:text>
-                    @endif
-                </dl>
-            @endforeach
-            </div>
-        </section>
-
-        <form method="POST" action="{{ route('checkout.store', $batch) }}" class="space-y-6">
-            @csrf
-
-            @foreach ($lines as $index => $line)
-                <input type="hidden" name="items[{{ $index }}][product_id]" value="{{ $line['product']->id }}">
-                <input type="hidden" name="items[{{ $index }}][variant_id]" value="{{ $line['variant']?->id }}">
-                <input type="hidden" name="items[{{ $index }}][qty]" value="{{ $line['qty'] }}">
-            @endforeach
-            <input type="hidden" name="shown_total" value="{{ $totals[$delivery->value] }}" x-bind:value="totals[delivery]">
-            <input type="hidden" name="shown_down_payment" value="{{ $downPayment }}">
-
-            <flux:heading size="lg" level="2">{{ __('Your details') }}</flux:heading>
-
-            <flux:input name="customer_name" :label="__('Name')" :value="old('customer_name')" autocomplete="name" required />
-
-            <flux:input
-                type="tel"
-                name="customer_whatsapp"
-                :label="__('WhatsApp number')"
-                :description="__('The seller contacts you here about your order.')"
-                :value="old('customer_whatsapp')"
-                placeholder="08xxxxxxxxxx"
-                autocomplete="tel"
-                required
-            />
-
-            @if (count($methods) > 1)
-                <fieldset class="space-y-3">
-                    <legend class="text-sm font-medium text-zinc-800 dark:text-white">{{ __('How do you get your order?') }}</legend>
-                    <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
-                        @foreach ($methods as $method)
-                            <label class="flex min-h-11 items-center gap-3 p-4">
-                                <input type="radio" name="delivery_method" value="{{ $method->value }}" class="size-5 shrink-0 accent-zinc-800 dark:accent-white" x-model="delivery" @checked($method === $delivery)>
-                                <span class="text-sm font-medium text-zinc-800 dark:text-white">{{ $method === DeliveryMethod::Shipping ? __('Ship it to me') : __('I pick it up') }}</span>
-                            </label>
+                    <ul class="list-unstyled vstack gap-2">
+                        @foreach ($lines as $line)
+                            <li class="d-flex justify-content-between gap-3">
+                                <span>
+                                    {{ $line['name'] }}
+                                    <span class="d-block small font-monospace text-body-secondary">{{ $line['qty'] }} × {{ rupiah($line['unit_price']) }}</span>
+                                </span>
+                                <span class="font-monospace text-nowrap">{{ rupiah($line['unit_price'] * $line['qty']) }}</span>
+                            </li>
                         @endforeach
-                    </div>
-                    <flux:error name="delivery_method" />
-                </fieldset>
-            @else
-                <input type="hidden" name="delivery_method" value="{{ $delivery->value }}">
-            @endif
-
-            @if ($batch->allow_shipping)
-                <div x-show="delivery === @js(DeliveryMethod::Shipping->value)" @if ($delivery !== DeliveryMethod::Shipping) x-cloak @endif>
-                    <flux:textarea
-                        name="shipping_address"
-                        :label="__('Shipping address')"
-                        :description="__('Street and house number, district, city, and postal code.')"
-                        rows="3"
-                        autocomplete="street-address"
-                        x-bind:required="delivery === '{{ DeliveryMethod::Shipping->value }}'"
-                    >{{ old('shipping_address') }}</flux:textarea>
+                    </ul>
                 </div>
-            @endif
 
-            @if ($batch->allow_pickup)
-                <div x-show="delivery === @js(DeliveryMethod::Pickup->value)" @if ($delivery !== DeliveryMethod::Pickup) x-cloak @endif>
-                    <flux:heading>{{ __('Pickup place and time') }}</flux:heading>
-                    <flux:text>{{ $batch->pickup_location }}</flux:text>
+                <hr class="ticket-tear">
+
+                <div class="card-body">
+                    @foreach ($methods as $method)
+                        @php($fee = $batch->shippingFeeFor($method))
+                        @php($totalLabel = $fee === null ? __('Total without shipping') : __('Total'))
+                        <div x-show="delivery === @js($method->value)" @if ($method !== $delivery) x-cloak @endif>
+                            @if ($method === DeliveryMethod::Shipping)
+                                <p class="d-flex justify-content-between gap-3 mb-2">
+                                    <span>{{ __('Shipping fee') }}</span>
+                                    <span class="font-monospace text-end">{{ $fee === null ? __('Added by the seller later') : ($fee === 0 ? __('Free') : rupiah($fee)) }}</span>
+                                </p>
+                            @endif
+
+                            @if ($downPayment > 0)
+                                <p class="d-flex justify-content-between gap-3 fw-bold mb-3">
+                                    <span>{{ $totalLabel }}</span>
+                                    <span class="text-nowrap">{{ rupiah($totals[$method->value]) }}</span>
+                                </p>
+                            @endif
+
+                            <p>{{ $downPayment > 0 ? __('Down payment, paid now') : $totalLabel }}</p>
+                            <p class="amount-lg">{{ rupiah($downPayment > 0 ? $downPayment : $totals[$method->value]) }}</p>
+
+                            @if ($downPayment > 0)
+                                <p class="d-flex justify-content-between gap-3 text-body-secondary mt-2">
+                                    <span>{{ $fee === null ? __('Rest, paid with the shipping fee when your order is ready') : __('Rest, paid when your order is ready') }}</span>
+                                    <span class="font-monospace text-nowrap">{{ rupiah($totals[$method->value] - $downPayment) }}</span>
+                                </p>
+                            @elseif ($fee === null)
+                                <p class="text-body-secondary mt-2">{{ __('You pay the shipping fee when your order is ready.') }}</p>
+                            @endif
+                        </div>
+                    @endforeach
                 </div>
-            @endif
+            </section>
+        </div>
 
-            <flux:input
-                type="email"
-                name="customer_email"
-                :label="__('Email (optional)')"
-                :description="__('For updates about your order.')"
-                :value="old('customer_email')"
-                autocomplete="email"
-            />
+        <div class="col-lg-7">
+            <form method="POST" action="{{ route('checkout.store', $batch) }}" class="card">
+                @csrf
 
-            <flux:error name="items" />
+                @foreach ($lines as $index => $line)
+                    <input type="hidden" name="items[{{ $index }}][product_id]" value="{{ $line['product']->id }}">
+                    <input type="hidden" name="items[{{ $index }}][variant_id]" value="{{ $line['variant']?->id }}">
+                    <input type="hidden" name="items[{{ $index }}][qty]" value="{{ $line['qty'] }}">
+                @endforeach
+                <input type="hidden" name="shown_total" value="{{ $totals[$delivery->value] }}" x-bind:value="totals[delivery]">
+                <input type="hidden" name="shown_down_payment" value="{{ $downPayment }}">
 
-            <div class="space-y-2">
-                <flux:button type="submit" variant="primary" class="h-12! w-full text-base!">{{ __('Place order') }}</flux:button>
-                <flux:text class="text-center">
-                    {{ __('You get an order code and a link to track your order.') }}
-                    @if ($batch->payment_window_hours !== null)
-                        {{ trans_choice('{1} Pay within 1 hour, or the order expires.|[2,*] Pay within :count hours, or the order expires.', $batch->payment_window_hours) }}
+                <div class="card-body vstack gap-4">
+                    <h2>{{ __('Your details') }}</h2>
+
+                    <x-input name="customer_name" :label="__('Name')" :value="old('customer_name')" autocomplete="name" required />
+
+                    <x-input
+                        type="tel"
+                        name="customer_whatsapp"
+                        :label="__('WhatsApp number')"
+                        :hint="__('The seller contacts you here about your order.')"
+                        :value="old('customer_whatsapp')"
+                        placeholder="08xxxxxxxxxx"
+                        autocomplete="tel"
+                        required
+                    />
+
+                    @if (count($methods) > 1)
+                        <fieldset>
+                            <legend class="form-label fs-6">{{ __('How do you get your order?') }}</legend>
+                            @foreach ($methods as $method)
+                                <div class="form-check py-2 mb-0">
+                                    <input type="radio" id="delivery-{{ $method->value }}" name="delivery_method" value="{{ $method->value }}" class="form-check-input" x-model="delivery" @checked($method === $delivery)>
+                                    <label for="delivery-{{ $method->value }}" class="form-check-label ps-1">{{ $method === DeliveryMethod::Shipping ? __('Ship it to me') : __('I pick it up') }}</label>
+                                </div>
+                            @endforeach
+                            @error('delivery_method')
+                                <p class="invalid-feedback d-block">{{ $message }}</p>
+                            @enderror
+                        </fieldset>
+                    @else
+                        <input type="hidden" name="delivery_method" value="{{ $delivery->value }}">
                     @endif
-                </flux:text>
-            </div>
-        </form>
+
+                    @if ($batch->allow_shipping)
+                        <div x-show="delivery === @js(DeliveryMethod::Shipping->value)" @if ($delivery !== DeliveryMethod::Shipping) x-cloak @endif>
+                            <x-textarea
+                                name="shipping_address"
+                                :label="__('Shipping address')"
+                                :hint="__('Street and house number, district, city, and postal code.')"
+                                rows="3"
+                                autocomplete="street-address"
+                                x-bind:required="delivery === '{{ DeliveryMethod::Shipping->value }}'"
+                            >{{ old('shipping_address') }}</x-textarea>
+                        </div>
+                    @endif
+
+                    @if ($batch->allow_pickup)
+                        <div x-show="delivery === @js(DeliveryMethod::Pickup->value)" @if ($delivery !== DeliveryMethod::Pickup) x-cloak @endif>
+                            <h3>{{ __('Pickup place and time') }}</h3>
+                            <p>{{ $batch->pickup_location }}</p>
+                        </div>
+                    @endif
+
+                    <x-input
+                        type="email"
+                        name="customer_email"
+                        :label="__('Email (optional)')"
+                        :hint="__('For updates about your order.')"
+                        :value="old('customer_email')"
+                        autocomplete="email"
+                    />
+
+                    @if ($message = $errors->first('items') ?: $errors->first('items.*'))
+                        <x-notice color="danger" icon="x-circle" :heading="$message" />
+                    @endif
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">{{ __('Place order') }}</button>
+                        <p class="text-center text-body-secondary">
+                            {{ __('You get an order code and a link to track your order.') }}
+                            @if ($batch->payment_window_hours !== null)
+                                {{ trans_choice('{1} Pay within 1 hour, or the order expires.|[2,*] Pay within :count hours, or the order expires.', $batch->payment_window_hours) }}
+                            @endif
+                        </p>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
 </x-layouts::public>
