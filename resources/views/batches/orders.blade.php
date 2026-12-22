@@ -140,7 +140,7 @@
                                             <flux:link :href="route('orders.show', $order)" wire:navigate class="inline-flex min-h-11 items-center font-medium">{{ $order->code }}</flux:link>
                                             <flux:text variant="strong">{{ $order->customer_name }}</flux:text>
                                         </div>
-                                        <flux:text class="line-clamp-2">{{ $order->items->map(fn ($item) => $item->item_name.' ×'.$item->qty)->join(', ') }}</flux:text>
+                                        <flux:text class="line-clamp-2">{{ $order->items->filter(fn ($item) => $item->availableQty() > 0)->map(fn ($item) => $item->item_name.' ×'.$item->availableQty())->join(', ') }}</flux:text>
                                         <flux:text>{{ datetime_wib($order->created_at) }}</flux:text>
                                     </div>
 
@@ -149,6 +149,9 @@
                                         <flux:text>{{ __(':amount paid', ['amount' => rupiah($order->amount_paid)]) }}</flux:text>
                                         @if ($order->awaitsShippingFee() && $order->canChangeShippingFee())
                                             <flux:text>{{ __('Shipping fee not set') }}</flux:text>
+                                        @endif
+                                        @if ($order->refundOwed() > 0)
+                                            <flux:text variant="strong">{{ __(':amount to send back', ['amount' => rupiah($order->refundOwed())]) }}</flux:text>
                                         @endif
                                     </div>
 

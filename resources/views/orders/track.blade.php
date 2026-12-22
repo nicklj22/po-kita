@@ -215,11 +215,7 @@
                     <ul class="px-5">
                         @foreach ($order->items as $item)
                             <li class="flex items-start justify-between gap-4 py-3">
-                                <div class="min-w-0">
-                                    <flux:text variant="strong">{{ $item->item_name }}</flux:text>
-                                    <flux:text class="tabular-nums">{{ $item->qty }} × {{ rupiah($item->unit_price) }}</flux:text>
-                                </div>
-                                <flux:text variant="strong" class="shrink-0 tabular-nums">{{ rupiah($item->unit_price * $item->qty) }}</flux:text>
+                                <x-item-line :item="$item" />
                             </li>
                         @endforeach
                     </ul>
@@ -254,7 +250,7 @@
                         @if ($amountDue < 0 && $order->payment_status !== PaymentStatus::Refunded)
                             <div class="flex justify-between gap-4">
                                 <dt><flux:text>{{ __('Paid too much, the seller sends it back') }}</flux:text></dt>
-                                <dd><flux:text class="tabular-nums">{{ rupiah(-$amountDue) }}</flux:text></dd>
+                                <dd class="shrink-0"><flux:text class="tabular-nums">{{ rupiah(-$amountDue) }}</flux:text></dd>
                             </div>
                         @endif
                     </dl>
@@ -277,6 +273,23 @@
             </div>
             <flux:text>{{ __('Bookmark this page or send the link to yourself. Anyone with the link can see this order.') }}</flux:text>
         </section>
+
+        @if ($order->refunds->isNotEmpty())
+            <section class="card px-5 pt-5 pb-2" aria-labelledby="refunds-heading">
+                <flux:heading size="lg" level="2" id="refunds-heading">{{ __('Money sent back to you') }}</flux:heading>
+                <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                    @foreach ($order->refunds as $refund)
+                        <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                            <div>
+                                <flux:text variant="strong" class="tabular-nums">{{ rupiah($refund->amount) }}</flux:text>
+                                <flux:text>{{ __('Sent back on :date', ['date' => datetime_wib($refund->created_at)]) }}</flux:text>
+                            </div>
+                            <flux:button icon="eye" class="h-11!" :href="URL::signedRoute('orders.track.refund-proof', [$order, $refund])" target="_blank">{{ __('View proof') }}</flux:button>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
 
         @if ($events->isNotEmpty())
             <section class="card px-5 pt-5 pb-2" aria-labelledby="history-heading">

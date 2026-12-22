@@ -248,18 +248,19 @@ class Batch extends Model
                 $qty = 0;
                 $total = 0;
 
-                foreach ($product->committedOrderItems as $item) {
+                foreach ($product->committedOrderItems->filter(fn (OrderItem $item) => $item->availableQty() > 0) as $item) {
                     $line = $lines[$item->item_name] ?? ['name' => $item->item_name, 'qty' => 0, 'total' => 0];
-                    $line['qty'] += $item->qty;
-                    $line['total'] += $item->qty * $item->unit_price;
+                    $line['qty'] += $item->availableQty();
+                    $line['total'] += $item->total();
                     $lines[$item->item_name] = $line;
 
-                    $qty += $item->qty;
-                    $total += $item->qty * $item->unit_price;
+                    $qty += $item->availableQty();
+                    $total += $item->total();
                 }
 
                 return ['product' => $product, 'qty' => $qty, 'total' => $total, 'lines' => collect(array_values($lines))];
             })
+            ->reject(fn (array $product) => $product['lines']->isEmpty())
             ->values();
     }
 

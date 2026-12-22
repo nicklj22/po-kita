@@ -178,9 +178,9 @@ test('only a cancelled order with money paid can be marked refunded', function (
         'fulfillment_status' => FulfillmentStatus::Cancelled,
     ]);
 
-    expect(fn () => $active->markRefunded())->toThrow(ValidationException::class, 'Cancel the order before you mark it refunded.')
-        ->and(fn () => $nothingPaid->markRefunded())->toThrow(ValidationException::class, 'This order has no payment to refund.')
-        ->and(fn () => $refunded->markRefunded())->toThrow(ValidationException::class, 'This order has no payment to refund.');
+    expect(fn () => $active->markRefunded('refunds/a.jpg'))->toThrow(ValidationException::class, 'Cancel the order before you mark it refunded.')
+        ->and(fn () => $nothingPaid->markRefunded('refunds/a.jpg'))->toThrow(ValidationException::class, 'This order has no payment to refund.')
+        ->and(fn () => $refunded->markRefunded('refunds/a.jpg'))->toThrow(ValidationException::class, 'This order has no payment to refund.');
 
     expect($active->refresh()->payment_status)->toBe(PaymentStatus::Paid)
         ->and($nothingPaid->refresh()->payment_status)->toBe(PaymentStatus::Unpaid);
@@ -190,7 +190,7 @@ test('only a cancelled order with money paid can be marked refunded', function (
         'payment_status' => PaymentStatus::DpPaid,
         'fulfillment_status' => FulfillmentStatus::Cancelled,
     ]);
-    $cancelled->markRefunded();
+    $cancelled->markRefunded('refunds/a.jpg');
 
     expect($cancelled->refresh()->payment_status)->toBe(PaymentStatus::Refunded);
 });

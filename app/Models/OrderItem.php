@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $item_name
  * @property int $unit_price
  * @property int $qty
+ * @property int $unavailable_qty
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -25,6 +26,28 @@ class OrderItem extends Model
 {
     /** @use HasFactory<OrderItemFactory> */
     use HasFactory;
+
+    /**
+     * The model's default values for attributes.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'unavailable_qty' => 0,
+    ];
+
+    /**
+     * What the buyer gets: the pieces ordered minus those the seller could not buy.
+     */
+    public function availableQty(): int
+    {
+        return $this->qty - $this->unavailable_qty;
+    }
+
+    public function total(): int
+    {
+        return $this->unit_price * $this->availableQty();
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -36,6 +59,7 @@ class OrderItem extends Model
         return [
             'unit_price' => 'integer',
             'qty' => 'integer',
+            'unavailable_qty' => 'integer',
         ];
     }
 

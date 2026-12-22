@@ -166,7 +166,7 @@ class BatchExportController extends Controller
                 $order->customer_email,
                 $order->delivery_method->label(),
                 $order->shipping_address,
-                $order->items->map(fn (OrderItem $item) => "{$item->item_name} x{$item->qty}")->join('; '),
+                $order->items->filter(fn (OrderItem $item) => $item->availableQty() > 0)->map(fn (OrderItem $item) => "{$item->item_name} x{$item->availableQty()}")->join('; '),
                 $order->subtotal,
                 $order->shipping_fee,
                 $order->total(),

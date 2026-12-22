@@ -110,7 +110,7 @@
             <section class="space-y-3" aria-labelledby="overpaid-heading">
                 <div>
                     <flux:heading size="lg" level="2" id="overpaid-heading">{{ __('Paid more than the total') }}</flux:heading>
-                    <flux:text>{{ __('These buyers paid more than their order costs. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</flux:text>
+                    <flux:text>{{ __('These buyers paid more than their order costs. Send the extra back to them, then upload the transfer proof on the order page.') }}</flux:text>
                 </div>
 
                 <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">

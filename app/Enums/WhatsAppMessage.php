@@ -15,10 +15,11 @@ enum WhatsAppMessage
     case Ready;
     case Shipped;
     case Cancelled;
+    case RefundOwed;
     case OrderLink;
 
     /**
-     * What fits the order right now: at most one message about its step, and always the order link.
+     * What fits the order right now: money to send back, at most one message about its step, and always the order link.
      *
      * @return list<self>
      */
@@ -35,7 +36,9 @@ enum WhatsAppMessage
             default => null,
         };
 
-        return array_values(array_filter([$step, self::OrderLink]));
+        $refund = $order->refundOwed() > 0 && $step !== self::Cancelled && ! $order->awaitsShippingFee() ? self::RefundOwed : null;
+
+        return array_values(array_filter([$refund, $step, self::OrderLink]));
     }
 
     public function label(): string
@@ -46,6 +49,7 @@ enum WhatsAppMessage
             self::Ready => __('Order ready'),
             self::Shipped => __('Order shipped'),
             self::Cancelled => __('Order cancelled'),
+            self::RefundOwed => __('Ask where to send the refund'),
             self::OrderLink => __('Order link'),
         };
     }
@@ -60,6 +64,7 @@ enum WhatsAppMessage
             'store' => $order->batch->store->name,
             'amount' => rupiah($due === null ? $order->amountDue() : $order->amountFor($due)),
             'paid' => rupiah($order->amount_paid),
+            'refund' => rupiah($order->refundOwed()),
             'place' => rtrim($order->batch->pickup_location ?? '', '.'),
             'number' => $order->tracking_number,
         ];
@@ -77,9 +82,14 @@ enum WhatsAppMessage
                 __('Hi :name, your order :code from :store was cancelled.', $values, $locale),
                 match (true) {
                     $order->payment_status === PaymentStatus::Refunded => __('Your :paid was sent back.', $values, $locale),
-                    $order->amount_paid > 0 => __('The seller sends your :paid back.', $values, $locale),
+                    $order->amount_paid > 0 => __('We send your :paid back. Reply with your bank or e-wallet account number.', $values, $locale),
                     default => null,
                 },
+                __('Your order page:', [], $locale),
+            ],
+            self::RefundOwed => [
+                __('Hi :name, you paid :refund more than your order :code from :store costs now.', $values, $locale),
+                __('We send it back. Reply with your bank or e-wallet account number.', [], $locale),
                 __('Your order page:', [], $locale),
             ],
             self::OrderLink => [__('Hi :name, this is the page of your order :code from :store:', $values, $locale)],

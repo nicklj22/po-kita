@@ -23,8 +23,14 @@ Turned down: plain Swiss-style minimal (too close to what it was) and playful gr
 Buyers pay by transfer or QRIS and send a proof, and the seller approves it. Midtrans needed an account, keys and a webhook, and was never switched on.
 A store without its own QRIS image shows a sample code, clearly marked as one that cannot be paid.
 
+## 2026-12: items the seller could not get
+
+The seller enters how many pieces are missing, and the order's total goes down. Those pieces keep their quota, because there are none left to sell.
+What the buyer paid over the new total has to be sent back, and the seller uploads the transfer proof. The buyer sees it on the order page.
+When every piece is missing, the seller cancels the order instead.
+
 ## Earlier
 
 - Buyers have no account: a jastip buyer orders from a link in a chat and will not sign up for it.
-- PO-Kita never sends money. Sellers refund by themselves, then mark the order refunded.
+- PO-Kita never sends money. Sellers transfer a refund by themselves, then upload the proof.
 

@@ -7,10 +7,13 @@ use App\Models\Batch;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Notifications\OrderReady;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Spatie\SimpleExcel\SimpleExcelReader;
 
 beforeEach(function () {
+    Storage::fake('private');
     $this->batch = Batch::factory()->open()->create(['title' => 'PO Batal']);
     $this->order = Order::factory()->for($this->batch)->create([
         'code' => 'K7Q3MX', 'subtotal' => 200000, 'dp_amount' => 50000, 'amount_paid' => 50000, 'payment_status' => PaymentStatus::DpPaid,
@@ -45,7 +48,7 @@ test('the order page of a cancelled PO leads to cancelling and refunding', funct
         ->assertDontSee('Start processing');
 
     $this->patch(route('orders.status', $this->order), ['status' => 'cancelled'])->assertSessionHasNoErrors();
-    $this->patch(route('orders.refund', $this->order))->assertSessionHasNoErrors();
+    $this->patch(route('orders.refund', $this->order), ['proof' => UploadedFile::fake()->image('refund.jpg')])->assertSessionHasNoErrors();
 
     expect($this->order->fresh()->payment_status)->toBe(PaymentStatus::Refunded);
 });
