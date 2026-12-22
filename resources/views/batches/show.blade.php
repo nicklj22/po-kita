@@ -38,7 +38,13 @@
                 </p>
             </div>
 
-            <a href="{{ route('batches.edit', $batch) }}" class="btn btn-light"><i class="bi bi-pencil me-1" aria-hidden="true"></i> {{ __('Edit') }}</a>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('batches.edit', $batch) }}" class="btn btn-light"><i class="bi bi-pencil me-1" aria-hidden="true"></i> {{ __('Edit') }}</a>
+                <form method="POST" action="{{ route('batches.duplicate', $batch) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-light"><i class="bi bi-copy me-1" aria-hidden="true"></i> {{ __('Duplicate') }}</button>
+                </form>
+            </div>
         </div>
 
         <x-batch-nav :batch="$batch" />

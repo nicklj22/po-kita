@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -301,5 +302,55 @@ class Batch extends Model
         if (! $this->store->paymentMethods()->exists()) {
             throw ValidationException::withMessages(['status' => __('Add a payment account before opening the batch, so buyers know where to pay.')]);
         }
+    }
+
+    /**
+     * A draft for the next round, open for as many days as this one and closing at the same hour, with its own copies of the products and images.
+     */
+    public function duplicate(): self
+    {
+        return DB::transaction(function () {
+            $title = $this->nextTitle();
+            $opensAt = now()->startOfMinute();
+
+            $copy = $this->replicate(['status'])->fill([
+                'title' => $title,
+                'slug' => self::freeSlug($title),
+                'opens_at' => $opensAt,
+                'closes_at' => $opensAt->addDays(max(1, (int) round($this->opens_at->diffInDays($this->closes_at))))->setTimeFrom($this->closes_at),
+            ]);
+            $copy->status = BatchStatus::Draft;
+            $copy->save();
+
+            foreach ($this->products()->with('variants')->oldest('id')->get() as $product) {
+                $newProduct = $copy->products()->create([...$product->only(['name', 'price', 'quota']), 'image_path' => $product->copyImage()]);
+                $newProduct->variants()->createMany($product->variants->sortBy('id')->map->only(['name', 'extra_price'])->all());
+            }
+
+            return $copy;
+        });
+    }
+
+    /**
+     * "PO Snack Batch 7" becomes "PO Snack Batch 8". Four digits are left alone, because they are usually a year.
+     */
+    private function nextTitle(): string
+    {
+        return (string) preg_replace_callback('/(?<!\d)\d{1,3}$/', fn (array $number) => (string) ((int) $number[0] + 1), $this->title);
+    }
+
+    /**
+     * The title as a link, with a number behind it if a batch uses or used that link.
+     */
+    private static function freeSlug(string $title): string
+    {
+        $slug = Str::slug(Str::limit($title, 55, '')) ?: 'po';
+        $candidate = $slug;
+
+        for ($number = 2; self::query()->where('slug', $candidate)->exists() || OldLink::query()->where('slug', $candidate)->whereNotNull('batch_id')->exists(); $number++) {
+            $candidate = "{$slug}-{$number}";
+        }
+
+        return $candidate;
     }
 }

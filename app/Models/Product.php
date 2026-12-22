@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -142,5 +143,19 @@ class Product extends Model
     public function imageUrl(): ?string
     {
         return $this->image_path === null ? null : Storage::disk('public')->url($this->image_path);
+    }
+
+    /**
+     * A second file, so deleting one product does not take the image away from the other.
+     */
+    public function copyImage(): ?string
+    {
+        if ($this->image_path === null) {
+            return null;
+        }
+
+        $path = 'products/'.Str::random(40).'.'.pathinfo($this->image_path, PATHINFO_EXTENSION);
+
+        return Storage::disk('public')->copy($this->image_path, $path) ? $path : null;
     }
 }

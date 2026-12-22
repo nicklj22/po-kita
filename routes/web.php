@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\SellerController;
 use App\Http\Controllers\Admin\SellerSuspensionController;
 use App\Http\Controllers\Admin\StoreVerificationController;
 use App\Http\Controllers\BatchController;
+use App\Http\Controllers\BatchDuplicateController;
 use App\Http\Controllers\BatchExportController;
 use App\Http\Controllers\BatchOrderController;
 use App\Http\Controllers\BatchRecapController;
@@ -76,6 +77,7 @@ Route::middleware(['auth', 'verified', 'role:seller'])->group(function () {
 
         Route::middleware('can:update,batch')->group(function () {
             Route::patch('batches/{batch}/status', BatchStatusController::class)->name('batches.status');
+            Route::post('batches/{batch}/duplicate', BatchDuplicateController::class)->name('batches.duplicate');
             Route::get('batches/{batch}/orders', BatchOrderController::class)->name('batches.orders.index');
             Route::patch('batches/{batch}/orders', BulkOrderStatusController::class)->name('batches.orders.status');
             Route::get('batches/{batch}/recap', BatchRecapController::class)->name('batches.recap');
