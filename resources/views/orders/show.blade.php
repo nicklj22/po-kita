@@ -335,5 +335,12 @@
                 </ul>
             @endif
         </section>
+
+        @if ($events->isNotEmpty())
+            <section class="space-y-3" aria-labelledby="history-heading">
+                <flux:heading size="lg" level="2" id="history-heading">{{ __('Order history') }}</flux:heading>
+                <x-order-timeline :events="$events" actors class="card px-4" />
+            </section>
+        @endif
     </div>
 </x-layouts::app>

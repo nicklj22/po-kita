@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\BatchStatus;
 use App\Enums\DeliveryMethod;
 use App\Enums\FulfillmentStatus;
+use App\Enums\OrderEventType;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
@@ -12,6 +13,7 @@ use App\Notifications\OrderReady;
 use App\Notifications\OrderShipped;
 use App\Notifications\PaymentConfirmed;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\OrderFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -22,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Notifications\RoutesNotifications;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -108,6 +111,23 @@ class Order extends Model implements HasLocalePreference
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * @return HasMany<OrderEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderEvent::class);
+    }
+
+    /**
+     * Adds a line to the order's history, in the same transaction as the change itself.
+     * Without a user it is the buyer or the system.
+     */
+    public function logEvent(OrderEventType $type, ?int $amount = null, ?string $message = null, ?int $userId = null, ?CarbonInterface $at = null): void
+    {
+        $this->events()->create(['type' => $type, 'amount' => $amount, 'message' => $message, 'user_id' => $userId, 'created_at' => $at ?? now()]);
     }
 
     /**
@@ -269,6 +289,10 @@ class Order extends Model implements HasLocalePreference
 
             $this->save();
 
+            if ($changed) {
+                $this->logEvent(OrderEventType::ShippingFeeSet, $fee, userId: Auth::user()?->id);
+            }
+
             if ($changed && $this->fulfillment_status === FulfillmentStatus::Ready && $this->duePayment() !== null) {
                 $this->notify(new OrderReady);
             }
@@ -306,6 +330,8 @@ class Order extends Model implements HasLocalePreference
 
             $this->payment_status = PaymentStatus::Expired;
             $this->save();
+            // The deadline is when it expired, even if nobody looked until later.
+            $this->logEvent(OrderEventType::Expired, at: $this->payment_due_at);
 
             return true;
         });
@@ -369,11 +395,14 @@ class Order extends Model implements HasLocalePreference
                 throw ValidationException::withMessages(['payment' => __('The seller is still checking your transfer proof.')]);
             }
 
-            return $this->payments()->forceCreate([
+            $payment = $this->payments()->forceCreate([
                 'type' => $type,
                 'amount' => $this->amountFor($type),
                 'proof_path' => $proofPath,
             ]);
+            $this->logEvent(OrderEventType::ProofSent, $payment->amount);
+
+            return $payment;
         });
     }
 
@@ -396,6 +425,7 @@ class Order extends Model implements HasLocalePreference
             $payment->status = PaymentAttemptStatus::Paid;
             $payment->paid_at = now();
             $payment->save();
+            $this->logEvent(OrderEventType::PaymentReceived, $payment->amount, userId: $payment->verified_by);
 
             $this->amount_paid += $payment->amount;
 
@@ -458,6 +488,7 @@ class Order extends Model implements HasLocalePreference
 
             $this->payment_status = PaymentStatus::Refunded;
             $this->save();
+            $this->logEvent(OrderEventType::Refunded, $this->amount_paid, userId: Auth::user()?->id);
         });
     }
 
@@ -521,6 +552,7 @@ class Order extends Model implements HasLocalePreference
 
             $this->fulfillment_status = $status;
             $this->save();
+            $this->logEvent(OrderEventType::from($status->value), userId: Auth::user()?->id);
 
             if ($status === FulfillmentStatus::Ready) {
                 $this->notify(new OrderReady);

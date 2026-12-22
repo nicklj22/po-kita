@@ -7,6 +7,7 @@ use App\Enums\DeliveryMethod;
 use App\Enums\DpType;
 use App\Enums\FulfillmentStatus;
 use App\Enums\LoginType;
+use App\Enums\OrderEventType;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentMethodType;
 use App\Enums\PaymentType;
@@ -28,6 +29,7 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -107,6 +109,7 @@ class DatabaseSeeder extends Seeder
             $this->seedSellerAlerts();
         } finally {
             Carbon::setTestNow($clock);
+            Auth::forgetUser();
         }
     }
 
@@ -532,6 +535,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $order->items()->forceCreateMany($items->all());
+        $order->logEvent(OrderEventType::Placed, $order->total());
 
         return $order;
     }
@@ -555,7 +559,7 @@ class DatabaseSeeder extends Seeder
         $amount = $type === PaymentType::Dp ? $order->dp_amount : $order->amountDue();
         $rejected = $status === PaymentAttemptStatus::Rejected;
 
-        return Payment::factory()->for($order)->create([
+        $payment = Payment::factory()->for($order)->create([
             'type' => $type,
             'amount' => $amount,
             'status' => $status,
@@ -563,6 +567,13 @@ class DatabaseSeeder extends Seeder
             'rejection_reason' => $rejected ? 'Bukti transfer buram, mohon unggah ulang.' : null,
             'verified_by' => $rejected ? $order->batch->store->user_id : null,
         ]);
+        $order->logEvent(OrderEventType::ProofSent, $amount);
+
+        if ($rejected) {
+            $order->logEvent(OrderEventType::ProofRejected, $amount, $payment->rejection_reason, $payment->verified_by, now()->addMinutes(9));
+        }
+
+        return $payment;
     }
 
     /**
@@ -581,6 +592,7 @@ class DatabaseSeeder extends Seeder
     private function advance(Order $order, string $when, FulfillmentStatus $status): void
     {
         $this->at($when);
+        Auth::setUser($order->batch->store->user);
         $order->updateFulfillmentStatus($status);
     }
 

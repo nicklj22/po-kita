@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\OrderEventType;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentType;
 use Carbon\CarbonImmutable;
@@ -101,6 +102,7 @@ class Payment extends Model
             $this->rejection_reason = $reason;
             $this->verified_by = $seller->id;
             $this->save();
+            $order->logEvent(OrderEventType::ProofRejected, $this->amount, $reason, $seller->id);
 
             $order->restartPaymentWindow();
 

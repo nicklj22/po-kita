@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\DeliveryMethod;
+use App\Enums\OrderEventType;
 use App\Models\Batch;
 use App\Models\Order;
 use App\Notifications\NewOrder;
@@ -112,6 +113,7 @@ class PlaceOrder
                 'unit_price' => $line['unit_price'],
                 'qty' => $line['qty'],
             ])->all());
+            $order->logEvent(OrderEventType::Placed, $total);
 
             $batch->store->user->notify(new NewOrder($order));
 

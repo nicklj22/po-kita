@@ -16,6 +16,7 @@ class OrderTrackingController extends Controller
 
         return view('orders.track', [
             'order' => $order->load('batch.store.paymentMethods', 'batch.store.user', 'items', 'payments'),
+            'events' => $order->events()->latest('created_at')->latest('id')->get(),
         ]);
     }
 }
