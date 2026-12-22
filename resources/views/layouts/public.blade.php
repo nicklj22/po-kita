@@ -32,6 +32,15 @@
             {{ $slot }}
         </main>
 
+        @unless (request()->routeIs('orders.*'))
+            <footer @class(['mx-auto w-full px-4 pb-6', $hero ? 'max-w-6xl' : ($wide ? 'max-w-4xl' : 'max-w-xl')])>
+                <flux:text>
+                    {{ __('Already ordered?') }}
+                    <flux:link :href="route('orders.lookup')" class="inline-flex min-h-11 items-center">{{ __('Find your order') }}</flux:link>
+                </flux:text>
+            </footer>
+        @endunless
+
         @fluxScripts
     </body>
 </html>

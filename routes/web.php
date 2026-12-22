@@ -19,6 +19,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManualPaymentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderLookupController;
 use App\Http\Controllers\OrderRefundController;
 use App\Http\Controllers\OrderStatusController;
 use App\Http\Controllers\OrderTrackingController;
@@ -41,6 +42,9 @@ Route::middleware(RedirectOldLinks::class)->group(function () {
     Route::get('po/{batch:slug}/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
 });
 Route::post('po/{batch:slug}/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
+
+Route::get('track', [OrderLookupController::class, 'create'])->name('orders.lookup');
+Route::post('track', [OrderLookupController::class, 'store'])->middleware('throttle:lookup');
 
 Route::middleware('signed')->group(function () {
     Route::get('track/{order:code}', OrderTrackingController::class)->name('orders.track');

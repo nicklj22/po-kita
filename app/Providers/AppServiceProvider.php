@@ -89,5 +89,10 @@ class AppServiceProvider extends ServiceProvider
                 'payment' => __('Too many tries for this order. Wait a minute, then try again.'),
             ])));
 
+        RateLimiter::for('lookup', fn (Request $request) => Limit::perMinute(20)
+            ->by('ip|'.$request->ip())
+            ->response(fn () => back()->withInput()->withErrors([
+                'code' => __('Too many tries from this network. Wait a minute, then try again.'),
+            ])));
     }
 }

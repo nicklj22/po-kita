@@ -30,10 +30,10 @@
 ## Rules that must not break
 
 1. **Stock:** quota is checked with the product rows locked. Never check quota outside `PlaceOrder`.
-2. **Money:** `amount_paid` changes only in `Order::recordPayment()`, with the order row locked, and only for a pending payment. A repeated webhook or a second approval then counts once.
+2. **Money:** `amount_paid` changes only in `Order::recordPayment()`, with the order row locked, and only for a pending payment. A second approval then counts once.
 3. **Prices** are copied to the order when it is placed. Editing a product never changes an existing order.
 4. **Payments** count only after the seller approves the transfer proof. Nothing the buyer sends marks an order paid.
-5. **Buyer links** are signed. The signature is checked before the order is looked up, so nobody can guess order codes.
+5. **Buyer links** are signed. The signature is checked before the order is looked up, so nobody can guess order codes. A lost link comes back only with the code and the last four WhatsApp digits, and wrong tries are limited per code.
 6. **Authorization** is on the route (`can:update,batch`), not in the view.
 7. **Emails and alerts** are sent after the transaction commits.
 8. Money is a whole number of rupiah. Times are stored and shown in WIB.
