@@ -10,13 +10,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
- * @property int $user_id
+ * @property int|null $user_id
+ * @property string|null $email
  * @property LoginType $type
  * @property string|null $ip_address
  * @property string|null $user_agent
  * @property CarbonImmutable|null $created_at
  */
-#[Fillable(['type', 'ip_address', 'user_agent'])]
+#[Fillable(['email', 'type', 'ip_address', 'user_agent'])]
 class LoginRecord extends Model
 {
     public const UPDATED_AT = null;
@@ -34,6 +35,8 @@ class LoginRecord extends Model
     }
 
     /**
+     * Empty once the account is deleted; the email stays on the record.
+     *
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo

@@ -36,6 +36,7 @@ test('the jobs run hourly, and reminders daily at 09:00 WIB', function () {
 
     expect($events->all())->toBe([
         'batches:close' => '0 * * * *',
+        'orders:expire-unpaid' => '0 * * * *',
         'orders:send-reminders' => '0 9 * * *',
     ])->and(config('app.timezone'))->toBe('Asia/Jakarta');
 });
@@ -182,4 +183,16 @@ test('the reminder names the payment due and links to the signed order page', fu
     $order->forceFill(['payment_status' => PaymentStatus::DpPaid, 'amount_paid' => 50000])->save();
 
     expect((new PaymentReminder)->shouldSend($order->fresh(), 'mail'))->toBeFalse();
+});
+
+test('running the reminders twice on one day emails each buyer once', function () {
+    $order = Order::factory()->for(Batch::factory()->open())->create(['updated_at' => now()->subDay()]);
+
+    $this->artisan('orders:send-reminders')->expectsOutputToContain('Sent 1 payment reminder.');
+    $this->artisan('orders:send-reminders')->expectsOutputToContain('No payment reminders to send.');
+    Notification::assertSentToTimes($order, PaymentReminder::class, 1);
+
+    $this->travel(2)->days();
+    $this->artisan('orders:send-reminders');
+    Notification::assertSentToTimes($order, PaymentReminder::class, 2);
 });

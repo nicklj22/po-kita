@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Role;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,6 +20,7 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * @property int $id
@@ -119,6 +121,24 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function hasOrders(): bool
     {
         return Order::query()->whereRelation('batch.store', 'user_id', $this->id)->exists();
+    }
+
+    public function hasReports(): bool
+    {
+        return Report::query()->whereRelation('store', 'user_id', $this->id)->exists();
+    }
+
+    /**
+     * The account already exists when this email goes out at sign-up, so a mail server that refuses it is logged.
+     * The page that follows has a button to send the email again.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        try {
+            $this->notify(new VerifyEmail);
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+        }
     }
 
     /**

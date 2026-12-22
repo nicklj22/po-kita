@@ -1,4 +1,5 @@
 @use('App\Enums\BatchStatus')
+@use('App\Enums\DeliveryMethod')
 @use('App\Enums\FulfillmentStatus')
 @use('App\Enums\PaymentAttemptStatus')
 @use('App\Enums\PaymentMethodType')
@@ -10,22 +11,30 @@
     $link = URL::signedRoute('orders.track', $order);
     $amountDue = $order->amountDue();
     $due = $order->duePayment();
-    $stopped = $order->fulfillment_status === FulfillmentStatus::Cancelled || $batch->status === BatchStatus::Cancelled;
+    $expired = $order->payment_status === PaymentStatus::Expired;
+    $stopped = $order->fulfillment_status === FulfillmentStatus::Cancelled || $batch->status === BatchStatus::Cancelled || $expired;
     $waitingProof = $order->payments->first(fn ($payment) => $payment->status === PaymentAttemptStatus::Pending);
     $lastAttempt = $order->payments->sortByDesc('id')->first();
     $rejectedProof = $lastAttempt?->status === PaymentAttemptStatus::Rejected ? $lastAttempt : null;
     $accounts = $batch->store->paymentMethods;
     $hasQris = $accounts->contains(fn ($account) => $account->type === PaymentMethodType::Qris && $account->qrisImageUrl());
+    $pickup = $order->delivery_method === DeliveryMethod::Pickup;
+    $feeLater = $order->awaitsShippingFee();
     $paymentsPaused = $due !== null && $order->sellerIsSuspended();
 
     $nextStep = match (true) {
         $order->fulfillment_status === FulfillmentStatus::Cancelled => __('This order was cancelled.'),
         $batch->status === BatchStatus::Cancelled => __('This PO was cancelled. The seller will contact you about your order.'),
+        $expired => __('This order expired because it was not paid in time.'),
         $paymentsPaused => __('This store is not taking payments right now.'),
         $waitingProof !== null => __('The seller is checking your transfer proof.'),
         $order->payment_status === PaymentStatus::Unpaid && $order->dp_amount > 0 => __('Pay the :amount down payment to confirm your order.', ['amount' => rupiah($order->dp_amount)]),
         $order->payment_status === PaymentStatus::Unpaid => __('Pay :amount to confirm your order.', ['amount' => rupiah($amountDue)]),
         $order->payment_status === PaymentStatus::DpPaid && $order->fulfillment_status === FulfillmentStatus::Ready => __('Your order is ready. Pay the remaining :amount.', ['amount' => rupiah($amountDue)]),
+        $order->payment_status === PaymentStatus::DpPaid && $feeLater => __('Down payment received. The seller asks for the remaining :amount and the shipping fee when your order is ready.', ['amount' => rupiah($amountDue)]),
+        $order->payment_status === PaymentStatus::DpPaid && $order->dp_amount === 0 => __('Payment received. The seller asks for the remaining :amount when your order is ready.', ['amount' => rupiah($amountDue)]),
+        $order->payment_status === PaymentStatus::Paid && $feeLater => __('Payment received. The seller asks for the shipping fee when your order is ready.'),
+        $order->payment_status === PaymentStatus::Paid && $pickup && $order->fulfillment_status === FulfillmentStatus::Ready => __('Your order is ready. Pick it up: :place.', ['place' => rtrim($batch->pickup_location ?? '', '.')]),
         $order->payment_status === PaymentStatus::DpPaid => __('Down payment received. The seller asks for the remaining :amount when your order is ready.', ['amount' => rupiah($amountDue)]),
         default => null,
     };
@@ -51,7 +60,7 @@
     <div class="row g-3">
         @if (session('status') === 'order-placed')
             <div class="col-12">
-                <x-notice icon="check-circle" :heading="__('Order placed')" :text="__('Save the order link below. It is the only way back to this page.')" />
+                <x-notice icon="check-circle" :heading="__('Order placed')" :text="__('Save the order link below. If you lose it, your order code and WhatsApp number bring you back here.')" />
             </div>
         @elseif (session('status') === 'proof-sent')
             <div class="col-12">
@@ -69,7 +78,12 @@
                             <x-notice color="danger" icon="x-circle" :heading="$message" />
                         @enderror
 
-                        @if ($paymentsPaused)
+                        @if ($expired && $order->fulfillment_status !== FulfillmentStatus::Cancelled)
+                            <p>{{ __('Don\'t send money for it. Its items went back on sale.') }}</p>
+                            @if ($batch->isAcceptingOrders())
+                                <a href="{{ route('batches.public', $batch) }}" class="btn btn-primary btn-lg">{{ __('Order again') }}</a>
+                            @endif
+                        @elseif ($paymentsPaused)
                             <p>{{ __('Don\'t send money for this order until this page shows the payment options again.') }}</p>
                             @if ($waitingProof)
                                 <p>{{ __('Your transfer proof from :date is still waiting for the seller.', ['date' => datetime_wib($waitingProof->created_at)]) }}</p>
@@ -79,6 +93,10 @@
                         @elseif ($due)
                             @if ($rejectedProof)
                                 <x-notice color="danger" icon="exclamation-triangle" :heading="__('The seller rejected your last proof')" :text="$rejectedProof->rejection_reason" />
+                            @endif
+
+                            @if ($order->payment_status === PaymentStatus::Unpaid && $order->fulfillment_status === FulfillmentStatus::Pending && $order->payment_due_at)
+                                <p>{{ __('Pay or send your proof before :date. After that the order expires and its items go back on sale.', ['date' => datetime_wib($order->payment_due_at)]) }}</p>
                             @endif
 
                             <h3>{{ $hasQris ? __('Pay by transfer or QRIS') : __('Pay by transfer') }}</h3>
@@ -146,7 +164,7 @@
                     <dl class="vstack gap-2">
                         <div class="d-flex justify-content-between gap-3">
                             <dt>{{ __('Payment') }}</dt>
-                            <dd><x-order-status :status="$order->payment_status" /></dd>
+                            <dd><x-order-status :status="$order->payment_status" :label="$order->paymentLabel()" /></dd>
                         </div>
                         <div class="d-flex justify-content-between gap-3">
                             <dt>{{ __('Order') }}</dt>
@@ -179,9 +197,15 @@
                 <hr class="ticket-tear">
 
                 <dl class="card-body vstack gap-2">
+                    @if (! $pickup && $order->shipping_fee !== 0)
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt>{{ __('Shipping fee') }}</dt>
+                            <dd class="font-monospace text-end">{{ $feeLater ? __('Added by the seller later') : rupiah($order->shipping_fee) }}</dd>
+                        </div>
+                    @endif
                     <div class="d-flex justify-content-between gap-3 fw-bold">
-                        <dt class="fw-bold">{{ __('Total') }}</dt>
-                        <dd class="text-nowrap">{{ rupiah($order->subtotal) }}</dd>
+                        <dt class="fw-bold">{{ $feeLater ? __('Total without shipping') : __('Total') }}</dt>
+                        <dd class="text-nowrap">{{ rupiah($order->total()) }}</dd>
                     </div>
                     @if ($order->dp_amount > 0)
                         <div class="d-flex justify-content-between gap-3">
@@ -240,12 +264,28 @@
                             </div>
                         @endif
                         <div>
-                            <dt class="text-body-secondary">{{ __('Shipping address') }}</dt>
-                            <dd class="text-pre-line">{{ $order->shipping_address }}</dd>
+                            @if ($pickup)
+                                <dt class="text-body-secondary">{{ __('Pickup place and time') }}</dt>
+                                <dd>{{ $batch->pickup_location }}</dd>
+                            @else
+                                <dt class="text-body-secondary">{{ __('Shipping address') }}</dt>
+                                <dd class="text-pre-line">{{ $order->shipping_address }}</dd>
+                            @endif
                         </div>
                     </dl>
                 </div>
             </section>
         </div>
+
+        @if ($events->isNotEmpty())
+            <div class="col-12">
+                <section class="card" aria-labelledby="history-heading">
+                    <div class="card-body vstack gap-3">
+                        <h2 id="history-heading">{{ __('Order history') }}</h2>
+                        <x-order-timeline :events="$events" />
+                    </div>
+                </section>
+            </div>
+        @endif
     </div>
 </x-layouts::public>

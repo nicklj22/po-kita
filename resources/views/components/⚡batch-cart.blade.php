@@ -190,7 +190,7 @@ new class extends Component {
                             @endif
 
                             @if ($remaining !== null && $inCart > $remaining)
-                                <p class="small text-danger-emphasis mt-1">{{ __('Lower the quantity to :count to check out.', ['count' => $remaining]) }}</p>
+                                <p class="small text-danger-emphasis mt-1">{{ $remaining === 0 ? __('Sold out. Remove it to check out.') : __('Lower the quantity to :count to check out.', ['count' => $remaining]) }}</p>
                             @endif
                         </div>
 

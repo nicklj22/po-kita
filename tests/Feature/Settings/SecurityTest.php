@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Features;
 use Livewire\Livewire;
@@ -127,5 +128,29 @@ class SecurityTest extends TestCase
             ->call('updatePassword');
 
         $response->assertHasErrors(['current_password']);
+    }
+
+    public function test_changing_the_password_logs_out_other_browsers(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+        $this->get(route('store.edit'))->assertOk();
+        $browsers = session()->all();
+
+        // The saved session is what keeps a browser logged in, so without a change of password it still works.
+        Auth::forgetGuards();
+        $this->withSession($browsers)->get(route('store.edit'))->assertOk();
+
+        Livewire::test('pages::settings.security')
+            ->set('current_password', 'password')
+            ->set('password', 'new-password')
+            ->set('password_confirmation', 'new-password')
+            ->call('updatePassword')
+            ->assertHasNoErrors();
+
+        Auth::forgetGuards();
+        $this->withSession($browsers)->get(route('store.edit'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 }

@@ -4,6 +4,7 @@ use App\Enums\BatchStatus;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Jobs\Middleware\KeepChangeWhenEmailFails;
 use App\Models\Batch;
 use App\Models\Order;
 use App\Models\Payment;
@@ -13,7 +14,9 @@ use App\Notifications\OrderShipped;
 use App\Notifications\PaymentConfirmed;
 use App\Notifications\PaymentReminder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 
 beforeEach(function () {
@@ -233,3 +236,23 @@ test('a link typed into a name or tracking number stays plain text in emails', f
 
     expect((string) (new OrderShipped)->toMail($order)->render())->toContain('Tracking number: [JNE1](https://evil.test)');
 });
+
+test('a mail server that refuses an email does not stop a bulk move', function () {
+    config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+    Exceptions::fake();
+    $orders = Order::factory()->paid()->count(3)->for($this->order->batch)->create(['fulfillment_status' => FulfillmentStatus::Processing]);
+
+    $this->actingAs($this->order->batch->store->user)
+        ->patch(route('batches.orders.status', $this->order->batch), ['orders' => $orders->pluck('id')->all(), 'status' => 'ready'])
+        ->assertRedirect()
+        ->assertSessionHas('status', '3 orders moved to Ready.');
+
+    expect($orders->fresh()->pluck('fulfillment_status')->unique()->all())->toBe([FulfillmentStatus::Ready]);
+    Exceptions::assertReportedCount(3);
+});
+
+test('a real queue still sees a refused email, so it can try again', function () {
+    config(['queue.default' => 'database']);
+
+    (new KeepChangeWhenEmailFails)->handle(new stdClass, fn () => throw new TransportException('refused'));
+})->throws(TransportException::class);

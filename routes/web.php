@@ -19,6 +19,7 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManualPaymentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderLookupController;
 use App\Http\Controllers\OrderRefundController;
 use App\Http\Controllers\OrderStatusController;
 use App\Http\Controllers\OrderTrackingController;
@@ -27,20 +28,15 @@ use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\PaymentReviewController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicBatchController;
+use App\Http\Controllers\PublicReportController;
 use App\Http\Controllers\PublicStoreController;
+use App\Http\Controllers\ShippingFeeController;
 use App\Http\Controllers\StoreController;
 use App\Http\Middleware\RedirectOldLinks;
 use Illuminate\Support\Facades\Route;
-use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 
 Route::view('/', 'welcome')->name('home');
 Route::post('locale', LocaleController::class)->name('locale.update');
-
-// Fortify's sign-up route, again with a limit on new accounts per IP address. This file loads after
-// Fortify's routes, so this definition replaces Fortify's own.
-Route::post('register', [RegisteredUserController::class, 'store'])
-    ->middleware(['guest:'.config('fortify.guard'), 'throttle:register'])
-    ->name('register.store');
 
 Route::middleware(RedirectOldLinks::class)->group(function () {
     Route::get('stores/{store:slug}', PublicStoreController::class)->name('stores.public');
@@ -48,6 +44,12 @@ Route::middleware(RedirectOldLinks::class)->group(function () {
     Route::get('po/{batch:slug}/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
 });
 Route::post('po/{batch:slug}/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
+
+Route::get('stores/{store:slug}/report', [PublicReportController::class, 'create'])->name('stores.report');
+Route::post('stores/{store:slug}/report', [PublicReportController::class, 'store'])->middleware('throttle:reports');
+
+Route::get('track', [OrderLookupController::class, 'create'])->name('orders.lookup');
+Route::post('track', [OrderLookupController::class, 'store'])->middleware('throttle:lookup');
 
 Route::middleware('signed')->group(function () {
     Route::get('track/{order:code}', OrderTrackingController::class)->name('orders.track');
@@ -98,6 +100,7 @@ Route::middleware(['auth', 'verified', 'role:seller'])->group(function () {
         Route::middleware('can:update,order')->group(function () {
             Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
             Route::patch('orders/{order}/tracking-number', [OrderController::class, 'update'])->name('orders.tracking-number');
+            Route::patch('orders/{order}/shipping-fee', ShippingFeeController::class)->name('orders.shipping-fee');
             Route::patch('orders/{order}/status', OrderStatusController::class)->name('orders.status');
             Route::patch('orders/{order}/refund', OrderRefundController::class)->name('orders.refund');
             Route::patch('orders/{order}/final-payment', FinalPaymentRequestController::class)->name('orders.final-payment');

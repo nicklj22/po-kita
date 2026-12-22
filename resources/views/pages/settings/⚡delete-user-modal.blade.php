@@ -29,6 +29,11 @@ new class extends Component {
             throw ValidationException::withMessages(['account' => __('Your store has orders, so this account cannot be deleted.')]);
         }
 
+        // Reports go with the store, so an account that was reported stays for the admin.
+        if (Auth::user()->hasReports()) {
+            throw ValidationException::withMessages(['account' => __('Your store has been reported, so this account cannot be deleted.')]);
+        }
+
         tap(Auth::user(), $logout(...))->delete();
 
         $this->redirect('/');

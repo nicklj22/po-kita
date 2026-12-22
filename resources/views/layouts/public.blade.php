@@ -32,6 +32,13 @@
             <main>
                 {{ $slot }}
             </main>
+
+            @unless (request()->routeIs('orders.*'))
+                <footer class="px-4">
+                    {{ __('Already ordered?') }}
+                    <a href="{{ route('orders.lookup') }}" class="link-tap">{{ __('Find your order') }}</a>
+                </footer>
+            @endunless
         </div>
 
         @livewireScripts

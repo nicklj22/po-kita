@@ -48,6 +48,11 @@ class BatchRequest extends FormRequest
                 'min:1',
                 $this->input('dp_type') === DpType::Percent->value ? 'max:100' : 'max:100000000',
             ],
+            'payment_window_hours' => ['nullable', 'integer', 'min:1', 'max:168'],
+            'allow_shipping' => ['boolean', 'accepted_if:allow_pickup,false'],
+            'flat_shipping_fee' => ['exclude_if:allow_shipping,false', 'nullable', 'integer', 'min:0', 'max:10000000'],
+            'allow_pickup' => ['boolean'],
+            'pickup_location' => ['exclude_if:allow_pickup,false', 'required', 'string', 'max:200'],
         ];
     }
 
@@ -64,6 +69,9 @@ class BatchRequest extends FormRequest
             'closes_at' => __('closing time'),
             'dp_type' => __('down payment'),
             'dp_value' => __('down payment amount'),
+            'payment_window_hours' => __('time to pay'),
+            'flat_shipping_fee' => __('shipping fee'),
+            'pickup_location' => __('pickup place and time'),
         ];
     }
 
@@ -75,6 +83,7 @@ class BatchRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'allow_shipping.accepted_if' => __('Choose shipping, pickup, or both.'),
             'opens_at.after' => __('Check the year of the opening time.'),
             'closes_at.before' => __('Check the year of the closing time.'),
         ];
@@ -86,6 +95,8 @@ class BatchRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
+            'allow_shipping' => $this->boolean('allow_shipping', true),
+            'allow_pickup' => $this->boolean('allow_pickup'),
             'slug' => Str::slug($this->string('slug')->value() ?: Str::limit($this->string('title')->value(), 60, '')),
         ]);
     }

@@ -126,3 +126,14 @@ test('the closing time counts down on the last day only', function () {
     $this->get(route('batches.public', $soon))->assertSee('data-countdown="7200">02:00:00', false);
     $this->get(route('batches.public', $later))->assertSee('Closes in 3 days.')->assertDontSee('data-countdown', false);
 });
+
+test('an item that sold out while in the cart has to be removed', function () {
+    $product = Product::factory()->for($this->batch)->create(['quota' => 2]);
+    $cart = Livewire::test('batch-cart', ['batch' => $this->batch])->call('add', $product->id, 0);
+
+    $product->update(['quota' => 0]);
+
+    $cart->call('$refresh')
+        ->assertSee('Sold out. Remove it to check out.')
+        ->assertDontSee('Lower the quantity to 0');
+});

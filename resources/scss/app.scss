@@ -581,7 +581,7 @@ summary:focus-visible {
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.8125rem;
+    font-size: clamp(0.6875rem, 2.9vw, 0.8125rem);
     line-height: 1.25;
     text-align: center;
 

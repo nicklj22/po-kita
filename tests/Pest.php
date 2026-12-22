@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Spatie\SimpleExcel\SimpleExcelReader;
 use Tests\TestCase;
 
 /*
@@ -44,7 +46,10 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * @return array<int, array<string, mixed>>
+ */
+function exportedRows(TestResponse $response): array
 {
-    // ..
+    return SimpleExcelReader::create($response->baseResponse->getFile()->getPathname())->getRows()->all();
 }

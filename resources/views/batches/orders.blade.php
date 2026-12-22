@@ -45,7 +45,7 @@
                 <x-select name="payment" :label="__('Payment')" wrapper="col-sm-6 col-lg-3">
                     <option value="">{{ __('Any payment') }}</option>
                     {{-- No order can expire until unpaid orders get a payment deadline, so Expired would always match nothing. --}}
-                    @foreach (array_filter(PaymentStatus::cases(), fn ($status) => $status !== PaymentStatus::Expired) as $status)
+                    @foreach (PaymentStatus::cases() as $status)
                         <option value="{{ $status->value }}" @selected(($filters['payment'] ?? null) === $status->value)>{{ $status->label() }}</option>
                     @endforeach
                 </x-select>
@@ -107,14 +107,14 @@
                         <p class="font-monospace py-2 me-auto" aria-live="polite" x-text="selected.length === 1 ? @js(__('1 selected')) : @js(__(':count selected')).replace(':count', selected.length)">{{ __(':count selected', ['count' => 0]) }}</p>
 
                         <x-select name="status" :label="__('Move selected to')">
-                            @foreach ([FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped, FulfillmentStatus::Completed] as $status)
+                            @foreach ([FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp, FulfillmentStatus::Completed] as $status)
                                 <option value="{{ $status->value }}">{{ $status->label() }}</option>
                             @endforeach
                         </x-select>
 
                         <button type="submit" class="btn btn-primary">{{ __('Apply') }}</button>
 
-                        <p class="small text-body-secondary w-100">{{ __('Orders move one step at a time and ship only when fully paid. Moving down-payment orders to Ready asks their buyers for the rest.') }}</p>
+                        <p class="small text-body-secondary w-100">{{ __('Orders move one step at a time, and only fully paid orders ship or get picked up. Moving down-payment orders to Ready asks their buyers for the rest.') }}</p>
                     </div>
 
                     <ul class="list-group list-group-flush">
@@ -136,12 +136,15 @@
                                     </div>
 
                                     <div class="col-md-3 text-md-end font-monospace">
-                                        <p>{{ rupiah($order->subtotal) }}</p>
+                                        <p>{{ rupiah($order->total()) }}</p>
                                         <p class="small text-body-secondary">{{ __(':amount paid', ['amount' => rupiah($order->amount_paid)]) }}</p>
+                                        @if ($order->awaitsShippingFee() && $order->canChangeShippingFee())
+                                            <p class="small text-body-secondary">{{ __('Shipping fee not set') }}</p>
+                                        @endif
                                     </div>
 
                                     <div class="col-md-3 d-flex flex-wrap align-content-start gap-1">
-                                        <x-order-status :status="$order->payment_status" />
+                                        <x-order-status :status="$order->payment_status" :label="$order->paymentLabel()" />
                                         <x-order-status :status="$order->fulfillment_status" />
                                     </div>
                                 </div>

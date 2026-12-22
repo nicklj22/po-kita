@@ -19,7 +19,7 @@
 
         @if ($records->isEmpty())
             @if ($user || $ip !== '')
-                <x-notice icon="box-arrow-in-right" :heading="__('No logins recorded for this')" :text="__('Sign-ups and logins from before the login history was added are not recorded.')" />
+                <x-notice icon="box-arrow-in-right" :heading="$user ? __('No logins recorded for this account') : __('No logins recorded for this IP address')" :text="__('Sign-ups and logins from before the login history was added are not recorded.')" />
             @else
                 <x-notice icon="box-arrow-in-right" :heading="__('No logins recorded yet')" :text="__('Each sign-up and login shows up here as it happens.')" />
             @endif
@@ -29,12 +29,16 @@
                     <li class="d-flex flex-wrap align-items-start justify-content-between gap-3 list-group-item">
                         <div class="col-12 col-md">
                             <div class="d-flex flex-wrap align-items-center gap-2">
-                                <a href="{{ route('admin.logins.index', ['user' => $record->user]) }}" class="link-tap">{{ $record->user->name }}</a>
-                                @if ($record->user->isAdmin())
+                                @if ($record->user)
+                                    <a href="{{ route('admin.logins.index', ['user' => $record->user]) }}" class="link-tap">{{ $record->user->name }}</a>
+                                @else
+                                    <p class="fw-bold">{{ __('Deleted account') }}</p>
+                                @endif
+                                @if ($record->user?->isAdmin())
                                     <x-status>{{ __('Admin') }}</x-status>
                                 @endif
                             </div>
-                            <p class="text-body-secondary text-break">{{ $record->user->email }}</p>
+                            <p class="text-body-secondary text-break">{{ $record->user->email ?? $record->email }}</p>
                             <p class="text-body-secondary">
                                 {{ $record->type->label() }}
                                 · <span title="{{ $record->user_agent }}">{{ $record->device() }}</span>

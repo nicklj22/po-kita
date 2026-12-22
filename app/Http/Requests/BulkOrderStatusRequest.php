@@ -27,6 +27,7 @@ class BulkOrderStatusRequest extends FormRequest
                 FulfillmentStatus::Processing,
                 FulfillmentStatus::Ready,
                 FulfillmentStatus::Shipped,
+                FulfillmentStatus::PickedUp,
                 FulfillmentStatus::Completed,
             ])],
         ];

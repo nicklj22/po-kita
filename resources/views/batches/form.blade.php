@@ -2,6 +2,8 @@
     $dpType = old('dp_type', $batch?->dp_type->value ?? \App\Enums\DpType::None->value);
     $opensAt = old('opens_at', ($batch?->opens_at ?? now())->format('Y-m-d\TH:i'));
     $closesAt = old('closes_at', $batch?->closes_at->format('Y-m-d\TH:i'));
+    $allowShipping = (bool) old('allow_shipping', $batch->allow_shipping ?? true);
+    $allowPickup = (bool) old('allow_pickup', $batch->allow_pickup ?? false);
 @endphp
 
 <form
@@ -10,6 +12,8 @@
     class="vstack gap-4"
     x-data="{
         dpType: @js($dpType),
+        shipping: @js($allowShipping),
+        pickup: @js($allowPickup),
         dpValue: @js(old('dp_value', $batch?->dp_value ?: null)),
         get dpExample() {
             const value = Number(this.dpValue);
@@ -74,6 +78,62 @@
             <p class="form-text mt-2" x-show="dpExample" x-text="dpExample" x-cloak></p>
         </div>
     </div>
+
+    <x-input
+        type="number"
+        name="payment_window_hours"
+        min="1"
+        max="168"
+        :value="old('payment_window_hours', $batch ? $batch->payment_window_hours : 24)"
+        :label="__('Time to pay (optional)')"
+        :hint="__('An order that is not paid within this time expires, and its items go back on sale. Leave it empty for no limit. A change only counts for new orders.')"
+        :after="__('hours')"
+    />
+
+    <fieldset class="vstack gap-2">
+        <legend class="form-label fs-6">{{ __('Delivery') }}</legend>
+
+        <div>
+            <input type="hidden" name="allow_shipping" value="0">
+            <div class="form-check py-2 mb-0">
+                <input type="checkbox" id="allow_shipping" name="allow_shipping" value="1" class="form-check-input" x-model="shipping" @checked($allowShipping)>
+                <label for="allow_shipping" class="form-check-label fw-bold ps-1">{{ __('Ship to the buyer') }}</label>
+            </div>
+            <div x-show="shipping" @if (! $allowShipping) x-cloak @endif>
+                <x-input
+                    type="number"
+                    name="flat_shipping_fee"
+                    min="0"
+                    before="Rp"
+                    :value="old('flat_shipping_fee', $batch?->flat_shipping_fee)"
+                    :label="__('Shipping fee per order (optional)')"
+                    :hint="__('Every order pays this. Leave it empty to set the fee for each order yourself, before you mark it ready.')"
+                    wrapper="pb-3"
+                />
+            </div>
+        </div>
+
+        <div>
+            <input type="hidden" name="allow_pickup" value="0">
+            <div class="form-check py-2 mb-0">
+                <input type="checkbox" id="allow_pickup" name="allow_pickup" value="1" class="form-check-input" x-model="pickup" @checked($allowPickup)>
+                <label for="allow_pickup" class="form-check-label fw-bold ps-1">{{ __('Let the buyer pick it up') }}</label>
+            </div>
+            <div x-show="pickup" @if (! $allowPickup) x-cloak @endif>
+                <x-input
+                    name="pickup_location"
+                    maxlength="200"
+                    :value="old('pickup_location', $batch?->pickup_location)"
+                    :label="__('Pickup place and time')"
+                    :hint="__('Buyers see this on the batch page, so leave out anything you do not want to share with everyone.')"
+                />
+            </div>
+        </div>
+
+        @error('allow_shipping')
+            <p class="invalid-feedback d-block">{{ $message }}</p>
+        @enderror
+    </fieldset>
 
     <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary" data-test="save-batch-button">{{ __('Save') }}</button>

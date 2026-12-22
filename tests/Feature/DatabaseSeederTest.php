@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Report;
 use App\Models\User;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -60,10 +61,7 @@ test('the demo data can be replaced without touching the accounts of real people
 test('the demo data covers every status in use', function () {
     $this->seed();
 
-    // Nothing marks an order Expired yet.
-    $paymentStatuses = array_values(array_filter(PaymentStatus::cases(), fn ($status) => $status !== PaymentStatus::Expired));
-
-    expect(Order::pluck('payment_status')->unique()->values()->all())->toEqualCanonicalizing($paymentStatuses)
+    expect(Order::pluck('payment_status')->unique()->values()->all())->toEqualCanonicalizing(PaymentStatus::cases())
         ->and(Order::pluck('fulfillment_status')->unique()->values()->all())->toEqualCanonicalizing(FulfillmentStatus::cases())
         // Only payments from before every payment was a transfer can be Failed.
         ->and(Payment::pluck('status')->unique()->values()->all())->toEqualCanonicalizing([PaymentAttemptStatus::Pending, PaymentAttemptStatus::Paid, PaymentAttemptStatus::Rejected])
@@ -125,4 +123,18 @@ test('the demo data is spread over time and leaves the clock alone', function ()
         ->and(Order::where('created_at', '>', now())->count())->toBe(0)
         ->and(Payment::where('paid_at', '>', now())->count())->toBe(0)
         ->and(Batch::where('status', BatchStatus::Open)->where('closes_at', '>', now())->count())->toBeGreaterThan(4);
+});
+
+test('every open demo batch has a way to pay', function () {
+    $this->seed();
+
+    expect(Batch::where('status', BatchStatus::Open)->whereDoesntHave('store.paymentMethods')->pluck('title')->all())->toBe([]);
+});
+
+test('a demo image that cannot be saved stops the seeder', function () {
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('put')->andReturn(false);
+    Storage::set('public', $disk);
+
+    expect(fn () => $this->seed())->toThrow(RuntimeException::class, 'could not be saved');
 });

@@ -278,3 +278,19 @@ test('the file field on the store page can preview the chosen file', function ()
         ->assertSee('Preview of the chosen image')
         ->assertSee('URL.revokeObjectURL', false);
 });
+
+test('a batch past its closing time stays closed when it gets a new closing time, with or without the hourly job', function (bool $jobRan) {
+    $batch = Batch::factory()->open()->for($this->store)->has(Product::factory())->create(['closes_at' => now()->subHour()]);
+
+    if ($jobRan) {
+        $this->artisan('batches:close');
+    }
+
+    $this->put(route('batches.update', $batch), [
+        'title' => $batch->title, 'slug' => $batch->slug, 'dp_type' => 'none',
+        'opens_at' => now()->subDay()->format('Y-m-d\TH:i'), 'closes_at' => now()->addDay()->format('Y-m-d\TH:i'),
+    ])->assertSessionHasNoErrors();
+
+    expect($batch->refresh()->status)->toBe(BatchStatus::Closed)
+        ->and($batch->isAcceptingOrders())->toBeFalse();
+})->with([[true], [false]]);

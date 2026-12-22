@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -90,11 +89,16 @@ class AppServiceProvider extends ServiceProvider
                 'payment' => __('Too many tries for this order. Wait a minute, then try again.'),
             ])));
 
-        RateLimiter::for('register', fn (Request $request) => Limit::perHour(5)
+        RateLimiter::for('lookup', fn (Request $request) => Limit::perMinute(20)
             ->by('ip|'.$request->ip())
-            ->after(fn () => Auth::check())
-            ->response(fn (Request $request) => back()
-                ->withInput($request->except(['password', 'password_confirmation']))
-                ->withErrors(['email' => __('Too many new accounts from this network. Try again later.')])));
+            ->response(fn () => back()->withInput()->withErrors([
+                'code' => __('Too many tries from this network. Wait a minute, then try again.'),
+            ])));
+
+        RateLimiter::for('reports', fn (Request $request) => Limit::perHour(10)
+            ->by('ip|'.$request->ip())
+            ->response(fn () => back()->withInput()->withErrors([
+                'reason' => __('Too many reports from this network. Try again in an hour.'),
+            ])));
     }
 }

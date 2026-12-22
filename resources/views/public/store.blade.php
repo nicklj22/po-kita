@@ -45,4 +45,9 @@
             </div>
         </section>
     @endif
+
+    <p class="px-4 pt-3">
+        {{ __('Something wrong with this store?') }}
+        <a href="{{ route('stores.report', $store) }}" class="link-tap">{{ __('Report it') }}</a>
+    </p>
 </x-layouts::public>

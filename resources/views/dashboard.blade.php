@@ -77,7 +77,7 @@
                                     <td>{{ $order->customer_name }}</td>
                                     <td class="d-none d-md-table-cell">{{ $order->batch->title }}</td>
                                     <td class="d-none d-md-table-cell font-monospace text-nowrap">{{ $order->created_at->format('H:i') }} WIB</td>
-                                    <td class="font-monospace text-nowrap text-end">{{ rupiah($order->subtotal) }}</td>
+                                    <td class="font-monospace text-nowrap text-end">{{ rupiah($order->total()) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

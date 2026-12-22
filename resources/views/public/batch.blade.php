@@ -21,6 +21,13 @@
         DpType::Percent => __('Pay a :value% down payment when you order, and the rest when your order is ready.', ['value' => $batch->dp_value]),
         DpType::Fixed => __('Pay a :amount down payment when you order, and the rest when your order is ready.', ['amount' => rupiah($batch->dp_value)]),
     };
+
+    $delivery = array_filter([
+        ! $batch->allow_shipping ? null : ($batch->flat_shipping_fee === null
+            ? __('Shipped to you. The seller adds the shipping fee when your order is ready.')
+            : ($batch->flat_shipping_fee === 0 ? __('Shipped to you for free.') : __('Shipped to you for :fee per order.', ['fee' => rupiah($batch->flat_shipping_fee)]))),
+        $batch->allow_pickup ? __('Pick it up: :place.', ['place' => rtrim($batch->pickup_location ?? '', '.')]) : null,
+    ]);
 @endphp
 
 <x-layouts::public
@@ -51,6 +58,7 @@
                 @if ($downPayment)
                     <p class="text-body-secondary">{{ $downPayment }}</p>
                 @endif
+                <p class="text-body-secondary">{{ implode(' ', $delivery) }}</p>
             </div>
         </div>
     </x-slot:hero>
@@ -63,6 +71,13 @@
         @endif
 
         <livewire:batch-cart :batch="$batch" />
+
+        @if ($batch->status !== BatchStatus::Draft)
+            <p class="px-4">
+                {{ __('Something wrong with this PO?') }}
+                <a href="{{ route('stores.report', ['store' => $store, 'batch' => $batch->slug]) }}" class="link-tap">{{ __('Report it') }}</a>
+            </p>
+        @endif
     </div>
 
     <div class="modal fade" id="photo" tabindex="-1" aria-labelledby="photo-title" aria-hidden="true">

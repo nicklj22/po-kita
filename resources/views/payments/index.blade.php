@@ -83,7 +83,7 @@
         @if ($overpaidOrders->isNotEmpty())
             <section class="vstack gap-3" aria-labelledby="overpaid-heading">
                 <div>
-                    <h2 id="overpaid-heading">{{ __('Paid more than the subtotal') }}</h2>
+                    <h2 id="overpaid-heading">{{ __('Paid more than the total') }}</h2>
                     <p class="text-body-secondary">{{ __('These buyers paid more than their order costs. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</p>
                 </div>
 
@@ -94,7 +94,7 @@
                                 <p class="fw-bold"><a href="{{ route('orders.show', $order) }}" class="link-tap">{{ $order->code }}</a></p>
                                 <p class="text-body-secondary">{{ $order->customer_name }}</p>
                             </div>
-                            <p class="font-monospace">{{ __(':paid paid, :extra more than the subtotal', ['paid' => rupiah($order->amount_paid), 'extra' => rupiah(-$order->amountDue())]) }}</p>
+                            <p class="font-monospace">{{ __(':paid paid, :extra more than the total', ['paid' => rupiah($order->amount_paid), 'extra' => rupiah(-$order->amountDue())]) }}</p>
                             <p class="text-body-secondary">{{ $order->batch->title }} · {{ $order->fulfillment_status->label() }}</p>
                         </li>
                     @endforeach
@@ -119,20 +119,26 @@
                                     <p class="fw-bold"><a href="{{ route('orders.show', $order) }}" class="link-tap">{{ $order->code }}</a></p>
                                     <p class="text-body-secondary">{{ $order->customer_name }}</p>
                                 </div>
-                                <p class="font-monospace">{{ __(':paid paid, :due left', ['paid' => rupiah($order->amount_paid), 'due' => rupiah($order->amountDue())]) }}</p>
+                                <p class="font-monospace">{{ $order->awaitsShippingFee()
+                                    ? __(':paid paid, :due plus shipping left', ['paid' => rupiah($order->amount_paid), 'due' => rupiah($order->amountDue())])
+                                    : __(':paid paid, :due left', ['paid' => rupiah($order->amount_paid), 'due' => rupiah($order->amountDue())]) }}</p>
                                 <p class="text-body-secondary">{{ $order->batch->title }} · {{ $order->fulfillment_status->label() }}</p>
                             </div>
 
-                            <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#request-rest-{{ $order->id }}">{{ __('Ask for the rest') }}</button>
+                            @if ($order->awaitsShippingFee())
+                                <a href="{{ route('orders.show', $order) }}" class="btn btn-light">{{ __('Set the shipping fee') }}</a>
+                            @else
+                                <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#request-rest-{{ $order->id }}">{{ __('Ask for the rest') }}</button>
 
-                            <x-modal
-                                id="request-rest-{{ $order->id }}"
-                                :title="__('Ask :name for :amount?', ['name' => $order->customer_name, 'amount' => rupiah($order->amountDue())])"
-                                :action="route('orders.final-payment', $order)"
-                                :submit="__('Mark ready')"
-                            >
-                                <p>{{ __('Order :code moves to Ready. Do this once the goods are in your hands.', ['code' => $order->code]) }}</p>
-                            </x-modal>
+                                <x-modal
+                                    id="request-rest-{{ $order->id }}"
+                                    :title="__('Ask :name for :amount?', ['name' => $order->customer_name, 'amount' => rupiah($order->amountDue())])"
+                                    :action="route('orders.final-payment', $order)"
+                                    :submit="__('Mark ready')"
+                                >
+                                    <p>{{ __('Order :code moves to Ready. Do this once the goods are in your hands.', ['code' => $order->code]) }}</p>
+                                </x-modal>
+                            @endif
                         </li>
                     @endforeach
                 </ul>

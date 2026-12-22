@@ -28,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->encryptCookies(except: [SetLocale::COOKIE]);
 
+        // Changing or resetting a password logs out every other browser.
+        $middleware->authenticateSessions();
+
         // Check signatures before loading route models, so an edited link cannot reveal which order codes exist.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ValidateSignature::class);
 

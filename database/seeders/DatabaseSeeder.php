@@ -3,9 +3,11 @@
 namespace Database\Seeders;
 
 use App\Enums\BatchStatus;
+use App\Enums\DeliveryMethod;
 use App\Enums\DpType;
 use App\Enums\FulfillmentStatus;
 use App\Enums\LoginType;
+use App\Enums\OrderEventType;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentMethodType;
 use App\Enums\PaymentType;
@@ -27,6 +29,7 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -106,6 +109,7 @@ class DatabaseSeeder extends Seeder
             $this->seedSellerAlerts();
         } finally {
             Carbon::setTestNow($clock);
+            Auth::forgetUser();
         }
     }
 
@@ -186,11 +190,12 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Its orders cover every fulfilment status and every payment status except Expired.
+     * Its orders cover every fulfilment status and every payment status except Expired, which the closed batch has.
      */
     private function seedFulfillingBatch(Store $store): Batch
     {
         $batch = $this->batch($store, 'PO Totebag Kanvas Batch 3', '-20 days 17:00', '-5 days 21:00', BatchStatus::Fulfilling, DpType::Fixed, 25000);
+        $batch->update(['allow_pickup' => true, 'pickup_location' => 'Stasiun Tebet, pintu timur. Sabtu 10.00 sampai 13.00']);
 
         $plain = $this->product($batch, 'Totebag Kanvas Polos', 65000, 40, 'totebag-polos.jpg');
         $black = $plain->variants()->create(['name' => 'Hitam']);
@@ -228,7 +233,10 @@ class DatabaseSeeder extends Seeder
         $this->at('-7 days 15:40');
         $maya->markRefunded();
 
-        foreach ([$lukman, $kirana, $joko, $intan] as $order) {
+        $rizky = $this->placeOrder($batch, 'Rizky Ramadhan', '-11 days 17:22', [[$printed, 1]], DeliveryMethod::Pickup);
+        $this->pay($rizky, PaymentType::Dp, '-11 days 17:40');
+
+        foreach ([$lukman, $kirana, $joko, $intan, $rizky] as $order) {
             $this->advance($order, '-4 days 09:15', FulfillmentStatus::Processing);
             $this->advance($order, '-3 days 13:00', FulfillmentStatus::Ready);
         }
@@ -238,8 +246,10 @@ class DatabaseSeeder extends Seeder
         $this->pay($lukman, PaymentType::Final, '-3 days 13:42');
         $this->pay($kirana, PaymentType::Final, '-3 days 19:10');
         $this->pay($joko, PaymentType::Final, '-1 day 20:23');
+        $this->pay($rizky, PaymentType::Final, '-2 days 08:14');
         $this->ship($lukman, '-3 days 16:30', 'JP7715093412');
         $this->ship($kirana, '-2 days 15:10', 'JP7715093427');
+        $this->advance($rizky, '-1 day 10:25', FulfillmentStatus::PickedUp);
         $this->advance($lukman, '-1 day 12:35', FulfillmentStatus::Completed);
 
         return $batch;
@@ -254,6 +264,7 @@ class DatabaseSeeder extends Seeder
     private function seedClosedBatch(Store $store): void
     {
         $batch = $this->batch($store, 'PO Kit Kat Jepang Batch 4', '-10 days 18:00', '-1 day 21:00', BatchStatus::Closed);
+        $batch->update(['payment_window_hours' => 24, 'flat_shipping_fee' => null]);
         $kitkat = $this->product($batch, 'Kit Kat Jepang', 95000, 20, 'kitkat-jepang.jpg');
 
         foreach ([
@@ -265,12 +276,17 @@ class DatabaseSeeder extends Seeder
             $order = $this->placeOrder($batch, $name, $when, [[$kitkat, $qty]]);
             $this->pay($order, PaymentType::Full, $when.' +22 minutes');
         }
+
+        $unpaid = $this->placeOrder($batch, 'Gita Maharani', '-6 days 15:28', [[$kitkat, 5]]);
+        $this->at('-5 days 16:00');
+        $unpaid->expireIfOverdue();
     }
 
     private function seedOpenBatch(Store $store): void
     {
         $batch = $this->batch($store, 'PO Snack Jepang Batch 7', '-6 days 18:00', '+14 days 21:00', BatchStatus::Open, DpType::Percent, 50);
 
+        $batch->update(['payment_window_hours' => 24]);
         $banana = $this->product($batch, 'Tokyo Banana (isi 8)', 185000, 20, 'tokyo-banana.jpg');
         $kitkat = $this->product($batch, 'Kit Kat Jepang', 95000, 30, 'kitkat-jepang.jpg');
         $praline = $this->product($batch, 'Cokelat Praline Jepang (isi 25)', 250000, null, 'cokelat-praline.jpg');
@@ -306,6 +322,7 @@ class DatabaseSeeder extends Seeder
     private function seedClosingSoonBatch(Store $store): void
     {
         $batch = $this->batch($store, 'PO Kaos Angkatan 2026', '-3 days 18:00', '+10 minutes', BatchStatus::Open);
+        $batch->update(['allow_pickup' => true, 'pickup_location' => 'Kantin Fakultas Ekonomi, gedung B. Senin sampai Jumat, 11.00 sampai 14.00']);
 
         $shirt = $this->product($batch, 'Kaos Angkatan', 85000, 50, 'kaos-angkatan.jpg');
         $sizes = [];
@@ -343,6 +360,7 @@ class DatabaseSeeder extends Seeder
                 'password' => config('app.demo_password'),
             ]))
             ->create(['name' => 'Sepatu Murah Banget', 'slug' => 'sepatu-murah-banget']);
+        $suspicious->paymentMethods()->create(['type' => PaymentMethodType::Bank, 'provider' => 'BRI', 'account_name' => 'Rina Wulandari', 'account_number' => '002109482715533']);
 
         $shoes = $this->batch($suspicious, 'PO Sepatu Lari Diskon 90%', '-1 day 08:00', '+3 days 21:00', BatchStatus::Open);
         $this->product($shoes, 'Sepatu Lari', 99000, 100, 'sepatu-lari.jpg');
@@ -410,7 +428,7 @@ class DatabaseSeeder extends Seeder
         // The admin's list is sorted by id, so save them in the order they happened.
         foreach (collect($logins)->sortBy('at') as ['user' => $user, 'at' => $at, 'type' => $type, 'ip_address' => $ip, 'user_agent' => $browser]) {
             Carbon::setTestNow($at);
-            $user->loginRecords()->create(['type' => $type, 'ip_address' => $ip, 'user_agent' => $browser]);
+            $user->loginRecords()->create(['email' => $user->email, 'type' => $type, 'ip_address' => $ip, 'user_agent' => $browser]);
         }
     }
 
@@ -465,6 +483,7 @@ class DatabaseSeeder extends Seeder
             'closes_at' => $this->now->modify($closes),
             'dp_type' => $dpType,
             'dp_value' => $dpValue,
+            'flat_shipping_fee' => 15000,
         ]);
     }
 
@@ -484,7 +503,7 @@ class DatabaseSeeder extends Seeder
      *
      * @param  list<array{0: Product, 1: int, 2?: ProductVariant}>  $lines
      */
-    private function placeOrder(Batch $batch, string $customerName, string $when, array $lines): Order
+    private function placeOrder(Batch $batch, string $customerName, string $when, array $lines, DeliveryMethod $delivery = DeliveryMethod::Shipping): Order
     {
         $this->at($when);
 
@@ -507,12 +526,16 @@ class DatabaseSeeder extends Seeder
             'customer_name' => $customerName,
             'customer_whatsapp' => $this->phones[$customerName] ??= $this->newPhone(),
             'customer_email' => null,
-            'shipping_address' => self::CUSTOMERS[$customerName],
+            'delivery_method' => $delivery,
+            'shipping_address' => $delivery === DeliveryMethod::Shipping ? self::CUSTOMERS[$customerName] : null,
+            'shipping_fee' => $batch->shippingFeeFor($delivery),
             'subtotal' => $subtotal,
             'dp_amount' => $batch->dpAmountFor($subtotal),
+            'payment_due_at' => $batch->payment_window_hours === null ? null : now()->addHours($batch->payment_window_hours),
         ]);
 
         $order->items()->forceCreateMany($items->all());
+        $order->logEvent(OrderEventType::Placed, $order->total());
 
         return $order;
     }
@@ -536,7 +559,7 @@ class DatabaseSeeder extends Seeder
         $amount = $type === PaymentType::Dp ? $order->dp_amount : $order->amountDue();
         $rejected = $status === PaymentAttemptStatus::Rejected;
 
-        return Payment::factory()->for($order)->create([
+        $payment = Payment::factory()->for($order)->create([
             'type' => $type,
             'amount' => $amount,
             'status' => $status,
@@ -544,6 +567,13 @@ class DatabaseSeeder extends Seeder
             'rejection_reason' => $rejected ? 'Bukti transfer buram, mohon unggah ulang.' : null,
             'verified_by' => $rejected ? $order->batch->store->user_id : null,
         ]);
+        $order->logEvent(OrderEventType::ProofSent, $amount);
+
+        if ($rejected) {
+            $order->logEvent(OrderEventType::ProofRejected, $amount, $payment->rejection_reason, $payment->verified_by, now()->addMinutes(9));
+        }
+
+        return $payment;
     }
 
     /**
@@ -562,6 +592,7 @@ class DatabaseSeeder extends Seeder
     private function advance(Order $order, string $when, FulfillmentStatus $status): void
     {
         $this->at($when);
+        Auth::setUser($order->batch->store->user);
         $order->updateFulfillmentStatus($status);
     }
 
@@ -603,7 +634,10 @@ class DatabaseSeeder extends Seeder
 
         ob_start();
         imagejpeg($image, null, 85);
-        Storage::disk('private')->put($path, (string) ob_get_clean());
+
+        if (! Storage::disk('private')->put($path, (string) ob_get_clean())) {
+            throw new RuntimeException("The demo receipt {$path} could not be saved.");
+        }
 
         return $path;
     }
@@ -617,7 +651,9 @@ class DatabaseSeeder extends Seeder
 
     private function copyImage(string $file, string $path): string
     {
-        Storage::disk('public')->put($path, File::get(database_path("seeders/images/{$file}")));
+        if (! Storage::disk('public')->put($path, File::get(database_path("seeders/images/{$file}")))) {
+            throw new RuntimeException("The demo image {$file} could not be saved.");
+        }
 
         return $path;
     }

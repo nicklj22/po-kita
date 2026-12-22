@@ -9,6 +9,7 @@ new class extends Component {}; ?>
     $blocked = match (true) {
         $user->isAdmin() => __('Admin accounts cannot be deleted, because PO-Kita needs an admin to manage sellers and reports.'),
         $user->hasOrders() => __('Your store has orders, so this account cannot be deleted: buyers still need their order pages and payment records. To stop selling, close your open batches.'),
+        $user->hasReports() => __('Your store has been reported, so this account cannot be deleted: the admin still needs the reports.'),
         default => null,
     };
 @endphp

@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\BatchStatus;
+use App\Enums\DeliveryMethod;
 use App\Enums\FulfillmentStatus;
+use App\Enums\OrderEventType;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
@@ -11,6 +13,7 @@ use App\Notifications\OrderReady;
 use App\Notifications\OrderShipped;
 use App\Notifications\PaymentConfirmed;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\OrderFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Notifications\RoutesNotifications;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -32,13 +36,16 @@ use Illuminate\Validation\ValidationException;
  * @property string $customer_name
  * @property string $customer_whatsapp
  * @property string|null $customer_email
- * @property string $shipping_address
+ * @property DeliveryMethod $delivery_method
+ * @property string|null $shipping_address
  * @property int $subtotal
+ * @property int|null $shipping_fee
  * @property int $dp_amount
  * @property int $amount_paid
  * @property PaymentStatus $payment_status
  * @property FulfillmentStatus $fulfillment_status
  * @property string|null $tracking_number
+ * @property CarbonImmutable|null $payment_due_at
  * @property string|null $locale
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -48,6 +55,7 @@ use Illuminate\Validation\ValidationException;
     'customer_name',
     'customer_whatsapp',
     'customer_email',
+    'delivery_method',
     'shipping_address',
     'tracking_number',
 ])]
@@ -62,6 +70,8 @@ class Order extends Model implements HasLocalePreference
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'delivery_method' => DeliveryMethod::Shipping->value,
+        'shipping_fee' => 0,
         'dp_amount' => 0,
         'amount_paid' => 0,
         'payment_status' => PaymentStatus::Unpaid->value,
@@ -76,11 +86,14 @@ class Order extends Model implements HasLocalePreference
     protected function casts(): array
     {
         return [
+            'delivery_method' => DeliveryMethod::class,
             'subtotal' => 'integer',
+            'shipping_fee' => 'integer',
             'dp_amount' => 'integer',
             'amount_paid' => 'integer',
             'payment_status' => PaymentStatus::class,
             'fulfillment_status' => FulfillmentStatus::class,
+            'payment_due_at' => 'datetime',
         ];
     }
 
@@ -98,6 +111,23 @@ class Order extends Model implements HasLocalePreference
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * @return HasMany<OrderEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderEvent::class);
+    }
+
+    /**
+     * Adds a line to the order's history, in the same transaction as the change itself.
+     * Without a user it is the buyer or the system.
+     */
+    public function logEvent(OrderEventType $type, ?int $amount = null, ?string $message = null, ?int $userId = null, ?CarbonInterface $at = null): void
+    {
+        $this->events()->create(['type' => $type, 'amount' => $amount, 'message' => $message, 'user_id' => $userId, 'created_at' => $at ?? now()]);
     }
 
     /**
@@ -132,7 +162,8 @@ class Order extends Model implements HasLocalePreference
     }
 
     /**
-     * Orders that still hold quota.
+     * Orders that still hold quota. The payment deadline is part of the query, so an overdue order gives
+     * its quota back on time, even before anything marks it expired.
      *
      * @param  Builder<self>  $query
      */
@@ -140,7 +171,24 @@ class Order extends Model implements HasLocalePreference
     protected function active(Builder $query): void
     {
         $query->whereNotIn('payment_status', [PaymentStatus::Expired, PaymentStatus::Refunded])
-            ->where('fulfillment_status', '!=', FulfillmentStatus::Cancelled);
+            ->where('fulfillment_status', '!=', FulfillmentStatus::Cancelled)
+            ->whereNot(fn (Builder $query) => $query->overdue());
+    }
+
+    /**
+     * Unpaid orders past their payment deadline, the same rule as `isOverdue()`.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function overdue(Builder $query): void
+    {
+        $query->where('payment_status', PaymentStatus::Unpaid)
+            ->where('fulfillment_status', FulfillmentStatus::Pending)
+            ->whereNotNull('payment_due_at')
+            ->where('payment_due_at', '<=', now())
+            ->whereDoesntHave('payments', fn (Builder $payments) => $payments
+                ->where('status', PaymentAttemptStatus::Pending));
     }
 
     /**
@@ -181,18 +229,121 @@ class Order extends Model implements HasLocalePreference
             }));
     }
 
+    /**
+     * Items plus shipping. A fee the seller has not set yet counts as nothing until they do.
+     */
+    public function total(): int
+    {
+        return $this->subtotal + ($this->shipping_fee ?? 0);
+    }
+
     public function amountDue(): int
     {
-        return $this->subtotal - $this->amount_paid;
+        return $this->total() - $this->amount_paid;
+    }
+
+    public function awaitsShippingFee(): bool
+    {
+        return $this->delivery_method === DeliveryMethod::Shipping && $this->shipping_fee === null;
+    }
+
+    /**
+     * An order without a down payment is partly paid when its shipping fee came after the payment.
+     */
+    public function paymentLabel(): string
+    {
+        return $this->payment_status === PaymentStatus::DpPaid && $this->dp_amount === 0
+            ? __('Partly paid')
+            : $this->payment_status->label();
+    }
+
+    public function canChangeShippingFee(): bool
+    {
+        return $this->delivery_method === DeliveryMethod::Shipping
+            && in_array($this->fulfillment_status, [FulfillmentStatus::Pending, FulfillmentStatus::Processing, FulfillmentStatus::Ready], true)
+            && ! in_array($this->payment_status, [PaymentStatus::Expired, PaymentStatus::Refunded], true)
+            && $this->batch->status !== BatchStatus::Cancelled;
+    }
+
+    /**
+     * Sets the fee before the order ships. An order that was fully paid owes the fee afterwards, so it goes back to partly paid.
+     * A buyer who was already asked to pay a ready order gets the email again with the new amount.
+     *
+     * @throws ValidationException when the order is picked up, already sent, or no longer active
+     */
+    public function setShippingFee(int $fee): void
+    {
+        DB::transaction(function () use ($fee) {
+            $this->refreshLocked();
+
+            if (! $this->canChangeShippingFee()) {
+                throw ValidationException::withMessages(['shipping_fee' => __('The shipping fee of this order can no longer change.')]);
+            }
+
+            $changed = $this->shipping_fee !== $fee;
+            $this->shipping_fee = $fee;
+
+            if ($this->amount_paid > 0) {
+                $this->payment_status = $this->amountDue() <= 0 ? PaymentStatus::Paid : PaymentStatus::DpPaid;
+            }
+
+            $this->save();
+
+            if ($changed) {
+                $this->logEvent(OrderEventType::ShippingFeeSet, $fee, userId: Auth::user()?->id);
+            }
+
+            if ($changed && $this->fulfillment_status === FulfillmentStatus::Ready && $this->duePayment() !== null) {
+                $this->notify(new OrderReady);
+            }
+        });
+    }
+
+    /**
+     * A transfer proof sent in time stops the clock, because the seller may only check it after the deadline.
+     * So does the seller starting on the order.
+     */
+    public function isOverdue(): bool
+    {
+        return $this->payment_status === PaymentStatus::Unpaid
+            && $this->fulfillment_status === FulfillmentStatus::Pending
+            && $this->payment_due_at !== null
+            && now()->greaterThanOrEqualTo($this->payment_due_at)
+            && ! $this->payments()->where('status', PaymentAttemptStatus::Pending)->exists();
+    }
+
+    /**
+     * @return bool whether the order was overdue and is now expired
+     */
+    public function expireIfOverdue(): bool
+    {
+        if (! $this->isOverdue()) {
+            return false;
+        }
+
+        return DB::transaction(function () {
+            $this->refreshLocked();
+
+            if (! $this->isOverdue()) {
+                return false;
+            }
+
+            $this->payment_status = PaymentStatus::Expired;
+            $this->save();
+            // The deadline is when it expired, even if nobody looked until later.
+            $this->logEvent(OrderEventType::Expired, at: $this->payment_due_at);
+
+            return true;
+        });
     }
 
     /**
      * What the buyer can pay now: the down payment or the full amount first,
-     * then the rest once the seller marks the order ready. A cancelled order or PO asks for nothing.
+     * then the rest once the seller marks the order ready. A cancelled order or PO, or an overdue order, asks for nothing.
      */
     public function duePayment(): ?PaymentType
     {
-        if ($this->fulfillment_status === FulfillmentStatus::Cancelled || $this->batch->status === BatchStatus::Cancelled) {
+        if ($this->fulfillment_status === FulfillmentStatus::Cancelled || $this->batch->status === BatchStatus::Cancelled || $this->isOverdue()) {
             return null;
         }
 
@@ -219,7 +370,7 @@ class Order extends Model implements HasLocalePreference
     /**
      * Saves a transfer proof for the payment that is due, with the order row locked.
      *
-     * @throws ValidationException when the seller is suspended, nothing is due, or an earlier proof is still waiting for the seller
+     * @throws ValidationException when the seller is suspended, the payment deadline has passed, nothing is due, or an earlier proof is still waiting for the seller
      */
     public function startPayment(string $proofPath): Payment
     {
@@ -228,6 +379,10 @@ class Order extends Model implements HasLocalePreference
 
             if ($this->sellerIsSuspended()) {
                 throw ValidationException::withMessages(['payment' => __('This store is not taking payments right now.')]);
+            }
+
+            if ($this->payment_status === PaymentStatus::Expired || $this->isOverdue()) {
+                throw ValidationException::withMessages(['payment' => __('This order has expired, so it can no longer be paid.')]);
             }
 
             $type = $this->duePayment();
@@ -240,11 +395,14 @@ class Order extends Model implements HasLocalePreference
                 throw ValidationException::withMessages(['payment' => __('The seller is still checking your transfer proof.')]);
             }
 
-            return $this->payments()->forceCreate([
+            $payment = $this->payments()->forceCreate([
                 'type' => $type,
                 'amount' => $this->amountFor($type),
                 'proof_path' => $proofPath,
             ]);
+            $this->logEvent(OrderEventType::ProofSent, $payment->amount);
+
+            return $payment;
         });
     }
 
@@ -267,6 +425,7 @@ class Order extends Model implements HasLocalePreference
             $payment->status = PaymentAttemptStatus::Paid;
             $payment->paid_at = now();
             $payment->save();
+            $this->logEvent(OrderEventType::PaymentReceived, $payment->amount, userId: $payment->verified_by);
 
             $this->amount_paid += $payment->amount;
 
@@ -329,13 +488,15 @@ class Order extends Model implements HasLocalePreference
 
             $this->payment_status = PaymentStatus::Refunded;
             $this->save();
+            $this->logEvent(OrderEventType::Refunded, $this->amount_paid, userId: Auth::user()?->id);
         });
     }
 
     /**
      * Checks the move against the current row, locked, so a stale copy from another tab
      * or a bulk update cannot move an order that has changed since it was loaded. Ready and Shipped email the buyer.
-     * Once the PO is cancelled its orders can only be cancelled (and refunded), or completed if they had already shipped.
+     * Once the PO is cancelled its orders can only be cancelled (and refunded), or completed if the buyer already has or gets them.
+     * An expired order can only be cancelled, because it no longer holds its items.
      *
      * @throws ValidationException when the move is not allowed
      */
@@ -350,10 +511,30 @@ class Order extends Model implements HasLocalePreference
                 ]);
             }
 
-            if (in_array($status, [FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped], true)
+            if (in_array($status, [FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp], true)
                 && $this->batch()->where('status', BatchStatus::Cancelled)->exists()) {
                 throw ValidationException::withMessages([
                     'fulfillment_status' => __('This PO was cancelled, so its orders can only be cancelled.'),
+                ]);
+            }
+
+            if ($status !== FulfillmentStatus::Cancelled && ($this->payment_status === PaymentStatus::Expired || $this->isOverdue())) {
+                throw ValidationException::withMessages([
+                    'fulfillment_status' => __('This order expired because it was not paid in time.'),
+                ]);
+            }
+
+            if ($status === ($this->delivery_method === DeliveryMethod::Pickup ? FulfillmentStatus::Shipped : FulfillmentStatus::PickedUp)) {
+                throw ValidationException::withMessages([
+                    'fulfillment_status' => $status === FulfillmentStatus::Shipped
+                        ? __('The buyer picks this order up, so it cannot be shipped.')
+                        : __('This order is shipped to the buyer, so it cannot be picked up.'),
+                ]);
+            }
+
+            if ($status === FulfillmentStatus::Ready && $this->awaitsShippingFee()) {
+                throw ValidationException::withMessages([
+                    'fulfillment_status' => __('Set the shipping fee before you mark this order ready, so the buyer pays everything at once.'),
                 ]);
             }
 
@@ -363,8 +544,15 @@ class Order extends Model implements HasLocalePreference
                 ]);
             }
 
+            if ($status === FulfillmentStatus::PickedUp && $this->payment_status !== PaymentStatus::Paid) {
+                throw ValidationException::withMessages([
+                    'fulfillment_status' => __('An order must be fully paid before it is picked up.'),
+                ]);
+            }
+
             $this->fulfillment_status = $status;
             $this->save();
+            $this->logEvent(OrderEventType::from($status->value), userId: Auth::user()?->id);
 
             if ($status === FulfillmentStatus::Ready) {
                 $this->notify(new OrderReady);
@@ -374,6 +562,20 @@ class Order extends Model implements HasLocalePreference
                 $this->notify(new OrderShipped);
             }
         });
+    }
+
+    /**
+     * After a rejected proof the buyer gets a full payment window again, because the old deadline may have
+     * passed while the seller was checking. The order held its items all that time.
+     */
+    public function restartPaymentWindow(): void
+    {
+        if ($this->payment_status !== PaymentStatus::Unpaid || $this->payment_due_at === null || $this->batch->payment_window_hours === null) {
+            return;
+        }
+
+        $this->payment_due_at = $this->payment_due_at->max(now()->addHours($this->batch->payment_window_hours));
+        $this->save();
     }
 
     private function refreshLocked(): void

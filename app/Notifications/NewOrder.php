@@ -18,7 +18,7 @@ class NewOrder extends SellerAlert
             'title' => __('New order :code', ['code' => $this->order->code]),
             'body' => __(':name ordered :amount from :batch.', [
                 'name' => $this->order->customer_name,
-                'amount' => rupiah($this->order->subtotal),
+                'amount' => rupiah($this->order->total()),
                 'batch' => $this->order->batch->title,
             ]),
             'url' => route('orders.show', $this->order, false),
