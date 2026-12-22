@@ -38,19 +38,6 @@
         $order->payment_status === PaymentStatus::DpPaid => __('Down payment received. The seller asks for the remaining :amount when your order is ready.', ['amount' => rupiah($amountDue)]),
         default => null,
     };
-
-    $paymentColor = match ($order->payment_status) {
-        PaymentStatus::Paid => 'green',
-        PaymentStatus::DpPaid => 'blue',
-        default => 'zinc',
-    };
-
-    $fulfillmentColor = match ($order->fulfillment_status) {
-        FulfillmentStatus::Cancelled => 'red',
-        FulfillmentStatus::Completed, FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp => 'green',
-        FulfillmentStatus::Pending => 'zinc',
-        default => 'blue',
-    };
 @endphp
 
 <x-layouts::public
@@ -58,247 +45,247 @@
     :description="__('Order from :store', ['store' => $batch->store->name])"
     :indexable="false"
 >
-    <div class="space-y-6">
-        <x-store-header :store="$batch->store" />
+    <x-slot:hero>
+        <div class="vstack gap-3 px-2 px-lg-4 py-4">
+            <x-store-header :store="$batch->store" />
+            <div>
+                <p>{{ __('Order code') }}</p>
+                <h1 class="display-4 fw-bold">{{ $order->code }}</h1>
+                <p class="text-body-secondary">{{ __('Ordered :date', ['date' => datetime_wib($order->created_at)]) }}</p>
+                <a href="{{ route('batches.public', $batch) }}" class="link-tap">{{ $batch->title }}</a>
+            </div>
+        </div>
+    </x-slot:hero>
 
+    <div class="row g-3">
         @if (session('status') === 'order-placed')
-            <flux:callout icon="check-circle" :heading="__('Order placed')" :text="__('Save the order link below. If you lose it, your order code and WhatsApp number bring you back here.')" />
+            <div class="col-12">
+                <x-notice icon="check-circle" :heading="__('Order placed')" :text="__('Save the order link below. If you lose it, your order code and WhatsApp number bring you back here.')" />
+            </div>
         @elseif (session('status') === 'proof-sent')
-            <flux:callout icon="check-circle" :heading="__('Proof sent')" :text="__('The seller checks your transfer and confirms the payment on this page.')" />
+            <div class="col-12">
+                <x-notice icon="check-circle" :heading="__('Proof sent')" :text="__('The seller checks your transfer and confirms the payment on this page.')" />
+            </div>
         @endif
 
         @if ($nextStep)
-            <section class="card space-y-4 border-t-4! border-t-brand! p-5" aria-labelledby="next-step-heading">
-                <flux:heading size="lg" level="2" id="next-step-heading">{{ $nextStep }}</flux:heading>
+            <div class="col-lg-7">
+                <section class="card h-100" aria-labelledby="next-step-heading">
+                    <div class="card-body vstack gap-3">
+                        <h2 id="next-step-heading">{{ $nextStep }}</h2>
 
-                @error('payment')
-                    <flux:callout variant="danger" icon="x-circle" :heading="$message" />
-                @enderror
+                        @error('payment')
+                            <x-notice color="danger" icon="x-circle" :heading="$message" />
+                        @enderror
 
-                @if ($expired && $order->fulfillment_status !== FulfillmentStatus::Cancelled)
-                    <flux:text>{{ __('Don\'t send money for it. Its items went back on sale.') }}</flux:text>
-                    @if ($batch->isAcceptingOrders())
-                        <flux:button variant="primary" class="h-11! w-full" :href="route('batches.public', $batch)">{{ __('Order again') }}</flux:button>
-                    @endif
-                @elseif ($paymentsPaused)
-                    <flux:text>{{ __('Don\'t send money for this order until this page shows the payment options again.') }}</flux:text>
-                    @if ($waitingProof)
-                        <flux:text>{{ __('Your transfer proof from :date is still waiting for the seller.', ['date' => datetime_wib($waitingProof->created_at)]) }}</flux:text>
-                    @endif
-                @elseif ($waitingProof)
-                    <flux:text>{{ __('You sent it on :date. Your payment shows as confirmed here once the seller approves it.', ['date' => datetime_wib($waitingProof->created_at)]) }}</flux:text>
-                @elseif ($due)
-                    @if ($rejectedProof)
-                        <flux:callout icon="exclamation-triangle" :heading="__('The seller rejected your last proof')" :text="$rejectedProof->rejection_reason" />
-                    @endif
+                        @if ($expired && $order->fulfillment_status !== FulfillmentStatus::Cancelled)
+                            <p>{{ __('Don\'t send money for it. Its items went back on sale.') }}</p>
+                            @if ($batch->isAcceptingOrders())
+                                <a href="{{ route('batches.public', $batch) }}" class="btn btn-primary btn-lg">{{ __('Order again') }}</a>
+                            @endif
+                        @elseif ($paymentsPaused)
+                            <p>{{ __('Don\'t send money for this order until this page shows the payment options again.') }}</p>
+                            @if ($waitingProof)
+                                <p>{{ __('Your transfer proof from :date is still waiting for the seller.', ['date' => datetime_wib($waitingProof->created_at)]) }}</p>
+                            @endif
+                        @elseif ($waitingProof)
+                            <p>{{ __('You sent it on :date. Your payment shows as confirmed here once the seller approves it.', ['date' => datetime_wib($waitingProof->created_at)]) }}</p>
+                        @elseif ($due)
+                            @if ($rejectedProof)
+                                <x-notice color="danger" icon="exclamation-triangle" :heading="__('The seller rejected your last proof')" :text="$rejectedProof->rejection_reason" />
+                            @endif
 
-                    @if ($order->payment_status === PaymentStatus::Unpaid && $order->fulfillment_status === FulfillmentStatus::Pending && $order->payment_due_at)
-                        <flux:text>{{ __('Pay or send your proof before :date. After that the order expires and its items go back on sale.', ['date' => datetime_wib($order->payment_due_at)]) }}</flux:text>
-                    @endif
+                            @if ($order->payment_status === PaymentStatus::Unpaid && $order->fulfillment_status === FulfillmentStatus::Pending && $order->payment_due_at)
+                                <p>{{ __('Pay or send your proof before :date. After that the order expires and its items go back on sale.', ['date' => datetime_wib($order->payment_due_at)]) }}</p>
+                            @endif
 
-                    <div class="space-y-3">
-                        <flux:heading level="3">{{ $hasQris ? __('Pay by transfer or QRIS') : __('Pay by transfer') }}</flux:heading>
+                            <h3>{{ $hasQris ? __('Pay by transfer or QRIS') : __('Pay by transfer') }}</h3>
 
-                        @if ($accounts->isEmpty())
-                            <flux:text>{{ __('The seller has not added a payment account yet.') }}</flux:text>
-                        @else
-                            <flux:text>{{ __('Send exactly :amount to one of these accounts.', ['amount' => rupiah($order->amountFor($due))]) }}</flux:text>
+                            @if ($accounts->isEmpty())
+                                <p>{{ __('The seller has not added a payment account yet.') }}</p>
+                            @else
+                                <p>{{ __('Send exactly :amount to one of these accounts.', ['amount' => rupiah($order->amountFor($due))]) }}</p>
 
-                            <ul class="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-                                @foreach ($accounts as $account)
-                                    <li class="space-y-2 p-3">
-                                        <div x-data="{ copied: false }" class="flex items-center justify-between gap-3">
-                                            <div class="min-w-0">
-                                                <flux:text variant="strong" class="font-medium">{{ $account->provider }}</flux:text>
-                                                <flux:text>{{ $account->account_name }}</flux:text>
+                                <ul class="list-group list-group-flush border-top border-bottom">
+                                    @foreach ($accounts as $account)
+                                        <li class="list-group-item vstack gap-2">
+                                            <div x-data="{ copied: false }" class="d-flex align-items-center justify-content-between gap-3">
+                                                <div>
+                                                    <p class="fw-bold">{{ $account->provider }}</p>
+                                                    <p>{{ $account->account_name }}</p>
+                                                    @if ($account->account_number)
+                                                        <p x-ref="number" class="font-monospace text-break">{{ $account->account_number }}</p>
+                                                    @endif
+                                                </div>
+
                                                 @if ($account->account_number)
-                                                    <flux:text x-ref="number" variant="strong" class="tabular-nums break-all">{{ $account->account_number }}</flux:text>
+                                                    <x-copy-button copies="number" :label="__('Copy')" class="flex-shrink-0" aria-label="{{ __('Copy the :provider account number', ['provider' => $account->provider]) }}" />
                                                 @endif
                                             </div>
 
-                                            @if ($account->account_number)
-                                                <flux:button
-                                                    icon="clipboard-document"
-                                                    class="h-11! shrink-0"
-                                                    :aria-label="__('Copy the :provider account number', ['provider' => $account->provider])"
-                                                    x-on:click="copied = await copyText($refs.number); setTimeout(() => copied = false, 2000)"
-                                                >
-                                                    <span x-show="! copied">{{ __('Copy') }}</span>
-                                                    <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
-                                                </flux:button>
+                                            @if ($account->type === PaymentMethodType::Qris && $account->qrisImageUrl())
+                                                <img src="{{ $account->qrisImageUrl() }}" alt="{{ __('QRIS code for :name', ['name' => $account->account_name]) }}" class="img-fluid rounded" width="256">
                                             @endif
-                                        </div>
+                                        </li>
+                                    @endforeach
 
-                                        @if ($account->type === PaymentMethodType::Qris && $account->qrisImageUrl())
-                                            <img src="{{ $account->qrisImageUrl() }}" alt="{{ __('QRIS code for :name', ['name' => $account->account_name]) }}" class="w-full max-w-64 rounded-md border border-zinc-200 bg-white dark:border-zinc-700">
-                                        @endif
-                                    </li>
-                                @endforeach
+                                    @unless ($hasQris)
+                                        <li class="list-group-item vstack gap-2">
+                                            <p class="fw-bold">{{ __('QRIS (sample)') }}</p>
+                                            <x-sample-qris />
+                                            <p>{{ __('This sample shows where the seller\'s QRIS code goes. It cannot receive money, so send your payment to an account above.') }}</p>
+                                        </li>
+                                    @endunless
+                                </ul>
 
-                                @unless ($hasQris)
-                                    <li class="space-y-2 p-3">
-                                        <flux:text variant="strong" class="font-medium">{{ __('QRIS (sample)') }}</flux:text>
-                                        <x-sample-qris />
-                                        <flux:text>{{ __('This sample shows where the seller\'s QRIS code goes. It cannot receive money, so send your payment to an account above.') }}</flux:text>
-                                    </li>
-                                @endunless
-                            </ul>
-
-                            <form method="POST" action="{{ URL::signedRoute('orders.payments.manual', $order) }}" enctype="multipart/form-data" class="space-y-3">
-                                @csrf
-                                <x-file-input
-                                    name="proof"
-                                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                                    :label="__('Transfer proof')"
-                                    :description="__('A screenshot, photo, or PDF of the transfer, up to 2 MB.')"
-                                    required
-                                />
-                                <flux:button type="submit" variant="primary" class="h-11! w-full">{{ __('Send proof') }}</flux:button>
-                            </form>
+                                <form method="POST" action="{{ URL::signedRoute('orders.payments.manual', $order) }}" enctype="multipart/form-data" class="d-grid gap-3">
+                                    @csrf
+                                    <x-file-input
+                                        name="proof"
+                                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                                        :label="__('Transfer proof')"
+                                        :hint="__('A screenshot, photo, or PDF of the transfer, up to 2 MB.')"
+                                        required
+                                    />
+                                    <button type="submit" class="btn btn-primary btn-lg">{{ __('Send proof') }}</button>
+                                </form>
+                            @endif
                         @endif
                     </div>
-                @endif
-            </section>
+                </section>
+            </div>
         @endif
 
-        <div class="nota-shadow">
-            <div class="nota">
-                <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-3 pb-4">
-                    <div class="min-w-0">
-                        <flux:text>{{ __('Order code') }}</flux:text>
-                        <flux:heading level="1" class="text-3xl! font-extrabold! tracking-wider!">{{ $order->code }}</flux:heading>
-                        <flux:text>{{ __('Ordered :date', ['date' => datetime_wib($order->created_at)]) }}</flux:text>
-                        <flux:link :href="route('batches.public', $batch)" class="inline-flex min-h-11 items-center text-sm">{{ $batch->title }}</flux:link>
-                    </div>
-                </div>
-
-                <section class="nota-line border-t px-5 py-4" aria-labelledby="status-heading">
-                    <flux:heading level="2" id="status-heading" class="sr-only">{{ __('Status') }}</flux:heading>
-
+        <div class="{{ $nextStep ? 'col-lg-5' : 'col-12' }}">
+            <section class="card" aria-labelledby="items-heading">
+                <div class="card-body vstack gap-4">
                     <x-order-progress :order="$order" />
 
-                    <dl class="mt-4 space-y-2">
-                        <div class="flex items-center justify-between gap-4">
-                            <dt><flux:text>{{ __('Payment') }}</flux:text></dt>
-                            <dd><flux:badge size="sm" :color="$paymentColor">{{ $order->paymentLabel() }}</flux:badge></dd>
+                    <dl class="vstack gap-2">
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt>{{ __('Payment') }}</dt>
+                            <dd><x-order-status :status="$order->payment_status" :label="$order->paymentLabel()" /></dd>
                         </div>
-                        <div class="flex items-center justify-between gap-4">
-                            <dt><flux:text>{{ __('Order') }}</flux:text></dt>
-                            <dd><flux:badge size="sm" :color="$fulfillmentColor">{{ $order->fulfillment_status->label() }}</flux:badge></dd>
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt>{{ __('Order') }}</dt>
+                            <dd><x-order-status :status="$order->fulfillment_status" /></dd>
                         </div>
                         @if ($order->tracking_number)
-                            <div class="flex items-center justify-between gap-4">
-                                <dt><flux:text>{{ __('Tracking number') }}</flux:text></dt>
-                                <dd><flux:text variant="strong" class="font-medium">{{ $order->tracking_number }}</flux:text></dd>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt>{{ __('Tracking number') }}</dt>
+                                <dd class="font-monospace text-break">{{ $order->tracking_number }}</dd>
                             </div>
                         @endif
                     </dl>
-                </section>
 
-                <section class="nota-line border-t" aria-labelledby="items-heading">
-                    <flux:heading size="lg" level="2" id="items-heading" class="px-5 pt-4">{{ __('Items') }}</flux:heading>
+                    <div class="vstack gap-2">
+                        <h2 id="items-heading">{{ __('Items') }}</h2>
+                        <ul class="list-unstyled vstack gap-2">
+                            @foreach ($order->items as $item)
+                                <li class="d-flex justify-content-between gap-3">
+                                    <span>
+                                        {{ $item->item_name }}
+                                        <span class="d-block small font-monospace text-body-secondary">{{ $item->qty }} × {{ rupiah($item->unit_price) }}</span>
+                                    </span>
+                                    <span class="font-monospace text-nowrap">{{ rupiah($item->unit_price * $item->qty) }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
 
-                    <ul class="px-5">
-                        @foreach ($order->items as $item)
-                            <li class="flex items-start justify-between gap-4 py-3">
-                                <div class="min-w-0">
-                                    <flux:text variant="strong">{{ $item->item_name }}</flux:text>
-                                    <flux:text class="tabular-nums">{{ $item->qty }} × {{ rupiah($item->unit_price) }}</flux:text>
-                                </div>
-                                <flux:text variant="strong" class="shrink-0 tabular-nums">{{ rupiah($item->unit_price * $item->qty) }}</flux:text>
-                            </li>
-                        @endforeach
-                    </ul>
+                <hr class="ticket-tear">
 
-                    <dl class="nota-line space-y-2 border-t px-5 pt-4 pb-2">
-                        @if (! $pickup && $order->shipping_fee !== 0)
-                            <div class="flex justify-between gap-4">
-                                <dt><flux:text>{{ __('Shipping fee') }}</flux:text></dt>
-                                <dd><flux:text class="text-end tabular-nums">{{ $feeLater ? __('Added by the seller later') : rupiah($order->shipping_fee) }}</flux:text></dd>
-                            </div>
-                        @endif
-                        <div class="flex justify-between gap-4">
-                            <dt><flux:text variant="strong" class="font-medium">{{ $feeLater ? __('Total without shipping') : __('Total') }}</flux:text></dt>
-                            <dd><flux:text variant="strong" class="font-medium tabular-nums">{{ rupiah($order->total()) }}</flux:text></dd>
+                <dl class="card-body vstack gap-2">
+                    @if (! $pickup && $order->shipping_fee !== 0)
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt>{{ __('Shipping fee') }}</dt>
+                            <dd class="font-monospace text-end">{{ $feeLater ? __('Added by the seller later') : rupiah($order->shipping_fee) }}</dd>
                         </div>
-                        @if ($order->dp_amount > 0)
-                            <div class="flex justify-between gap-4">
-                                <dt><flux:text>{{ __('Down payment') }}</flux:text></dt>
-                                <dd><flux:text class="tabular-nums">{{ rupiah($order->dp_amount) }}</flux:text></dd>
-                            </div>
-                        @endif
-                        <div class="flex justify-between gap-4">
-                            <dt><flux:text>{{ __('Paid') }}</flux:text></dt>
-                            <dd><flux:text class="tabular-nums">{{ rupiah($order->amount_paid) }}</flux:text></dd>
+                    @endif
+                    <div class="d-flex justify-content-between gap-3 fw-bold">
+                        <dt class="fw-bold">{{ $feeLater ? __('Total without shipping') : __('Total') }}</dt>
+                        <dd class="text-nowrap">{{ rupiah($order->total()) }}</dd>
+                    </div>
+                    @if ($order->dp_amount > 0)
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt>{{ __('Down payment') }}</dt>
+                            <dd class="font-monospace text-nowrap">{{ rupiah($order->dp_amount) }}</dd>
                         </div>
-                        @unless ($stopped)
-                            <div class="flex justify-between gap-4">
-                                <dt><flux:text>{{ __('Still to pay') }}</flux:text></dt>
-                                <dd><flux:text class="tabular-nums">{{ rupiah(max($amountDue, 0)) }}</flux:text></dd>
-                            </div>
-                        @endunless
-                        @if ($amountDue < 0 && $order->payment_status !== PaymentStatus::Refunded)
-                            <div class="flex justify-between gap-4">
-                                <dt><flux:text>{{ __('Paid too much, the seller sends it back') }}</flux:text></dt>
-                                <dd><flux:text class="tabular-nums">{{ rupiah(-$amountDue) }}</flux:text></dd>
-                            </div>
-                        @endif
-                    </dl>
-                </section>
-            </div>
+                    @endif
+                    <div class="d-flex justify-content-between gap-3">
+                        <dt>{{ __('Paid') }}</dt>
+                        <dd class="font-monospace text-nowrap">{{ rupiah($order->amount_paid) }}</dd>
+                    </div>
+                    @unless ($stopped)
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt>{{ __('Still to pay') }}</dt>
+                            <dd class="font-monospace text-nowrap">{{ rupiah(max($amountDue, 0)) }}</dd>
+                        </div>
+                    @endunless
+                    @if ($amountDue < 0 && $order->payment_status !== PaymentStatus::Refunded)
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt>{{ __('Paid too much, the seller sends it back') }}</dt>
+                            <dd class="font-monospace text-nowrap">{{ rupiah(-$amountDue) }}</dd>
+                        </div>
+                    @endif
+                </dl>
+            </section>
         </div>
 
-        <section class="space-y-3" aria-labelledby="link-heading">
-            <flux:heading size="lg" level="2" id="link-heading">{{ __('Order link') }}</flux:heading>
-            <div x-data="{ copied: false }" class="space-y-2">
-                <flux:input x-ref="link" :value="$link" :aria-label="__('Order link')" readonly onclick="this.select()" />
-                <flux:button
-                    icon="clipboard-document"
-                    class="h-11! w-full"
-                    x-on:click="copied = await copyText($refs.link); setTimeout(() => copied = false, 2000)"
-                >
-                    <span x-show="! copied">{{ __('Copy link') }}</span>
-                    <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
-                </flux:button>
-            </div>
-            <flux:text>{{ __('Bookmark this page or send the link to yourself. Anyone with the link can see this order.') }}</flux:text>
-        </section>
+        <div class="col-lg-6">
+            <section class="card h-100" aria-labelledby="link-heading">
+                <div class="card-body vstack gap-3">
+                    <h2 id="link-heading">{{ __('Order link') }}</h2>
+                    <x-share-link :url="$link" :label="__('Order link')" />
+                    <p class="text-body-secondary">{{ __('Bookmark this page or send the link to yourself. Anyone with the link can see this order.') }}</p>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-6">
+            <section class="card h-100" aria-labelledby="delivery-heading">
+                <div class="card-body vstack gap-3">
+                    <h2 id="delivery-heading">{{ __('Delivery') }}</h2>
+
+                    <dl class="vstack gap-2">
+                        <div>
+                            <dt class="text-body-secondary">{{ __('Name') }}</dt>
+                            <dd>{{ $order->customer_name }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-body-secondary">{{ __('WhatsApp number') }}</dt>
+                            <dd>{{ $order->customer_whatsapp }}</dd>
+                        </div>
+                        @if ($order->customer_email)
+                            <div>
+                                <dt class="text-body-secondary">{{ __('Email') }}</dt>
+                                <dd class="text-break">{{ $order->customer_email }}</dd>
+                            </div>
+                        @endif
+                        <div>
+                            @if ($pickup)
+                                <dt class="text-body-secondary">{{ __('Pickup place and time') }}</dt>
+                                <dd>{{ $batch->pickup_location }}</dd>
+                            @else
+                                <dt class="text-body-secondary">{{ __('Shipping address') }}</dt>
+                                <dd class="text-pre-line">{{ $order->shipping_address }}</dd>
+                            @endif
+                        </div>
+                    </dl>
+                </div>
+            </section>
+        </div>
 
         @if ($events->isNotEmpty())
-            <section class="card px-5 pt-5 pb-2" aria-labelledby="history-heading">
-                <flux:heading size="lg" level="2" id="history-heading">{{ __('Order history') }}</flux:heading>
-                <x-order-timeline :events="$events" />
-            </section>
-        @endif
-
-        <section class="card p-5" aria-labelledby="delivery-heading">
-            <flux:heading size="lg" level="2" id="delivery-heading">{{ __('Delivery') }}</flux:heading>
-
-            <dl class="mt-3 space-y-3">
-                <div>
-                    <dt><flux:text>{{ __('Name') }}</flux:text></dt>
-                    <dd><flux:text variant="strong">{{ $order->customer_name }}</flux:text></dd>
-                </div>
-                <div>
-                    <dt><flux:text>{{ __('WhatsApp number') }}</flux:text></dt>
-                    <dd><flux:text variant="strong">{{ $order->customer_whatsapp }}</flux:text></dd>
-                </div>
-                @if ($order->customer_email)
-                    <div>
-                        <dt><flux:text>{{ __('Email') }}</flux:text></dt>
-                        <dd><flux:text variant="strong" class="break-all">{{ $order->customer_email }}</flux:text></dd>
+            <div class="col-12">
+                <section class="card" aria-labelledby="history-heading">
+                    <div class="card-body vstack gap-3">
+                        <h2 id="history-heading">{{ __('Order history') }}</h2>
+                        <x-order-timeline :events="$events" />
                     </div>
-                @endif
-                <div>
-                    @if ($pickup)
-                        <dt><flux:text>{{ __('Pickup place and time') }}</flux:text></dt>
-                        <dd><flux:text variant="strong">{{ $batch->pickup_location }}</flux:text></dd>
-                    @else
-                        <dt><flux:text>{{ __('Shipping address') }}</flux:text></dt>
-                        <dd><flux:text variant="strong" class="whitespace-pre-line">{{ $order->shipping_address }}</flux:text></dd>
-                    @endif
-                </div>
-            </dl>
-        </section>
+                </section>
+            </div>
+        @endif
     </div>
 </x-layouts::public>
