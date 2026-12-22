@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Jobs\Middleware\KeepChangeWhenEmailFails;
 use App\Models\Order;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,6 +29,14 @@ abstract class BuyerNotification extends Notification implements ShouldQueue
     public function via(Order $notifiable): array
     {
         return $notifiable->customer_email === null ? [] : ['mail'];
+    }
+
+    /**
+     * @return list<object>
+     */
+    public function middleware(): array
+    {
+        return [new KeepChangeWhenEmailFails];
     }
 
     abstract public function toMail(Order $notifiable): MailMessage;

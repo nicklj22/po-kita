@@ -410,7 +410,7 @@ class DatabaseSeeder extends Seeder
         // The admin's list is sorted by id, so save them in the order they happened.
         foreach (collect($logins)->sortBy('at') as ['user' => $user, 'at' => $at, 'type' => $type, 'ip_address' => $ip, 'user_agent' => $browser]) {
             Carbon::setTestNow($at);
-            $user->loginRecords()->create(['type' => $type, 'ip_address' => $ip, 'user_agent' => $browser]);
+            $user->loginRecords()->create(['email' => $user->email, 'type' => $type, 'ip_address' => $ip, 'user_agent' => $browser]);
         }
     }
 

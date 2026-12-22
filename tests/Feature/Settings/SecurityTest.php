@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Features;
 use Livewire\Livewire;
@@ -127,5 +128,24 @@ class SecurityTest extends TestCase
             ->call('updatePassword');
 
         $response->assertHasErrors(['current_password']);
+    }
+
+    public function test_changing_the_password_logs_out_other_browsers_but_not_this_one(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get(route('store.edit'))->assertOk();
+        $otherBrowser = session()->all();
+
+        Livewire::test('pages::settings.security')
+            ->set('current_password', 'password')
+            ->set('password', 'new-password')
+            ->set('password_confirmation', 'new-password')
+            ->call('updatePassword')
+            ->assertHasNoErrors();
+
+        Auth::forgetGuards();
+        $this->withSession($otherBrowser)->get(route('store.edit'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 }

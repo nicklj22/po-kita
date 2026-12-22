@@ -4,9 +4,12 @@ namespace Tests\Feature\Settings;
 
 use App\Models\Batch;
 use App\Models\Order;
+use App\Models\Report;
 use App\Models\Store;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -146,5 +149,42 @@ class ProfileUpdateTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertNull($user->fresh());
+    }
+
+    public function test_seller_whose_store_was_reported_cannot_delete_their_account(): void
+    {
+        $user = User::factory()->create();
+        $report = Report::factory()->for(Store::factory()->for($user))->create();
+
+        $this->actingAs($user);
+
+        $this->get(route('profile.edit'))
+            ->assertSee('Your store has been reported, so this account cannot be deleted')
+            ->assertDontSee('data-test="delete-user-button"', false);
+
+        Livewire::test('pages::settings.delete-user-modal')
+            ->set('password', 'password')
+            ->call('deleteUser')
+            ->assertHasErrors(['account']);
+
+        $this->assertNotNull($user->fresh());
+        $this->assertNotNull($report->fresh());
+    }
+
+    public function test_verification_emails_from_the_profile_page_are_limited(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+        $page = Livewire::actingAs($user)->test('pages::settings.profile');
+
+        foreach (range(1, 6) as $n) {
+            $page->call('resendVerificationNotification')->assertHasNoErrors();
+        }
+
+        $page->call('resendVerificationNotification')->assertHasErrors('email');
+        Notification::assertSentToTimes($user, VerifyEmail::class, 6);
+
+        $this->travel(61)->seconds();
+        $page->call('resendVerificationNotification')->assertHasNoErrors();
     }
 }

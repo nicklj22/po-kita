@@ -4,13 +4,14 @@ use App\Enums\LoginType;
 use App\Models\LoginRecord;
 use App\Models\Store;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const WINDOWS_CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 function recordLogin(User $user, string $ip, string $agent = WINDOWS_CHROME, LoginType $type = LoginType::LogIn): LoginRecord
 {
-    return $user->loginRecords()->create(['type' => $type, 'ip_address' => $ip, 'user_agent' => $agent]);
+    return $user->loginRecords()->create(['email' => $user->email, 'type' => $type, 'ip_address' => $ip, 'user_agent' => $agent]);
 }
 
 test('a login is saved with the IP address and browser it came from', function () {
@@ -68,13 +69,40 @@ test('with two-factor on, the login is saved only after the code is accepted', f
     expect($user->loginRecords()->sole()->type)->toBe(LoginType::LogIn);
 });
 
-test('deleting an account deletes its login history', function () {
-    $user = User::factory()->create();
+test('the login history of a deleted account stays, with its email', function () {
+    $user = User::factory()->create(['email' => 'gone@example.com']);
     recordLogin($user, '203.0.113.5');
 
     $user->delete();
 
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('admin.logins.index', ['ip' => '203.0.113.5']))
+        ->assertOk()
+        ->assertSee(['Deleted account', 'gone@example.com']);
+});
+
+test('a suspended seller trying to log in is not recorded as a login', function () {
+    $user = User::factory()->suspended()->create();
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+
     expect(LoginRecord::count())->toBe(0);
+});
+
+test('coming back with a remember-me cookie is not recorded as another login', function () {
+    $user = User::factory()->create();
+    $login = $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password', 'remember' => 'on']);
+    $cookie = $login->getCookie(Auth::guard('web')->getRecallerName());
+
+    expect($user->loginRecords()->count())->toBe(1);
+
+    session()->flush();
+    Auth::forgetGuards();
+
+    $this->withCookie($cookie->getName(), $cookie->getValue())->get(route('store.edit'))->assertOk();
+
+    expect(Auth::guard('web')->viaRemember())->toBeTrue()
+        ->and($user->loginRecords()->count())->toBe(1);
 });
 
 test('the browser description becomes a short device name', function (?string $agent, string $device) {
@@ -159,8 +187,11 @@ test('the login history says when nothing is recorded', function () {
         ->assertSee('No logins recorded yet');
 
     $this->get(route('admin.logins.index', ['user' => $seller]))
-        ->assertSee('No logins recorded for this')
+        ->assertSee('No logins recorded for this account')
         ->assertSee('Show everyone');
+
+    $this->get(route('admin.logins.index', ['ip' => '203.0.113.5']))->assertSee('No logins recorded for this IP address');
+    $this->get(route('admin.logins.index', ['user' => 999999]))->assertNotFound();
 });
 
 test('each seller on the sellers page links to their login history', function () {
