@@ -38,7 +38,7 @@
                                     <li class="flex flex-wrap items-baseline gap-x-2">
                                         <flux:link :href="route('orders.show', $order)" wire:navigate class="inline-flex min-h-11 items-center font-medium">{{ $order->code }}</flux:link>
                                         <flux:text variant="strong">{{ $order->customer_name }}</flux:text>
-                                        <flux:text>{{ rupiah($order->subtotal) }} · {{ $order->batch->title }} · {{ $order->created_at->format('H:i') }} WIB</flux:text>
+                                        <flux:text>{{ rupiah($order->total()) }} · {{ $order->batch->title }} · {{ $order->created_at->format('H:i') }} WIB</flux:text>
                                     </li>
                                 @endforeach
                             </ul>

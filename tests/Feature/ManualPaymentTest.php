@@ -160,7 +160,7 @@ test('a proof for a cancelled order or PO is marked on the payments page', funct
     $this->get(route('payments.index'))->assertDontSee(['Order cancelled', 'PO cancelled', 'refund the buyer']);
 });
 
-test('orders paid more than their subtotal are listed until completed or refunded', function () {
+test('orders paid more than their total are listed until completed or refunded', function () {
     $this->order->forceFill(['code' => 'K7Q3MX', 'amount_paid' => 250000, 'payment_status' => PaymentStatus::Paid])->save();
     Order::factory()->for($this->order->batch)->create(['code' => 'PAIDOK', 'subtotal' => 100000, 'amount_paid' => 100000, 'payment_status' => PaymentStatus::Paid]);
     Order::factory()->for($this->order->batch)->create(['code' => 'DONEXX', 'subtotal' => 100000, 'amount_paid' => 150000, 'payment_status' => PaymentStatus::Paid, 'fulfillment_status' => FulfillmentStatus::Completed]);
@@ -168,12 +168,12 @@ test('orders paid more than their subtotal are listed until completed or refunde
     Order::factory()->create(['code' => 'OTHERS', 'subtotal' => 100000, 'amount_paid' => 150000, 'payment_status' => PaymentStatus::Paid]);
 
     $this->actingAs($this->seller)->get(route('payments.index'))
-        ->assertSeeInOrder(['Paid more than the subtotal', 'K7Q3MX', 'Rp 250.000 paid, Rp 50.000 more than the subtotal'])
+        ->assertSeeInOrder(['Paid more than the total', 'K7Q3MX', 'Rp 250.000 paid, Rp 50.000 more than the total'])
         ->assertDontSee(['PAIDOK', 'DONEXX', 'REFUND', 'OTHERS']);
 
     $this->order->forceFill(['amount_paid' => 200000])->save();
 
-    $this->get(route('payments.index'))->assertDontSee('Paid more than the subtotal');
+    $this->get(route('payments.index'))->assertDontSee('Paid more than the total');
 });
 
 test('a buyer in a cancelled PO sees no payment options and cannot send a proof', function () {

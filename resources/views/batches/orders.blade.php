@@ -108,7 +108,7 @@
 
                         <div class="flex flex-1 flex-wrap items-end gap-2 sm:justify-end">
                             <flux:select name="status" :label="__('Move selected to')" class="min-w-40">
-                                @foreach ([FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped, FulfillmentStatus::Completed] as $status)
+                                @foreach ([FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp, FulfillmentStatus::Completed] as $status)
                                     <flux:select.option :value="$status->value">{{ $status->label() }}</flux:select.option>
                                 @endforeach
                             </flux:select>
@@ -116,7 +116,7 @@
                             <flux:button type="submit" variant="primary" class="h-11!">{{ __('Apply') }}</flux:button>
                         </div>
 
-                        <flux:text class="basis-full">{{ __('Orders move one step at a time and ship only when fully paid. Moving down-payment orders to Ready asks their buyers for the rest.') }}</flux:text>
+                        <flux:text class="basis-full">{{ __('Orders move one step at a time, and only fully paid orders ship or get picked up. Moving down-payment orders to Ready asks their buyers for the rest.') }}</flux:text>
                     </div>
 
                     <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
@@ -144,12 +144,15 @@
                                     </div>
 
                                     <div class="tabular-nums md:text-end">
-                                        <flux:text variant="strong">{{ rupiah($order->subtotal) }}</flux:text>
+                                        <flux:text variant="strong">{{ rupiah($order->total()) }}</flux:text>
                                         <flux:text>{{ __(':amount paid', ['amount' => rupiah($order->amount_paid)]) }}</flux:text>
+                                        @if ($order->awaitsShippingFee() && $order->canChangeShippingFee())
+                                            <flux:text>{{ __('Shipping fee not set') }}</flux:text>
+                                        @endif
                                     </div>
 
                                     <div class="flex flex-wrap content-start gap-1.5">
-                                        <x-order-status :status="$order->payment_status" />
+                                        <x-order-status :status="$order->payment_status" :label="$order->paymentLabel()" />
                                         <x-order-status :status="$order->fulfillment_status" />
                                     </div>
                                 </div>

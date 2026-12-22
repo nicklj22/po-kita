@@ -1,4 +1,5 @@
 @use('App\Enums\BatchStatus')
+@use('App\Enums\DeliveryMethod')
 @use('App\Enums\FulfillmentStatus')
 @use('App\Enums\PaymentAttemptStatus')
 @use('App\Enums\PaymentMethodType')
@@ -17,6 +18,8 @@
     $rejectedProof = $lastAttempt?->status === PaymentAttemptStatus::Rejected ? $lastAttempt : null;
     $accounts = $batch->store->paymentMethods;
     $hasQris = $accounts->contains(fn ($account) => $account->type === PaymentMethodType::Qris && $account->qrisImageUrl());
+    $pickup = $order->delivery_method === DeliveryMethod::Pickup;
+    $feeLater = $order->awaitsShippingFee();
     $paymentsPaused = $due !== null && $order->sellerIsSuspended();
 
     $nextStep = match (true) {
@@ -28,6 +31,10 @@
         $order->payment_status === PaymentStatus::Unpaid && $order->dp_amount > 0 => __('Pay the :amount down payment to confirm your order.', ['amount' => rupiah($order->dp_amount)]),
         $order->payment_status === PaymentStatus::Unpaid => __('Pay :amount to confirm your order.', ['amount' => rupiah($amountDue)]),
         $order->payment_status === PaymentStatus::DpPaid && $order->fulfillment_status === FulfillmentStatus::Ready => __('Your order is ready. Pay the remaining :amount.', ['amount' => rupiah($amountDue)]),
+        $order->payment_status === PaymentStatus::DpPaid && $feeLater => __('Down payment received. The seller asks for the remaining :amount and the shipping fee when your order is ready.', ['amount' => rupiah($amountDue)]),
+        $order->payment_status === PaymentStatus::DpPaid && $order->dp_amount === 0 => __('Payment received. The seller asks for the remaining :amount when your order is ready.', ['amount' => rupiah($amountDue)]),
+        $order->payment_status === PaymentStatus::Paid && $feeLater => __('Payment received. The seller asks for the shipping fee when your order is ready.'),
+        $order->payment_status === PaymentStatus::Paid && $pickup && $order->fulfillment_status === FulfillmentStatus::Ready => __('Your order is ready. Pick it up: :place.', ['place' => rtrim($batch->pickup_location ?? '', '.')]),
         $order->payment_status === PaymentStatus::DpPaid => __('Down payment received. The seller asks for the remaining :amount when your order is ready.', ['amount' => rupiah($amountDue)]),
         default => null,
     };
@@ -40,7 +47,7 @@
 
     $fulfillmentColor = match ($order->fulfillment_status) {
         FulfillmentStatus::Cancelled => 'red',
-        FulfillmentStatus::Completed, FulfillmentStatus::Shipped => 'green',
+        FulfillmentStatus::Completed, FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp => 'green',
         FulfillmentStatus::Pending => 'zinc',
         default => 'blue',
     };
@@ -173,7 +180,7 @@
                     <dl class="mt-4 space-y-2">
                         <div class="flex items-center justify-between gap-4">
                             <dt><flux:text>{{ __('Payment') }}</flux:text></dt>
-                            <dd><flux:badge size="sm" :color="$paymentColor">{{ $order->payment_status->label() }}</flux:badge></dd>
+                            <dd><flux:badge size="sm" :color="$paymentColor">{{ $order->paymentLabel() }}</flux:badge></dd>
                         </div>
                         <div class="flex items-center justify-between gap-4">
                             <dt><flux:text>{{ __('Order') }}</flux:text></dt>
@@ -204,9 +211,15 @@
                     </ul>
 
                     <dl class="nota-line space-y-2 border-t px-5 pt-4 pb-2">
+                        @if (! $pickup && $order->shipping_fee !== 0)
+                            <div class="flex justify-between gap-4">
+                                <dt><flux:text>{{ __('Shipping fee') }}</flux:text></dt>
+                                <dd><flux:text class="text-end tabular-nums">{{ $feeLater ? __('Added by the seller later') : rupiah($order->shipping_fee) }}</flux:text></dd>
+                            </div>
+                        @endif
                         <div class="flex justify-between gap-4">
-                            <dt><flux:text variant="strong" class="font-medium">{{ __('Total') }}</flux:text></dt>
-                            <dd><flux:text variant="strong" class="font-medium tabular-nums">{{ rupiah($order->subtotal) }}</flux:text></dd>
+                            <dt><flux:text variant="strong" class="font-medium">{{ $feeLater ? __('Total without shipping') : __('Total') }}</flux:text></dt>
+                            <dd><flux:text variant="strong" class="font-medium tabular-nums">{{ rupiah($order->total()) }}</flux:text></dd>
                         </div>
                         @if ($order->dp_amount > 0)
                             <div class="flex justify-between gap-4">
@@ -270,8 +283,13 @@
                     </div>
                 @endif
                 <div>
-                    <dt><flux:text>{{ __('Shipping address') }}</flux:text></dt>
-                    <dd><flux:text variant="strong" class="whitespace-pre-line">{{ $order->shipping_address }}</flux:text></dd>
+                    @if ($pickup)
+                        <dt><flux:text>{{ __('Pickup place and time') }}</flux:text></dt>
+                        <dd><flux:text variant="strong">{{ $batch->pickup_location }}</flux:text></dd>
+                    @else
+                        <dt><flux:text>{{ __('Shipping address') }}</flux:text></dt>
+                        <dd><flux:text variant="strong" class="whitespace-pre-line">{{ $order->shipping_address }}</flux:text></dd>
+                    @endif
                 </div>
             </dl>
         </section>

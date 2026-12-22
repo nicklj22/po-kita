@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BatchStatus;
+use App\Enums\DeliveryMethod;
 use App\Enums\DpType;
 use App\Enums\PaymentStatus;
 use App\Models\Concerns\KeepsOldLinks;
@@ -28,10 +29,14 @@ use Illuminate\Validation\ValidationException;
  * @property DpType $dp_type
  * @property int $dp_value
  * @property int|null $payment_window_hours
+ * @property bool $allow_shipping
+ * @property int|null $flat_shipping_fee
+ * @property bool $allow_pickup
+ * @property string|null $pickup_location
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['title', 'slug', 'opens_at', 'closes_at', 'dp_type', 'dp_value', 'payment_window_hours'])]
+#[Fillable(['title', 'slug', 'opens_at', 'closes_at', 'dp_type', 'dp_value', 'payment_window_hours', 'allow_shipping', 'flat_shipping_fee', 'allow_pickup', 'pickup_location'])]
 class Batch extends Model
 {
     /** @use HasFactory<BatchFactory> */
@@ -48,6 +53,8 @@ class Batch extends Model
         'status' => BatchStatus::Draft->value,
         'dp_type' => DpType::None->value,
         'dp_value' => 0,
+        'allow_shipping' => true,
+        'allow_pickup' => false,
     ];
 
     /**
@@ -64,6 +71,9 @@ class Batch extends Model
             'dp_type' => DpType::class,
             'dp_value' => 'integer',
             'payment_window_hours' => 'integer',
+            'allow_shipping' => 'boolean',
+            'flat_shipping_fee' => 'integer',
+            'allow_pickup' => 'boolean',
         ];
     }
 
@@ -86,11 +96,13 @@ class Batch extends Model
     }
 
     /**
+     * Each loaded order gets this batch as its `batch`, as with the products.
+     *
      * @return HasMany<Order, $this>
      */
     public function orders(): HasMany
     {
-        return $this->hasMany(Order::class);
+        return $this->hasMany(Order::class)->chaperone();
     }
 
     /**
@@ -134,7 +146,26 @@ class Batch extends Model
     }
 
     /**
-     * Percentages round up to whole rupiah, and no down payment exceeds the subtotal.
+     * @return list<DeliveryMethod>
+     */
+    public function deliveryMethods(): array
+    {
+        return array_values(array_filter([
+            $this->allow_shipping ? DeliveryMethod::Shipping : null,
+            $this->allow_pickup ? DeliveryMethod::Pickup : null,
+        ]));
+    }
+
+    /**
+     * What a new order pays for delivery. Null means the seller sets the fee per order later.
+     */
+    public function shippingFeeFor(DeliveryMethod $method): ?int
+    {
+        return $method === DeliveryMethod::Pickup ? 0 : $this->flat_shipping_fee;
+    }
+
+    /**
+     * Percentages round up to whole rupiah, and no down payment exceeds the subtotal. Shipping is not part of it.
      */
     public function dpAmountFor(int $subtotal): int
     {

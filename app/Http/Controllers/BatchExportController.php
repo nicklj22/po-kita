@@ -43,8 +43,7 @@ class BatchExportController extends Controller
 
         $batch->expireOverdueOrders();
 
-        $orders = $batch->orders()->filter(array_filter($request->only(['payment', 'fulfillment', 'search']), is_string(...)))->with('items')->oldest('id')->get()
-            ->each(fn (Order $order) => $order->setRelation('batch', $batch));
+        $orders = $batch->orders()->filter(array_filter($request->only(['payment', 'fulfillment', 'search']), is_string(...)))->with('items')->oldest('id')->get();
 
         if ($format === 'pdf') {
             if ($orders->count() > self::MAX_PDF_ORDERS) {
@@ -139,20 +138,23 @@ class BatchExportController extends Controller
                 $order->customer_name,
                 $order->customer_whatsapp,
                 $order->customer_email,
+                $order->delivery_method->label(),
                 $order->shipping_address,
                 $order->items->map(fn (OrderItem $item) => "{$item->item_name} x{$item->qty}")->join('; '),
                 $order->subtotal,
+                $order->shipping_fee,
+                $order->total(),
                 $order->amount_paid,
                 $this->amountOwed($order),
-                $order->payment_status->label(),
+                $order->paymentLabel(),
                 $order->fulfillment_status->label(),
                 $order->tracking_number,
             ];
         }
 
         return [[
-            __('Order'), __('Placed (WIB)'), __('Name'), __('WhatsApp'), __('Email'), __('Address'), __('Items'),
-            __('Subtotal (Rp)'), __('Paid (Rp)'), __('Due (Rp)'), __('Payment'), __('Fulfilment'), __('Tracking number'),
+            __('Order'), __('Placed (WIB)'), __('Name'), __('WhatsApp'), __('Email'), __('Delivery'), __('Address'), __('Items'),
+            __('Subtotal (Rp)'), __('Shipping (Rp)'), __('Total (Rp)'), __('Paid (Rp)'), __('Due (Rp)'), __('Payment'), __('Fulfilment'), __('Tracking number'),
         ], $rows];
     }
 }

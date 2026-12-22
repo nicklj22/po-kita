@@ -29,6 +29,7 @@ use App\Http\Controllers\PaymentReviewController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicBatchController;
 use App\Http\Controllers\PublicStoreController;
+use App\Http\Controllers\ShippingFeeController;
 use App\Http\Controllers\StoreController;
 use App\Http\Middleware\RedirectOldLinks;
 use Illuminate\Support\Facades\Route;
@@ -95,6 +96,7 @@ Route::middleware(['auth', 'verified', 'role:seller'])->group(function () {
         Route::middleware('can:update,order')->group(function () {
             Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
             Route::patch('orders/{order}/tracking-number', [OrderController::class, 'update'])->name('orders.tracking-number');
+            Route::patch('orders/{order}/shipping-fee', ShippingFeeController::class)->name('orders.shipping-fee');
             Route::patch('orders/{order}/status', OrderStatusController::class)->name('orders.status');
             Route::patch('orders/{order}/refund', OrderRefundController::class)->name('orders.refund');
             Route::patch('orders/{order}/final-payment', FinalPaymentRequestController::class)->name('orders.final-payment');

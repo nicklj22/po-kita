@@ -2,13 +2,15 @@
     $dpType = old('dp_type', $batch?->dp_type->value ?? \App\Enums\DpType::None->value);
     $opensAt = old('opens_at', ($batch?->opens_at ?? now())->format('Y-m-d\TH:i'));
     $closesAt = old('closes_at', $batch?->closes_at->format('Y-m-d\TH:i'));
+    $allowShipping = (bool) old('allow_shipping', $batch->allow_shipping ?? true);
+    $allowPickup = (bool) old('allow_pickup', $batch->allow_pickup ?? false);
 @endphp
 
 <form
     method="POST"
     action="{{ $batch ? route('batches.update', $batch) : route('batches.store') }}"
     class="space-y-6"
-    x-data="{ dpType: @js($dpType) }"
+    x-data="{ dpType: @js($dpType), shipping: @js($allowShipping), pickup: @js($allowPickup) }"
 >
     @csrf
     @if ($batch)
@@ -58,6 +60,49 @@
         <flux:input type="number" name="payment_window_hours" min="1" max="168" :value="old('payment_window_hours', $batch ? $batch->payment_window_hours : 24)" />
         <flux:input.group.suffix>{{ __('hours') }}</flux:input.group.suffix>
     </flux:input.group>
+
+    <fieldset class="space-y-3">
+        <legend class="text-sm font-medium text-zinc-800 dark:text-white">{{ __('Delivery') }}</legend>
+
+        <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+            <div class="space-y-4 p-4">
+                <label class="-m-4 flex min-h-11 items-center gap-3 p-4">
+                    <input type="hidden" name="allow_shipping" value="0">
+                    <input type="checkbox" name="allow_shipping" value="1" class="size-5 accent-zinc-800 dark:accent-white" x-model="shipping" @checked($allowShipping)>
+                    <span class="text-sm font-medium text-zinc-800 dark:text-white">{{ __('Ship to the buyer') }}</span>
+                </label>
+                <div x-show="shipping" @if (! $allowShipping) x-cloak @endif>
+                    <flux:input.group
+                        name="flat_shipping_fee"
+                        :label="__('Shipping fee per order (optional)')"
+                        :description="__('Every order pays this. Leave it empty to set the fee for each order yourself, before you mark it ready.')"
+                    >
+                        <flux:input.group.prefix>Rp</flux:input.group.prefix>
+                        <flux:input type="number" name="flat_shipping_fee" min="0" :value="old('flat_shipping_fee', $batch?->flat_shipping_fee)" />
+                    </flux:input.group>
+                </div>
+            </div>
+
+            <div class="space-y-4 p-4">
+                <label class="-m-4 flex min-h-11 items-center gap-3 p-4">
+                    <input type="hidden" name="allow_pickup" value="0">
+                    <input type="checkbox" name="allow_pickup" value="1" class="size-5 accent-zinc-800 dark:accent-white" x-model="pickup" @checked($allowPickup)>
+                    <span class="text-sm font-medium text-zinc-800 dark:text-white">{{ __('Let the buyer pick it up') }}</span>
+                </label>
+                <div x-show="pickup" @if (! $allowPickup) x-cloak @endif>
+                    <flux:input
+                        name="pickup_location"
+                        :label="__('Pickup place and time')"
+                        :description="__('Buyers see this on the batch page, so leave out anything you do not want to share with everyone.')"
+                        :value="old('pickup_location', $batch?->pickup_location)"
+                        maxlength="200"
+                    />
+                </div>
+            </div>
+        </div>
+
+        <flux:error name="allow_shipping" />
+    </fieldset>
 
     <div class="flex gap-2">
         <flux:button variant="primary" type="submit" class="h-11!" data-test="save-batch-button">{{ __('Save') }}</flux:button>

@@ -42,7 +42,7 @@ class OrderFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'payment_status' => PaymentStatus::Paid,
         ])->afterMaking(function (Order $order) {
-            $order->amount_paid = $order->subtotal;
+            $order->amount_paid = $order->total();
         });
     }
 }

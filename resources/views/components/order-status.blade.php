@@ -1,4 +1,4 @@
-@props(['status'])
+@props(['status', 'label' => null])
 
 @php
     $color = match ($status) {
@@ -9,4 +9,4 @@
     };
 @endphp
 
-<flux:badge size="sm" :color="$color" {{ $attributes }}>{{ $status->label() }}</flux:badge>
+<flux:badge size="sm" :color="$color" {{ $attributes }}>{{ $label ?? $status->label() }}</flux:badge>
