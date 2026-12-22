@@ -7,8 +7,6 @@ Ideas that are not decided. Move one to a branch when someone picks it.
 - **Buyers are not told when a PO or order is cancelled.** The order page says so, but no email is sent.
 - **Buyers cannot report a seller.** Admins have a reports page, but there is no form that fills it.
 
-- **Shipping cost is not mentioned.** Buyers cannot tell if the total includes delivery. Add a line the seller can fill in.
-
 ## Later
 
 - An unpaid order offers "Start processing" as its main button, which could lead a seller to buy goods too early.

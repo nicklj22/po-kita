@@ -45,7 +45,8 @@ class PaymentReviewController extends Controller
                 ->with('batch')
                 ->oldest()
                 ->oldest('id')
-                ->get(),
+                ->get()
+                ->filter(fn (Order $order) => $order->amountDue() < 0),
         ]);
     }
 

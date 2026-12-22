@@ -8,6 +8,13 @@
         DpType::Fixed => __(':amount per order', ['amount' => rupiah($batch->dp_value)]),
     };
 
+    $delivery = array_filter([
+        ! $batch->allow_shipping ? null : ($batch->flat_shipping_fee === null
+            ? __('Shipping, with a fee you set for each order.')
+            : __('Shipping for :fee per order.', ['fee' => rupiah($batch->flat_shipping_fee)])),
+        $batch->allow_pickup ? __('Pickup: :place.', ['place' => rtrim($batch->pickup_location ?? '', '.')]) : null,
+    ]);
+
     $actions = [
         BatchStatus::Open->value => __('Open for orders'),
         BatchStatus::Closed->value => __('Close orders'),
@@ -68,6 +75,7 @@
                     ? __('Unpaid orders do not expire.')
                     : trans_choice('{1} Unpaid orders expire after 1 hour.|[2,*] Unpaid orders expire after :count hours.', $batch->payment_window_hours) }}
             </flux:text>
+            <flux:text>{{ implode(' ', $delivery) }}</flux:text>
 
             @if ($status !== $batch->status)
                 <flux:text>{{ __('Its closing time has passed, so buyers can no longer order.') }}</flux:text>

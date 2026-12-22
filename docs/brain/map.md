@@ -8,7 +8,9 @@
 | DP | Down payment. Paid when ordering; the rest is asked for when the goods are ready |
 | Quota | How many of a product can be sold. Empty means no limit |
 | Time to pay | Hours a new order may stay unpaid. After that it expires and gives its quota back. Empty means no limit |
-| Fulfilment | Pending → Processing → Ready → Shipped → Completed, one step at a time |
+| Fulfilment | Pending → Processing → Ready → Shipped (or Picked up) → Completed, one step at a time |
+| Shipping fee | Set for the whole batch, or per order by the seller. Empty means not set yet, and the order cannot be marked ready |
+| Partly paid | The down payment is in, or the shipping fee was added after the buyer paid |
 
 ## Where things are
 

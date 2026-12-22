@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\BatchStatus;
+use App\Enums\DeliveryMethod;
 use App\Enums\DpType;
 use App\Enums\FulfillmentStatus;
 use App\Enums\LoginType;
@@ -191,6 +192,7 @@ class DatabaseSeeder extends Seeder
     private function seedFulfillingBatch(Store $store): Batch
     {
         $batch = $this->batch($store, 'PO Totebag Kanvas Batch 3', '-20 days 17:00', '-5 days 21:00', BatchStatus::Fulfilling, DpType::Fixed, 25000);
+        $batch->update(['allow_pickup' => true, 'pickup_location' => 'Stasiun Tebet, pintu timur. Sabtu 10.00 sampai 13.00']);
 
         $plain = $this->product($batch, 'Totebag Kanvas Polos', 65000, 40, 'totebag-polos.jpg');
         $black = $plain->variants()->create(['name' => 'Hitam']);
@@ -228,7 +230,10 @@ class DatabaseSeeder extends Seeder
         $this->at('-7 days 15:40');
         $maya->markRefunded();
 
-        foreach ([$lukman, $kirana, $joko, $intan] as $order) {
+        $rizky = $this->placeOrder($batch, 'Rizky Ramadhan', '-11 days 17:22', [[$printed, 1]], DeliveryMethod::Pickup);
+        $this->pay($rizky, PaymentType::Dp, '-11 days 17:40');
+
+        foreach ([$lukman, $kirana, $joko, $intan, $rizky] as $order) {
             $this->advance($order, '-4 days 09:15', FulfillmentStatus::Processing);
             $this->advance($order, '-3 days 13:00', FulfillmentStatus::Ready);
         }
@@ -238,8 +243,10 @@ class DatabaseSeeder extends Seeder
         $this->pay($lukman, PaymentType::Final, '-3 days 13:42');
         $this->pay($kirana, PaymentType::Final, '-3 days 19:10');
         $this->pay($joko, PaymentType::Final, '-1 day 20:23');
+        $this->pay($rizky, PaymentType::Final, '-2 days 08:14');
         $this->ship($lukman, '-3 days 16:30', 'JP7715093412');
         $this->ship($kirana, '-2 days 15:10', 'JP7715093427');
+        $this->advance($rizky, '-1 day 10:25', FulfillmentStatus::PickedUp);
         $this->advance($lukman, '-1 day 12:35', FulfillmentStatus::Completed);
 
         return $batch;
@@ -254,7 +261,7 @@ class DatabaseSeeder extends Seeder
     private function seedClosedBatch(Store $store): void
     {
         $batch = $this->batch($store, 'PO Kit Kat Jepang Batch 4', '-10 days 18:00', '-1 day 21:00', BatchStatus::Closed);
-        $batch->update(['payment_window_hours' => 24]);
+        $batch->update(['payment_window_hours' => 24, 'flat_shipping_fee' => null]);
         $kitkat = $this->product($batch, 'Kit Kat Jepang', 95000, 20, 'kitkat-jepang.jpg');
 
         foreach ([
@@ -312,6 +319,7 @@ class DatabaseSeeder extends Seeder
     private function seedClosingSoonBatch(Store $store): void
     {
         $batch = $this->batch($store, 'PO Kaos Angkatan 2026', '-3 days 18:00', '+10 minutes', BatchStatus::Open);
+        $batch->update(['allow_pickup' => true, 'pickup_location' => 'Kantin Fakultas Ekonomi, gedung B. Senin sampai Jumat, 11.00 sampai 14.00']);
 
         $shirt = $this->product($batch, 'Kaos Angkatan', 85000, 50, 'kaos-angkatan.jpg');
         $sizes = [];
@@ -472,6 +480,7 @@ class DatabaseSeeder extends Seeder
             'closes_at' => $this->now->modify($closes),
             'dp_type' => $dpType,
             'dp_value' => $dpValue,
+            'flat_shipping_fee' => 15000,
         ]);
     }
 
@@ -491,7 +500,7 @@ class DatabaseSeeder extends Seeder
      *
      * @param  list<array{0: Product, 1: int, 2?: ProductVariant}>  $lines
      */
-    private function placeOrder(Batch $batch, string $customerName, string $when, array $lines): Order
+    private function placeOrder(Batch $batch, string $customerName, string $when, array $lines, DeliveryMethod $delivery = DeliveryMethod::Shipping): Order
     {
         $this->at($when);
 
@@ -514,7 +523,9 @@ class DatabaseSeeder extends Seeder
             'customer_name' => $customerName,
             'customer_whatsapp' => $this->phones[$customerName] ??= $this->newPhone(),
             'customer_email' => null,
-            'shipping_address' => self::CUSTOMERS[$customerName],
+            'delivery_method' => $delivery,
+            'shipping_address' => $delivery === DeliveryMethod::Shipping ? self::CUSTOMERS[$customerName] : null,
+            'shipping_fee' => $batch->shippingFeeFor($delivery),
             'subtotal' => $subtotal,
             'dp_amount' => $batch->dpAmountFor($subtotal),
             'payment_due_at' => $batch->payment_window_hours === null ? null : now()->addHours($batch->payment_window_hours),

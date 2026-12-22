@@ -1,4 +1,5 @@
 @use('App\Enums\BatchStatus')
+@use('App\Enums\DeliveryMethod')
 @use('App\Enums\FulfillmentStatus')
 @use('App\Enums\PaymentAttemptStatus')
 @use('App\Enums\PaymentStatus')
@@ -7,18 +8,20 @@
 @php
     $status = $order->fulfillment_status;
     $due = $order->amountDue();
+    $pickup = $order->delivery_method === DeliveryMethod::Pickup;
 
     $next = match ($status) {
         FulfillmentStatus::Pending => FulfillmentStatus::Processing,
         FulfillmentStatus::Processing => FulfillmentStatus::Ready,
-        FulfillmentStatus::Ready => FulfillmentStatus::Shipped,
-        FulfillmentStatus::Shipped => FulfillmentStatus::Completed,
+        FulfillmentStatus::Ready => $pickup ? FulfillmentStatus::PickedUp : FulfillmentStatus::Shipped,
+        FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp => FulfillmentStatus::Completed,
         default => null,
     };
 
     $nextLabel = match ($next) {
         FulfillmentStatus::Processing => __('Start processing'),
         FulfillmentStatus::Ready => __('Mark ready'),
+        FulfillmentStatus::PickedUp => __('Mark picked up'),
         FulfillmentStatus::Completed => __('Mark completed'),
         default => null,
     };
@@ -39,7 +42,7 @@
 
             <div class="flex flex-wrap items-center gap-2">
                 <flux:heading size="xl" level="1">{{ __('Order :code', ['code' => $order->code]) }}</flux:heading>
-                <x-order-status :status="$order->payment_status" />
+                <x-order-status :status="$order->payment_status" :label="$order->paymentLabel()" />
                 <x-order-status :status="$status" />
             </div>
             <flux:subheading size="lg">{{ $order->batch->title }} · {{ __('Placed :date', ['date' => datetime_wib($order->created_at)]) }}</flux:subheading>
@@ -64,8 +67,22 @@
                 </flux:text>
             @elseif ($expired)
                 <flux:text>{{ __('The buyer did not pay before :date, so its items went back into the batch quota. Nothing left to do.', ['date' => datetime_wib($order->payment_due_at)]) }}</flux:text>
-            @elseif ($next === FulfillmentStatus::Shipped)
-                @if ($order->payment_status === PaymentStatus::Paid)
+            @elseif ($next === FulfillmentStatus::Ready && $order->awaitsShippingFee())
+                <flux:text>{{ $due > 0
+                    ? __('Set the shipping fee first. Marking the order ready then asks the buyer for the fee and the remaining :amount together.', ['amount' => rupiah($due)])
+                    : __('Set the shipping fee first. Marking the order ready then asks the buyer to pay it.') }}</flux:text>
+                <x-shipping-fee-form :order="$order" primary />
+            @elseif (in_array($next, [FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp], true))
+                @if ($order->payment_status === PaymentStatus::Paid && $next === FulfillmentStatus::PickedUp)
+                    <flux:text>{{ __('The buyer was told where to pick it up. Mark it picked up once they have it.') }}</flux:text>
+                    <form method="POST" action="{{ route('orders.status', $order) }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="status" value="{{ $next->value }}">
+
+                        <flux:button type="submit" variant="primary" class="h-11!">{{ $nextLabel }}</flux:button>
+                    </form>
+                @elseif ($order->payment_status === PaymentStatus::Paid)
                     <form method="POST" action="{{ route('orders.status', $order) }}" class="flex flex-wrap items-end gap-3">
                         @csrf
                         @method('PATCH')
@@ -76,7 +93,9 @@
                     </form>
                 @else
                     <flux:text>
-                        {{ __(':amount is still due. The order ships once it is fully paid.', ['amount' => rupiah($due)]) }}
+                        {{ $pickup
+                            ? __(':amount is still due. The buyer can pick the order up once it is fully paid.', ['amount' => rupiah($due)])
+                            : __(':amount is still due. The order ships once it is fully paid.', ['amount' => rupiah($due)]) }}
                         @if ($order->payment_status === PaymentStatus::DpPaid)
                             {{ __('The buyer can pay the rest from their tracking page.') }}
                         @endif
@@ -170,7 +189,19 @@
             @endif
         </section>
 
-        @if (in_array($status, [FulfillmentStatus::Shipped, FulfillmentStatus::Completed], true))
+        @if ($order->canChangeShippingFee() && ! ($next === FulfillmentStatus::Ready && $order->awaitsShippingFee()))
+            <section class="space-y-3" aria-labelledby="shipping-fee-heading">
+                <flux:heading size="lg" level="2" id="shipping-fee-heading">{{ __('Shipping fee') }}</flux:heading>
+                <x-shipping-fee-form :order="$order" />
+                <flux:text>{{ match (true) {
+                    $order->awaitsShippingFee() => __('Not set yet. Set it before you mark the order ready, so the buyer pays everything at once.'),
+                    $status === FulfillmentStatus::Ready => __('The buyer gets an email with the new amount if you change it.'),
+                    default => __('You can change it until the order ships.'),
+                } }}</flux:text>
+            </section>
+        @endif
+
+        @if (! $pickup && in_array($status, [FulfillmentStatus::Shipped, FulfillmentStatus::Completed], true))
             <section class="space-y-3" aria-labelledby="tracking-heading">
                 <flux:heading size="lg" level="2" id="tracking-heading">{{ __('Tracking number') }}</flux:heading>
 
@@ -204,8 +235,13 @@
                     </div>
                 @endif
                 <div class="sm:col-span-2">
-                    <dt><flux:text>{{ __('Shipping address') }}</flux:text></dt>
-                    <dd><flux:text variant="strong" class="whitespace-pre-line">{{ $order->shipping_address }}</flux:text></dd>
+                    @if ($pickup)
+                        <dt><flux:text>{{ __('Delivery') }}</flux:text></dt>
+                        <dd><flux:text variant="strong">{{ __('Pickup: :place.', ['place' => rtrim($order->batch->pickup_location ?? '', '.')]) }}</flux:text></dd>
+                    @else
+                        <dt><flux:text>{{ __('Shipping address') }}</flux:text></dt>
+                        <dd><flux:text variant="strong" class="whitespace-pre-line">{{ $order->shipping_address }}</flux:text></dd>
+                    @endif
                 </div>
             </dl>
         </section>
@@ -237,6 +273,16 @@
                         <dt><flux:text>{{ __('Subtotal') }}</flux:text></dt>
                         <dd><flux:text variant="strong">{{ rupiah($order->subtotal) }}</flux:text></dd>
                     </div>
+                    @unless ($pickup)
+                        <div class="flex justify-between gap-4">
+                            <dt><flux:text>{{ __('Shipping fee') }}</flux:text></dt>
+                            <dd><flux:text>{{ $order->shipping_fee === null ? __('Not set yet') : rupiah($order->shipping_fee) }}</flux:text></dd>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <dt><flux:text variant="strong">{{ __('Total') }}</flux:text></dt>
+                            <dd><flux:text variant="strong">{{ rupiah($order->total()) }}</flux:text></dd>
+                        </div>
+                    @endunless
                     @if ($order->dp_amount > 0)
                         <div class="flex justify-between gap-4">
                             <dt><flux:text>{{ __('Down payment') }}</flux:text></dt>
@@ -254,7 +300,7 @@
                         </div>
                     @elseif ($due < 0)
                         <div class="flex justify-between gap-4">
-                            <dt><flux:text variant="strong">{{ __('Paid more than the subtotal') }}</flux:text></dt>
+                            <dt><flux:text variant="strong">{{ __('Paid more than the total') }}</flux:text></dt>
                             <dd><flux:text variant="strong">{{ rupiah(-$due) }}</flux:text></dd>
                         </div>
                     @endif

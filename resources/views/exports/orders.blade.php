@@ -11,7 +11,8 @@
                         <th>{{ __('Buyer') }}</th>
                         <th>{{ __('Address') }}</th>
                         <th>{{ __('Items') }}</th>
-                        <th class="num">{{ __('Subtotal') }}</th>
+                        <th class="num">{{ __('Shipping') }}</th>
+                        <th class="num">{{ __('Total') }}</th>
                         <th class="num">{{ __('Paid') }}</th>
                         <th>{{ __('Status') }}</th>
                         <th>{{ __('Tracking number') }}</th>
@@ -22,15 +23,16 @@
                         <tr>
                             <td>{{ $order->code }}<br>{{ $order->created_at?->format('j M Y, H:i') }}</td>
                             <td>{{ $order->customer_name }}<br>{{ $order->customer_whatsapp }}</td>
-                            <td class="lines">{{ $order->shipping_address }}</td>
+                            <td class="lines">{{ $order->shipping_address ?? $order->delivery_method->label() }}</td>
                             <td>
                                 @foreach ($order->items as $item)
                                     {{ $item->item_name }} x{{ $item->qty }}@unless ($loop->last)<br>@endunless
                                 @endforeach
                             </td>
-                            <td class="num">{{ rupiah($order->subtotal) }}</td>
+                            <td class="num">{{ $order->shipping_fee === null ? __('Not set yet') : rupiah($order->shipping_fee) }}</td>
+                            <td class="num">{{ rupiah($order->total()) }}</td>
                             <td class="num">{{ rupiah($order->amount_paid) }}</td>
-                            <td>{{ $order->payment_status->label() }}<br>{{ $order->fulfillment_status->label() }}</td>
+                            <td>{{ $order->paymentLabel() }}<br>{{ $order->fulfillment_status->label() }}</td>
                             <td>{{ $order->tracking_number }}</td>
                         </tr>
                     @endforeach

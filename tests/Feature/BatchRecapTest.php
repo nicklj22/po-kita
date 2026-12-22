@@ -9,8 +9,6 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Testing\TestResponse;
-use Spatie\SimpleExcel\SimpleExcelReader;
 
 /**
  * @return array<string, int>
@@ -20,11 +18,6 @@ function recapQuantities(Batch $batch): array
     return $batch->recap()
         ->flatMap(fn (array $product) => $product['lines']->mapWithKeys(fn (array $line) => [$line['name'] => $line['qty']]))
         ->all();
-}
-
-function exportedRows(TestResponse $response): array
-{
-    return SimpleExcelReader::create($response->baseResponse->getFile()->getPathname())->getRows()->all();
 }
 
 test('the recap totals match the seeded orders', function () {
@@ -39,7 +32,7 @@ test('the recap totals match the seeded orders', function () {
     expect(recapQuantities($totebags))->toBe([
         'Totebag Kanvas Polos (Hitam)' => 3,
         'Totebag Kanvas Polos (Krem)' => 3,
-        'Totebag Kanvas Sablon' => 4,
+        'Totebag Kanvas Sablon' => 5,
     ]);
 
     // Ayu's proof is still waiting and Intan has not paid, so their orders are not counted.
@@ -54,9 +47,9 @@ test('the recap totals match the seeded orders', function () {
     $this->actingAs(User::where('email', 'seller@pokita.test')->firstOrFail())
         ->get(route('batches.recap', $totebags))
         ->assertOk()
-        ->assertSee('What to buy or make for the 5 orders that have paid their down payment or the full amount.')
+        ->assertSee('What to buy or make for the 6 orders that have paid their down payment or the full amount.')
         ->assertSee('2 orders waiting for payment are not counted yet.')
-        ->assertSeeInOrder(['Totebag Kanvas Polos', '6 pcs', 'Totebag Kanvas Polos (Hitam)', '3', 'Rp 195.000', 'Totebag Kanvas Polos (Krem)', '3', 'Totebag Kanvas Sablon', '4 pcs', 'Rp 320.000', 'Total', '10 pcs', 'Rp 710.000']);
+        ->assertSeeInOrder(['Totebag Kanvas Polos', '6 pcs', 'Totebag Kanvas Polos (Hitam)', '3', 'Rp 195.000', 'Totebag Kanvas Polos (Krem)', '3', 'Totebag Kanvas Sablon', '5 pcs', 'Rp 400.000', 'Total', '11 pcs', 'Rp 790.000']);
 });
 
 test('the recap leaves out unpaid, cancelled, expired, and refunded orders', function () {

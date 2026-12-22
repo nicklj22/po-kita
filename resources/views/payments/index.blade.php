@@ -109,7 +109,7 @@
         @if ($overpaidOrders->isNotEmpty())
             <section class="space-y-3" aria-labelledby="overpaid-heading">
                 <div>
-                    <flux:heading size="lg" level="2" id="overpaid-heading">{{ __('Paid more than the subtotal') }}</flux:heading>
+                    <flux:heading size="lg" level="2" id="overpaid-heading">{{ __('Paid more than the total') }}</flux:heading>
                     <flux:text>{{ __('These buyers paid more than their order costs. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</flux:text>
                 </div>
 
@@ -120,7 +120,7 @@
                                 <flux:heading><flux:link :href="route('orders.show', $order)" wire:navigate class="inline-flex min-h-11 items-center">{{ $order->code }}</flux:link></flux:heading>
                                 <flux:text>{{ $order->customer_name }}</flux:text>
                             </div>
-                            <flux:text variant="strong" class="tabular-nums">{{ __(':paid paid, :extra more than the subtotal', ['paid' => rupiah($order->amount_paid), 'extra' => rupiah(-$order->amountDue())]) }}</flux:text>
+                            <flux:text variant="strong" class="tabular-nums">{{ __(':paid paid, :extra more than the total', ['paid' => rupiah($order->amount_paid), 'extra' => rupiah(-$order->amountDue())]) }}</flux:text>
                             <flux:text>{{ $order->batch->title }} · {{ $order->fulfillment_status->label() }}</flux:text>
                         </li>
                     @endforeach
@@ -145,33 +145,39 @@
                                     <flux:heading><flux:link :href="route('orders.show', $order)" wire:navigate class="inline-flex min-h-11 items-center">{{ $order->code }}</flux:link></flux:heading>
                                     <flux:text>{{ $order->customer_name }}</flux:text>
                                 </div>
-                                <flux:text variant="strong" class="tabular-nums">{{ __(':paid paid, :due left', ['paid' => rupiah($order->amount_paid), 'due' => rupiah($order->amountDue())]) }}</flux:text>
+                                <flux:text variant="strong" class="tabular-nums">{{ $order->awaitsShippingFee()
+                                    ? __(':paid paid, :due plus shipping left', ['paid' => rupiah($order->amount_paid), 'due' => rupiah($order->amountDue())])
+                                    : __(':paid paid, :due left', ['paid' => rupiah($order->amount_paid), 'due' => rupiah($order->amountDue())]) }}</flux:text>
                                 <flux:text>{{ $order->batch->title }} · {{ $order->fulfillment_status->label() }}</flux:text>
                             </div>
 
-                            <flux:modal.trigger :name="'request-rest-'.$order->id">
-                                <flux:button class="h-11!">{{ __('Ask for the rest') }}</flux:button>
-                            </flux:modal.trigger>
+                            @if ($order->awaitsShippingFee())
+                                <flux:button class="h-11!" :href="route('orders.show', $order)" wire:navigate>{{ __('Set the shipping fee') }}</flux:button>
+                            @else
+                                <flux:modal.trigger :name="'request-rest-'.$order->id">
+                                    <flux:button class="h-11!">{{ __('Ask for the rest') }}</flux:button>
+                                </flux:modal.trigger>
 
-                            <flux:modal :name="'request-rest-'.$order->id" class="max-w-md">
-                                <form method="POST" action="{{ route('orders.final-payment', $order) }}" class="space-y-6">
-                                    @csrf
-                                    @method('PATCH')
+                                <flux:modal :name="'request-rest-'.$order->id" class="max-w-md">
+                                    <form method="POST" action="{{ route('orders.final-payment', $order) }}" class="space-y-6">
+                                        @csrf
+                                        @method('PATCH')
 
-                                    <div>
-                                        <flux:heading size="lg">{{ __('Ask :name for :amount?', ['name' => $order->customer_name, 'amount' => rupiah($order->amountDue())]) }}</flux:heading>
-                                        <flux:subheading>{{ __('Order :code moves to Ready. Do this once the goods are in your hands.', ['code' => $order->code]) }}</flux:subheading>
-                                    </div>
+                                        <div>
+                                            <flux:heading size="lg">{{ __('Ask :name for :amount?', ['name' => $order->customer_name, 'amount' => rupiah($order->amountDue())]) }}</flux:heading>
+                                            <flux:subheading>{{ __('Order :code moves to Ready. Do this once the goods are in your hands.', ['code' => $order->code]) }}</flux:subheading>
+                                        </div>
 
-                                    <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-                                        <flux:modal.close>
-                                            <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
-                                        </flux:modal.close>
+                                        <div class="flex justify-end space-x-2 rtl:space-x-reverse">
+                                            <flux:modal.close>
+                                                <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
+                                            </flux:modal.close>
 
-                                        <flux:button variant="primary" type="submit" class="h-11!">{{ __('Mark ready') }}</flux:button>
-                                    </div>
-                                </form>
-                            </flux:modal>
+                                            <flux:button variant="primary" type="submit" class="h-11!">{{ __('Mark ready') }}</flux:button>
+                                        </div>
+                                    </form>
+                                </flux:modal>
+                            @endif
                         </li>
                     @endforeach
                 </ul>

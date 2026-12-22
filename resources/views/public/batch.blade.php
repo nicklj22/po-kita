@@ -21,6 +21,13 @@
         DpType::Percent => __('Pay a :value% down payment when you order, and the rest when your order is ready.', ['value' => $batch->dp_value]),
         DpType::Fixed => __('Pay a :amount down payment when you order, and the rest when your order is ready.', ['amount' => rupiah($batch->dp_value)]),
     };
+
+    $delivery = array_filter([
+        ! $batch->allow_shipping ? null : ($batch->flat_shipping_fee === null
+            ? __('Shipped to you. The seller adds the shipping fee when your order is ready.')
+            : ($batch->flat_shipping_fee === 0 ? __('Shipped to you for free.') : __('Shipped to you for :fee per order.', ['fee' => rupiah($batch->flat_shipping_fee)]))),
+        $batch->allow_pickup ? __('Pick it up: :place.', ['place' => rtrim($batch->pickup_location ?? '', '.')]) : null,
+    ]);
 @endphp
 
 <x-layouts::public
@@ -53,6 +60,10 @@
                         <span>{{ $downPayment }}</span>
                     </p>
                 @endif
+                <p class="flex items-start gap-2 text-zinc-600 dark:text-zinc-300">
+                    <flux:icon.truck variant="mini" class="mt-0.5 shrink-0 text-accent-content" />
+                    <span>{{ implode(' ', $delivery) }}</span>
+                </p>
             </div>
         </div>
 

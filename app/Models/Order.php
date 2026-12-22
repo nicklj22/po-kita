@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BatchStatus;
+use App\Enums\DeliveryMethod;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
@@ -32,8 +33,10 @@ use Illuminate\Validation\ValidationException;
  * @property string $customer_name
  * @property string $customer_whatsapp
  * @property string|null $customer_email
- * @property string $shipping_address
+ * @property DeliveryMethod $delivery_method
+ * @property string|null $shipping_address
  * @property int $subtotal
+ * @property int|null $shipping_fee
  * @property int $dp_amount
  * @property int $amount_paid
  * @property PaymentStatus $payment_status
@@ -49,6 +52,7 @@ use Illuminate\Validation\ValidationException;
     'customer_name',
     'customer_whatsapp',
     'customer_email',
+    'delivery_method',
     'shipping_address',
     'tracking_number',
 ])]
@@ -63,6 +67,8 @@ class Order extends Model implements HasLocalePreference
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'delivery_method' => DeliveryMethod::Shipping->value,
+        'shipping_fee' => 0,
         'dp_amount' => 0,
         'amount_paid' => 0,
         'payment_status' => PaymentStatus::Unpaid->value,
@@ -77,7 +83,9 @@ class Order extends Model implements HasLocalePreference
     protected function casts(): array
     {
         return [
+            'delivery_method' => DeliveryMethod::class,
             'subtotal' => 'integer',
+            'shipping_fee' => 'integer',
             'dp_amount' => 'integer',
             'amount_paid' => 'integer',
             'payment_status' => PaymentStatus::class,
@@ -201,9 +209,70 @@ class Order extends Model implements HasLocalePreference
             }));
     }
 
+    /**
+     * Items plus shipping. A fee the seller has not set yet counts as nothing until they do.
+     */
+    public function total(): int
+    {
+        return $this->subtotal + ($this->shipping_fee ?? 0);
+    }
+
     public function amountDue(): int
     {
-        return $this->subtotal - $this->amount_paid;
+        return $this->total() - $this->amount_paid;
+    }
+
+    public function awaitsShippingFee(): bool
+    {
+        return $this->delivery_method === DeliveryMethod::Shipping && $this->shipping_fee === null;
+    }
+
+    /**
+     * An order without a down payment is partly paid when its shipping fee came after the payment.
+     */
+    public function paymentLabel(): string
+    {
+        return $this->payment_status === PaymentStatus::DpPaid && $this->dp_amount === 0
+            ? __('Partly paid')
+            : $this->payment_status->label();
+    }
+
+    public function canChangeShippingFee(): bool
+    {
+        return $this->delivery_method === DeliveryMethod::Shipping
+            && in_array($this->fulfillment_status, [FulfillmentStatus::Pending, FulfillmentStatus::Processing, FulfillmentStatus::Ready], true)
+            && ! in_array($this->payment_status, [PaymentStatus::Expired, PaymentStatus::Refunded], true)
+            && $this->batch->status !== BatchStatus::Cancelled;
+    }
+
+    /**
+     * Sets the fee before the order ships. An order that was fully paid owes the fee afterwards, so it goes back to partly paid.
+     * A buyer who was already asked to pay a ready order gets the email again with the new amount.
+     *
+     * @throws ValidationException when the order is picked up, already sent, or no longer active
+     */
+    public function setShippingFee(int $fee): void
+    {
+        DB::transaction(function () use ($fee) {
+            $this->refreshLocked();
+
+            if (! $this->canChangeShippingFee()) {
+                throw ValidationException::withMessages(['shipping_fee' => __('The shipping fee of this order can no longer change.')]);
+            }
+
+            $changed = $this->shipping_fee !== $fee;
+            $this->shipping_fee = $fee;
+
+            if ($this->amount_paid > 0) {
+                $this->payment_status = $this->amountDue() <= 0 ? PaymentStatus::Paid : PaymentStatus::DpPaid;
+            }
+
+            $this->save();
+
+            if ($changed && $this->fulfillment_status === FulfillmentStatus::Ready && $this->duePayment() !== null) {
+                $this->notify(new OrderReady);
+            }
+        });
     }
 
     /**
@@ -395,7 +464,7 @@ class Order extends Model implements HasLocalePreference
     /**
      * Checks the move against the current row, locked, so a stale copy from another tab
      * or a bulk update cannot move an order that has changed since it was loaded. Ready and Shipped email the buyer.
-     * Once the PO is cancelled its orders can only be cancelled (and refunded), or completed if they had already shipped.
+     * Once the PO is cancelled its orders can only be cancelled (and refunded), or completed if the buyer already has or gets them.
      * An expired order can only be cancelled, because it no longer holds its items.
      *
      * @throws ValidationException when the move is not allowed
@@ -411,7 +480,7 @@ class Order extends Model implements HasLocalePreference
                 ]);
             }
 
-            if (in_array($status, [FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped], true)
+            if (in_array($status, [FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp], true)
                 && $this->batch()->where('status', BatchStatus::Cancelled)->exists()) {
                 throw ValidationException::withMessages([
                     'fulfillment_status' => __('This PO was cancelled, so its orders can only be cancelled.'),
@@ -424,9 +493,29 @@ class Order extends Model implements HasLocalePreference
                 ]);
             }
 
+            if ($status === ($this->delivery_method === DeliveryMethod::Pickup ? FulfillmentStatus::Shipped : FulfillmentStatus::PickedUp)) {
+                throw ValidationException::withMessages([
+                    'fulfillment_status' => $status === FulfillmentStatus::Shipped
+                        ? __('The buyer picks this order up, so it cannot be shipped.')
+                        : __('This order is shipped to the buyer, so it cannot be picked up.'),
+                ]);
+            }
+
+            if ($status === FulfillmentStatus::Ready && $this->awaitsShippingFee()) {
+                throw ValidationException::withMessages([
+                    'fulfillment_status' => __('Set the shipping fee before you mark this order ready, so the buyer pays everything at once.'),
+                ]);
+            }
+
             if ($status === FulfillmentStatus::Shipped && $this->payment_status !== PaymentStatus::Paid) {
                 throw ValidationException::withMessages([
                     'fulfillment_status' => __('An order must be fully paid before it ships.'),
+                ]);
+            }
+
+            if ($status === FulfillmentStatus::PickedUp && $this->payment_status !== PaymentStatus::Paid) {
+                throw ValidationException::withMessages([
+                    'fulfillment_status' => __('An order must be fully paid before it is picked up.'),
                 ]);
             }
 

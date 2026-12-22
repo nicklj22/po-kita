@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Enums\BatchStatus;
+use App\Enums\DeliveryMethod;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
@@ -19,6 +20,10 @@ class PaymentConfirmed extends BuyerNotification
 
     public bool $batchCancelled;
 
+    public bool $awaitsShippingFee;
+
+    public bool $pickup;
+
     /**
      * Keeps the order as it was when this payment was recorded, because the queue may send
      * the email after a later payment, and the queued order is loaded again when it is sent.
@@ -31,6 +36,8 @@ class PaymentConfirmed extends BuyerNotification
         $this->fulfillmentStatus = $order->fulfillment_status;
         $this->amountDue = $order->amountDue();
         $this->batchCancelled = $order->batch->status === BatchStatus::Cancelled;
+        $this->awaitsShippingFee = $order->awaitsShippingFee();
+        $this->pickup = $order->delivery_method === DeliveryMethod::Pickup;
     }
 
     public function toMail(Order $notifiable): MailMessage
@@ -55,12 +62,18 @@ class PaymentConfirmed extends BuyerNotification
             $amount = rupiah($this->amountDue);
 
             return $message
-                ->line(__('Your order is already ready, so the rest, :amount, is due now. The seller ships it once it is paid.', ['amount' => $amount]))
+                ->line($this->pickup
+                    ? __('Your order is already ready, so the rest, :amount, is due now. You can pick it up once it is paid.', ['amount' => $amount])
+                    : __('Your order is already ready, so the rest, :amount, is due now. The seller ships it once it is paid.', ['amount' => $amount]))
                 ->action(__('Pay :amount', ['amount' => $amount]), $trackingUrl);
         } elseif ($this->paymentStatus === PaymentStatus::DpPaid) {
-            $message->line(__('The rest, :amount, is due once the seller marks your order ready. You will get an email then.', [
-                'amount' => rupiah($this->amountDue),
-            ]));
+            $message->line($this->awaitsShippingFee
+                ? __('The rest, :amount plus the shipping fee, is due once the seller marks your order ready. You will get an email then.', ['amount' => rupiah($this->amountDue)])
+                : __('The rest, :amount, is due once the seller marks your order ready. You will get an email then.', ['amount' => rupiah($this->amountDue)]));
+        } elseif ($this->awaitsShippingFee) {
+            $message->line(__('Only the shipping fee is left. You will get an email with the amount once your order is ready.'));
+        } elseif ($this->pickup && $this->fulfillmentStatus === FulfillmentStatus::Ready) {
+            $message->line(__('It is fully paid. Pick it up: :place.', ['place' => rtrim($notifiable->batch->pickup_location ?? '', '.')]));
         } else {
             $message->line(__('Your order is fully paid.'));
         }

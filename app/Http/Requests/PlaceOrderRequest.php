@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\DeliveryMethod;
+use App\Models\Batch;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class PlaceOrderRequest extends FormRequest
@@ -32,7 +35,8 @@ class PlaceOrderRequest extends FormRequest
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_whatsapp' => ['required', 'string', 'regex:/^628[0-9]{7,11}$/'],
             'customer_email' => ['nullable', 'string', 'email', 'max:255'],
-            'shipping_address' => ['required', 'string', 'max:500'],
+            'delivery_method' => ['required', Rule::enum(DeliveryMethod::class)->only($this->deliveryMethods())],
+            'shipping_address' => ['exclude_unless:delivery_method,shipping', 'required', 'string', 'max:500'],
             'shown_total' => ['nullable', 'integer', 'min:0'],
             'shown_down_payment' => ['nullable', 'integer', 'min:0'],
         ];
@@ -49,6 +53,7 @@ class PlaceOrderRequest extends FormRequest
             'customer_name' => __('name'),
             'customer_whatsapp' => __('WhatsApp number'),
             'customer_email' => __('email'),
+            'delivery_method' => __('delivery method'),
             'shipping_address' => __('shipping address'),
         ];
     }
@@ -67,6 +72,8 @@ class PlaceOrderRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->mergeIfMissing(['delivery_method' => ($this->deliveryMethods()[0] ?? DeliveryMethod::Shipping)->value]);
+
         $this->merge([
             'customer_whatsapp' => is_string($this->input('customer_whatsapp')) ? whatsapp_number($this->input('customer_whatsapp')) : null,
             'customer_email' => is_string($this->input('customer_email')) ? Str::lower($this->input('customer_email')) : null,
@@ -137,6 +144,17 @@ class PlaceOrderRequest extends FormRequest
      */
     public function customer(): array
     {
-        return $this->safe()->only(['customer_name', 'customer_whatsapp', 'customer_email', 'shipping_address']);
+        return $this->safe()->only(['customer_name', 'customer_whatsapp', 'customer_email', 'delivery_method', 'shipping_address']);
+    }
+
+    /**
+     * @return list<DeliveryMethod>
+     */
+    private function deliveryMethods(): array
+    {
+        /** @var Batch $batch */
+        $batch = $this->route('batch');
+
+        return $batch->deliveryMethods();
     }
 }
