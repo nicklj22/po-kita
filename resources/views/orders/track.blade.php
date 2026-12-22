@@ -161,6 +161,20 @@
             </section>
         @endif
 
+        @if ($batch->updates->isNotEmpty())
+            <section class="card px-5 pt-5 pb-2" aria-labelledby="news-heading">
+                <flux:heading size="lg" level="2" id="news-heading">{{ __('News from the seller') }}</flux:heading>
+                <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                    @foreach ($batch->updates as $update)
+                        <li class="py-3">
+                            <flux:text variant="strong" class="break-words whitespace-pre-line">{{ $update->message }}</flux:text>
+                            <flux:text>{{ datetime_wib($update->created_at) }}</flux:text>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <div class="nota-shadow">
             <div class="nota">
                 <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-3 pb-4">

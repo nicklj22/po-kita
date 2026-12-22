@@ -252,6 +252,11 @@ class DatabaseSeeder extends Seeder
         $this->advance($rizky, '-1 day 10:25', FulfillmentStatus::PickedUp);
         $this->advance($lukman, '-1 day 12:35', FulfillmentStatus::Completed);
 
+        $this->at('-6 days 10:05');
+        $batch->updates()->create(['message' => 'Bahan kanvas sudah datang, mulai dijahit dan disablon minggu ini.']);
+        $this->at('-3 days 13:10');
+        $batch->updates()->create(['message' => "Semua totebag sudah jadi.\nYang sudah lunas dikirim mulai hari ini. Yang ambil sendiri, ditunggu Sabtu di Stasiun Tebet."]);
+
         return $batch;
     }
 

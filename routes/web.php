@@ -12,6 +12,7 @@ use App\Http\Controllers\BatchExportController;
 use App\Http\Controllers\BatchOrderController;
 use App\Http\Controllers\BatchRecapController;
 use App\Http\Controllers\BatchStatusController;
+use App\Http\Controllers\BatchUpdateController;
 use App\Http\Controllers\BulkOrderStatusController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
@@ -78,6 +79,8 @@ Route::middleware(['auth', 'verified', 'role:seller'])->group(function () {
         Route::middleware('can:update,batch')->group(function () {
             Route::patch('batches/{batch}/status', BatchStatusController::class)->name('batches.status');
             Route::post('batches/{batch}/duplicate', BatchDuplicateController::class)->name('batches.duplicate');
+            Route::post('batches/{batch}/updates', [BatchUpdateController::class, 'store'])->middleware('throttle:announcements')->name('batches.updates.store');
+            Route::delete('batches/{batch}/updates/{update}', [BatchUpdateController::class, 'destroy'])->scopeBindings()->name('batches.updates.destroy');
             Route::get('batches/{batch}/orders', BatchOrderController::class)->name('batches.orders.index');
             Route::patch('batches/{batch}/orders', BulkOrderStatusController::class)->name('batches.orders.status');
             Route::get('batches/{batch}/recap', BatchRecapController::class)->name('batches.recap');

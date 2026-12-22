@@ -15,7 +15,7 @@ class OrderTrackingController extends Controller
         $order->expireIfOverdue();
 
         return view('orders.track', [
-            'order' => $order->load('batch.store.paymentMethods', 'batch.store.user', 'items', 'payments'),
+            'order' => $order->load('batch.store.paymentMethods', 'batch.store.user', 'items', 'payments')->load(['batch.updates' => fn ($updates) => $updates->latest('id')]),
             'events' => $order->events()->latest('created_at')->latest('id')->get(),
         ]);
     }

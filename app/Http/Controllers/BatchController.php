@@ -38,6 +38,7 @@ class BatchController extends Controller
         return view('batches.show', ['batch' => $batch->load([
             'products' => fn ($products) => $products->orderBy('id')->withExists('orderItems'),
             'products.variants' => fn ($variants) => $variants->orderBy('id'),
+            'updates' => fn ($updates) => $updates->latest('id'),
         ])]);
     }
 

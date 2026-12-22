@@ -210,5 +210,65 @@
                 </div>
             @endif
         </section>
+
+        @if ($batch->status !== BatchStatus::Draft)
+            @php($emails = $batch->ordersToEmail()->count())
+            <section class="space-y-3" aria-labelledby="news-heading">
+                <flux:heading size="lg" level="2" id="news-heading">{{ __('News for buyers') }}</flux:heading>
+
+                <form method="POST" action="{{ route('batches.updates.store', $batch) }}" class="space-y-3">
+                    @csrf
+                    <flux:textarea
+                        name="message"
+                        :label="__('Message')"
+                        :description="__('For example that the goods have arrived. It appears on the order page of every buyer in this batch.')"
+                        rows="3"
+                        maxlength="1000"
+                        required
+                    >{{ old('message') }}</flux:textarea>
+
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <flux:button type="submit" class="h-11!">{{ __('Post news') }}</flux:button>
+                        <flux:text>{{ trans_choice('{0} No buyer gave an email address.|{1} Also emailed to 1 buyer.|[2,*] Also emailed to :count buyers.', $emails) }}</flux:text>
+                    </div>
+                </form>
+
+                @if ($batch->updates->isNotEmpty())
+                    <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+                        @foreach ($batch->updates as $update)
+                            <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4">
+                                <div class="min-w-0 flex-1 basis-56">
+                                    <flux:text variant="strong" class="break-words whitespace-pre-line">{{ $update->message }}</flux:text>
+                                    <flux:text>{{ datetime_wib($update->created_at) }}</flux:text>
+                                </div>
+                                <flux:modal.trigger :name="'delete-update-'.$update->id">
+                                    <flux:button variant="ghost" icon="trash" class="h-11!">{{ __('Delete') }}</flux:button>
+                                </flux:modal.trigger>
+
+                                <flux:modal :name="'delete-update-'.$update->id" class="max-w-md">
+                                    <form method="POST" action="{{ route('batches.updates.destroy', [$batch, $update]) }}" class="space-y-6">
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <div>
+                                            <flux:heading size="lg">{{ __('Delete this news?') }}</flux:heading>
+                                            <flux:subheading>{{ __('It disappears from the order pages. Emails that were already sent stay with the buyers.') }}</flux:subheading>
+                                        </div>
+
+                                        <div class="flex justify-end space-x-2 rtl:space-x-reverse">
+                                            <flux:modal.close>
+                                                <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
+                                            </flux:modal.close>
+
+                                            <flux:button variant="danger" type="submit" class="h-11!">{{ __('Delete') }}</flux:button>
+                                        </div>
+                                    </form>
+                                </flux:modal>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        @endif
     </div>
 </x-layouts::app>
