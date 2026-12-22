@@ -70,6 +70,19 @@ The demo seller (Titip Rara) has a batch in every status: an open batch with var
 
 Run `composer test` before every commit. GitHub Actions runs the same checks on MySQL for every push to `main` and every pull request.
 
+### From pull request to live site
+
+1. Push a branch and open a pull request. The `ci` check has to pass before it can be merged.
+2. Merging to `main` runs the checks again. If they pass, the `deploy` job asks Laravel Cloud to deploy that exact commit. If they fail, the live site stays as it is.
+
+The `deploy` job needs this setup once:
+
+1. In Laravel Cloud, open the environment's **Settings → Deployments**, turn on **Deploy hook**, and copy its URL.
+2. In GitHub, open **Settings → Secrets and variables → Actions** and save the URL as a repository secret named `LARAVEL_CLOUD_DEPLOY_HOOK`. Anyone with the URL can start a deployment, so keep it out of the code.
+3. Back in Laravel Cloud, turn off **Push to deploy**. Otherwise every merge deploys twice, the first time without waiting for the checks.
+
+Until the secret is set, the job deploys nothing and only says so in its log.
+
 ### Running the tests on MySQL
 
 `composer test` uses an in-memory SQLite database, which is fast but more lenient than MySQL. To run the tests on MySQL as well, create an empty `po_kita_test` database, then:
