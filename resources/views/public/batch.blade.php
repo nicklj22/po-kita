@@ -33,53 +33,62 @@
 <x-layouts::public
     :title="$batch->title"
     :description="$description"
-    wide
     :image="$batch->products->first(fn ($product) => $product->image_path !== null)?->imageUrl() ?? $store->logoUrl()"
 >
-    <div class="space-y-6">
-        <div class="space-y-3">
+    <x-slot:hero>
+        <div class="vstack gap-3 px-2 px-lg-4 pt-4 pb-3 pb-lg-4">
             <x-store-header :store="$store" />
 
-            <flux:heading level="1" class="text-3xl! leading-tight! font-extrabold! sm:text-4xl!">{{ $batch->title }}</flux:heading>
+            <h1 class="display-4 fw-bold text-break">{{ $batch->title }}</h1>
 
-            <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+            <div>
                 @if ($batch->closes_at->isFuture() && in_array($batch->status, [BatchStatus::Draft, BatchStatus::Open], true))
-                    <p class="flex items-start gap-2 text-zinc-600 dark:text-zinc-300">
-                        <flux:icon.clock variant="mini" class="mt-0.5 shrink-0 text-accent-content" />
-                        <span>
-                            @if ($batch->isAcceptingOrders())
-                                <strong class="font-semibold text-zinc-800 dark:text-white">{{ __('Closes in :time.', ['time' => $batch->closes_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'skip' => ['month', 'week']])]) }}</strong>
+                    <p>
+                        @if ($batch->isAcceptingOrders())
+                            @php($left = (int) now()->diffInSeconds($batch->closes_at))
+                            @if ($left < 86400)
+                                <strong role="timer">{!! __('Closes in :time.', ['time' => '<span class="font-monospace" data-countdown="'.$left.'">'.gmdate('H:i:s', $left).'</span>']) !!}</strong>
+                            @else
+                                <strong>{{ __('Closes in :time.', ['time' => $batch->closes_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'skip' => ['month', 'week']])]) }}</strong>
                             @endif
-                            {{ __('Orders close :date.', ['date' => datetime_wib($batch->closes_at)]) }}
-                        </span>
+                        @endif
+                        {{ __('Orders close :date.', ['date' => datetime_wib($batch->closes_at)]) }}
                     </p>
                 @endif
                 @if ($downPayment)
-                    <p class="flex items-start gap-2 text-zinc-600 dark:text-zinc-300">
-                        <flux:icon.banknotes variant="mini" class="mt-0.5 shrink-0 text-accent-content" />
-                        <span>{{ $downPayment }}</span>
-                    </p>
+                    <p class="text-body-secondary">{{ $downPayment }}</p>
                 @endif
-                <p class="flex items-start gap-2 text-zinc-600 dark:text-zinc-300">
-                    <flux:icon.truck variant="mini" class="mt-0.5 shrink-0 text-accent-content" />
-                    <span>{{ implode(' ', $delivery) }}</span>
-                </p>
+                <p class="text-body-secondary">{{ implode(' ', $delivery) }}</p>
             </div>
         </div>
+    </x-slot:hero>
 
+    <div class="vstack gap-3">
         @if ($batch->status === BatchStatus::Draft)
-            <flux:callout icon="eye" :heading="__('Preview')" :text="__('This batch is a draft. Only you can see this page until you open it.')" />
+            <x-notice color="warning" icon="eye" :heading="__('Preview')" :text="__('This batch is a draft. Only you can see this page until you open it.')" />
         @elseif ($notice)
-            <flux:callout icon="clock" :heading="$notice" />
+            <x-notice color="warning" icon="clock" :heading="$notice" />
         @endif
 
         <livewire:batch-cart :batch="$batch" />
 
         @if ($batch->status !== BatchStatus::Draft)
-            <flux:text>
+            <p class="px-4">
                 {{ __('Something wrong with this PO?') }}
-                <flux:link :href="route('stores.report', ['store' => $store, 'batch' => $batch->slug])" class="inline-flex min-h-11 items-center">{{ __('Report it') }}</flux:link>
-            </flux:text>
+                <a href="{{ route('stores.report', ['store' => $store, 'batch' => $batch->slug]) }}" class="link-tap">{{ __('Report it') }}</a>
+            </p>
         @endif
+    </div>
+
+    <div class="modal fade" id="photo" tabindex="-1" aria-labelledby="photo-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h2 id="photo-title" class="modal-title"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
+                </div>
+                <div class="modal-body pt-0"><img alt="" class="w-100 rounded-4 ratio-1x1 object-fit-cover"></div>
+            </div>
+        </div>
     </div>
 </x-layouts::public>

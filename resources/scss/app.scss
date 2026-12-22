@@ -1,0 +1,796 @@
+// PO-Kita's look is a Bootstrap theme. The values and the reasons behind them are in DESIGN.md.
+// Change a Bootstrap variable here before writing a new class.
+
+$navy: #1b2540;
+$olive: #646f58;
+$orange: #f66b1c;
+$grey: #e0e0e0;
+$white: #ffffff;
+
+$night: #0d1323;
+$night-line: #35415f;
+$muted: #525a6f;
+$line: #7b808d;
+$brick: #af2c1f;
+
+@use 'bootstrap/scss/bootstrap' with (
+    $enable-negative-margins: true,
+    // Orange is the next step, so it is Bootstrap's "primary". Bootstrap then puts navy text on it by itself.
+    $primary: $orange,
+    $secondary: $olive,
+    $success: $olive,
+    $info: $navy,
+    $warning: $orange,
+    $danger: $brick,
+    $light: $grey,
+    $dark: $navy,
+    $black: $navy,
+    $color-contrast-dark: $navy,
+    $min-contrast-ratio: 4.5,
+
+    $success-bg-subtle: #e9ede0,
+    $success-text-emphasis: $navy,
+    $success-border-subtle: #c9d1b9,
+    $warning-bg-subtle: #ffe9d9,
+    $warning-text-emphasis: $navy,
+    $warning-border-subtle: #ffc9a3,
+    $danger-bg-subtle: #fee9e2,
+    $danger-text-emphasis: $brick,
+    $danger-border-subtle: #f3bfb2,
+    $light-bg-subtle: #ededed,
+    $light-text-emphasis: $navy,
+    $light-border-subtle: $grey,
+
+    $success-bg-subtle-dark: #b2bd9a,
+    $success-text-emphasis-dark: $navy,
+    $success-border-subtle-dark: #b2bd9a,
+    $warning-bg-subtle-dark: #4a3230,
+    $warning-text-emphasis-dark: $white,
+    $warning-border-subtle-dark: #7a4a33,
+    $danger-bg-subtle-dark: #43262f,
+    $danger-text-emphasis-dark: #ffb3a3,
+    $danger-border-subtle-dark: #7a3a3a,
+    $light-bg-subtle-dark: $night-line,
+    $light-text-emphasis-dark: $white,
+    $light-border-subtle-dark: $night-line,
+
+    $body-bg: $grey,
+    $body-color: $navy,
+    $body-secondary-color: $muted,
+    $body-emphasis-color: $navy,
+    $border-color: $grey,
+    $body-bg-dark: $night,
+    $body-color-dark: $white,
+    $body-secondary-color-dark: #b8becb,
+    $body-emphasis-color-dark: $white,
+    $border-color-dark: $night-line,
+    $form-invalid-color: $brick,
+    $form-invalid-border-color: $brick,
+    $form-invalid-color-dark: #ffb3a3,
+    $form-invalid-border-color-dark: #ffb3a3,
+
+    $link-color: $navy,
+    $link-hover-color: $muted,
+    $link-color-dark: $white,
+    $link-hover-color-dark: #b8becb,
+
+    $font-family-sans-serif: unquote("'Bricolage Grotesque', system-ui, sans-serif"),
+    $font-family-monospace: unquote("'DM Mono', ui-monospace, monospace"),
+    $font-weight-bold: 800,
+    $font-weight-semibold: 800,
+    $line-height-base: 1.55,
+    $headings-font-weight: 800,
+    $headings-line-height: 1.12,
+    $headings-margin-bottom: 0,
+    $paragraph-margin-bottom: 0,
+    $dt-font-weight: 400,
+    $h1-font-size: 2.25rem,
+    $h2-font-size: 1.5rem,
+    $h3-font-size: 1.125rem,
+    $lead-font-size: 1.125rem,
+    $lead-font-weight: 400,
+    $small-font-size: 0.875rem,
+
+    // Radius shows rank: a chip is the squarest, then a field, a card and a sheet. Buttons are pills.
+    $border-radius: 1rem,
+    $border-radius-sm: 0.625rem,
+    $border-radius-lg: 1.5rem,
+    $border-radius-xl: 2rem,
+
+    // 46px high, because most buyers tap with a thumb.
+    $btn-padding-y: 0.6rem,
+    $btn-padding-x: 1.375rem,
+    $btn-padding-y-lg: 0.85rem,
+    $btn-padding-x-lg: 1.75rem,
+    $btn-font-size-lg: 1.125rem,
+    $btn-font-weight: 800,
+    $btn-border-radius: 50rem,
+    $btn-border-radius-lg: 50rem,
+    $btn-line-height: 1.5,
+
+    $input-padding-y: 0.6rem,
+    $input-padding-x: 1rem,
+    $input-bg: var(--po-sheet),
+    $input-border-color: $line,
+    $input-focus-border-color: var(--bs-body-color),
+    $input-group-addon-bg: transparent,
+    $form-label-font-weight: 800,
+    $form-text-color: var(--bs-secondary-color),
+    $form-check-input-width: 1.375em,
+    $form-check-input-border: 1px solid $line,
+    $form-check-input-checked-bg-color: $navy,
+    $form-check-input-checked-border-color: $navy,
+
+    $focus-ring-width: 0.2rem,
+    $focus-ring-opacity: 1,
+    $focus-ring-color: var(--po-focus),
+
+    $card-bg: var(--po-sheet),
+    $card-border-width: 0,
+    $card-border-radius: 2rem,
+    $card-spacer-x: 1.5rem,
+    $card-spacer-y: 1.5rem,
+    $list-group-bg: transparent,
+    $list-group-item-padding-x: 0,
+    $list-group-item-padding-y: 1rem,
+    $modal-content-bg: var(--po-sheet),
+    $modal-content-border-width: 0,
+    $modal-content-border-radius: 2rem,
+    $modal-inner-padding: 1.5rem,
+    $modal-backdrop-bg: $night,
+    $dropdown-bg: var(--po-sheet),
+    $dropdown-border-radius: 1rem,
+    $dropdown-item-padding-y: 0.6rem,
+    $dropdown-link-active-bg: $navy,
+    $offcanvas-bg-color: var(--bs-body-bg),
+    $badge-font-size: 0.8125rem,
+    $badge-font-weight: 400,
+    $badge-padding-y: 0.3rem,
+    $badge-padding-x: 0.6rem,
+    $badge-border-radius: 0.625rem,
+    $alert-border-radius: 1rem,
+    $alert-link-font-weight: 800,
+    $toast-background-color: var(--po-sheet),
+    $table-bg: transparent,
+    $table-cell-padding-y: 0.85rem,
+    $table-cell-padding-x: 0.5rem,
+    $progress-height: 0.625rem
+);
+
+@use 'bootstrap-icons/font/bootstrap-icons' with (
+    $bootstrap-icons-font-dir: 'bootstrap-icons/font/fonts'
+);
+
+// What Bootstrap has no variable for: colours that change with the theme.
+:root,
+[data-bs-theme='light'] {
+    --po-sheet: #{$white};
+    --po-focus: #{$navy};
+    --po-quiet: #{$grey};
+    --po-quiet-hover: #cfcfcf;
+    --po-strong: #{$navy};
+    --po-strong-hover: #{$night-line};
+    --po-strong-text: #{$white};
+}
+
+[data-bs-theme='dark'] {
+    --po-sheet: #{$navy};
+    --po-focus: #{$white};
+    --po-quiet: #{$night-line};
+    --po-quiet-hover: #46536f;
+    --po-strong: #{$white};
+    --po-strong-hover: #{$grey};
+    --po-strong-text: #{$navy};
+}
+
+// Grey is any other action, navy is the quantity. Both turn around in the dark theme.
+.btn-light {
+    --bs-btn-color: var(--bs-body-color);
+    --bs-btn-bg: var(--po-quiet);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-hover-bg: var(--po-quiet-hover);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--bs-body-color);
+    --bs-btn-active-bg: var(--po-quiet-hover);
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-disabled-color: var(--bs-body-color);
+    --bs-btn-disabled-bg: var(--po-quiet);
+    --bs-btn-disabled-border-color: transparent;
+}
+
+.btn-dark {
+    --bs-btn-color: var(--po-strong-text);
+    --bs-btn-bg: var(--po-strong);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: var(--po-strong-text);
+    --bs-btn-hover-bg: var(--po-strong-hover);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: var(--po-strong-text);
+    --bs-btn-active-bg: var(--po-strong-hover);
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-disabled-color: var(--po-strong-text);
+    --bs-btn-disabled-bg: var(--po-strong);
+    --bs-btn-disabled-border-color: transparent;
+}
+
+[data-bs-theme='dark'] .form-check-input:checked {
+    background-color: $orange;
+    border-color: $orange;
+}
+
+// Space between things comes from Bootstrap's gap classes, so lists bring none of their own.
+ol,
+ul,
+dl,
+dd {
+    margin-bottom: 0;
+}
+
+body {
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.h1,
+.h2,
+.h3 {
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+
+// A gap between the button and its ring, so the ring shows on every background.
+.btn:focus-visible {
+    box-shadow: 0 0 0 2px var(--po-sheet), 0 0 0 5px var(--po-focus);
+}
+
+a:not(.btn):focus-visible,
+summary:focus-visible {
+    border-radius: 0.625rem;
+    outline: 3px solid var(--po-focus);
+    outline-offset: 2px;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+// Links in lists are tapped with a thumb, so they are 44px high without looking bigger.
+.link-tap {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+// The page itself: a grey wall, with rounded sheets and one navy window on it.
+.frame {
+    max-width: 90rem;
+    margin-inline: auto;
+    padding: 0.75rem;
+
+    @media (min-width: 992px) {
+        padding: 1rem;
+    }
+}
+
+// Always used with data-bs-theme="dark".
+.window {
+    overflow: hidden;
+    padding: 0.75rem;
+    border-radius: 1.5rem;
+    background-color: $navy;
+    color: $white;
+
+    @media (min-width: 992px) {
+        padding: 1rem;
+        border-radius: 2rem;
+    }
+
+    // On a dark sheet, which is navy itself, the window goes one step darker.
+    [data-bs-theme='dark'] .sheet & {
+        background-color: $night;
+    }
+}
+
+// The menu that floats inside the window. Always used with data-bs-theme="light".
+.navbar-floating {
+    --bs-navbar-padding-y: 0.5rem;
+    --bs-navbar-padding-x: 0.75rem;
+    min-height: 4rem;
+    border-radius: 1rem;
+    background-color: $white;
+    color: $navy;
+}
+
+.navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 800;
+
+    img {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    .navbar-logo {
+        width: auto;
+        height: 2.75rem;
+    }
+}
+
+// The bag handle of the logo. Only for products and store categories.
+.arch {
+    overflow: hidden;
+    border-radius: 50rem 50rem 0.875rem 0.875rem;
+    background-color: $olive;
+    color: $white;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.arch-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.875rem;
+
+    .arch {
+        flex: 1 1 0;
+        min-width: 0;
+        border-radius: 50rem 50rem 0 0;
+    }
+
+    .arch:nth-child(1) {
+        height: clamp(11rem, 27vw, 21rem);
+    }
+
+    .arch:nth-child(2) {
+        height: clamp(15.5rem, 36vw, 29rem);
+    }
+
+    .arch:nth-child(3) {
+        height: clamp(8.5rem, 20vw, 16rem);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .arch {
+            animation: arch-rise 500ms ease-out both;
+        }
+
+        .arch:nth-child(2) {
+            animation-delay: 80ms;
+        }
+
+        .arch:nth-child(3) {
+            animation-delay: 160ms;
+        }
+    }
+}
+
+@keyframes arch-rise {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+.display-hero {
+    font-size: clamp(2.75rem, 6.4vw, 5.25rem);
+    font-weight: 800;
+    line-height: 0.96;
+    letter-spacing: -0.04em;
+}
+
+// One short phrase in the largest heading of a public page, and nowhere else.
+.display-hero em {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 1.16em;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 0.85;
+    letter-spacing: -0.02em;
+}
+
+// The next step: an orange pill with its arrow in a separate circle. For links that open another page.
+.btn-next {
+    display: inline-flex;
+    gap: 0.25rem;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:focus-visible {
+        border-radius: 50rem;
+    }
+
+    &:hover .btn {
+        color: var(--bs-btn-hover-color);
+        background-color: var(--bs-btn-hover-bg);
+        border-color: var(--bs-btn-hover-border-color);
+    }
+
+    .btn:last-child {
+        flex: none;
+        width: 2.95rem;
+        padding-inline: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+.btn-round {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    font-size: 1.25rem;
+}
+
+// A sales receipt that tears between the total and what to pay now.
+.ticket-tear {
+    position: relative;
+    overflow: visible;
+    margin: 0;
+    border: 0;
+    border-top: 2px dashed $line;
+    opacity: 1;
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        top: calc(-0.75rem - 1px);
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 50%;
+        background-color: var(--bs-body-bg);
+    }
+
+    &::before {
+        left: -0.75rem;
+    }
+
+    &::after {
+        right: -0.75rem;
+    }
+}
+
+.amount-lg {
+    font-size: 2.5rem;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+}
+
+.product-card {
+    scroll-margin-top: 1rem;
+
+    &:target {
+        outline: 3px solid var(--po-focus);
+        outline-offset: 2px;
+    }
+
+    .arch {
+        height: 9.5rem;
+
+        @media (min-width: 768px) {
+            height: 15rem;
+        }
+    }
+}
+
+.avatar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+    background-color: $olive;
+    color: $white;
+    font-size: 0.9375rem;
+    font-weight: 800;
+}
+
+.avatar-lg {
+    width: 4.5rem;
+    height: 4.5rem;
+    font-size: 1.5rem;
+}
+
+.thumb {
+    flex: none;
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 0.875rem;
+    object-fit: cover;
+}
+
+.card-bar {
+    border-radius: 1.5rem;
+    box-shadow: 0 8px 24px rgb(27 37 64 / 0.16);
+
+    [data-bs-theme='dark'] & {
+        box-shadow: 0 0 0 1px $line;
+    }
+}
+
+.nav-pills {
+    --bs-nav-link-color: var(--bs-body-color);
+    --bs-nav-link-hover-color: var(--bs-body-color);
+    --bs-nav-pills-border-radius: 50rem;
+    --bs-nav-pills-link-active-color: var(--bs-body-color);
+    --bs-nav-pills-link-active-bg: var(--po-sheet);
+
+    .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 2.75rem;
+
+        &.active {
+            font-weight: 800;
+        }
+    }
+
+    // On a sheet the current page is grey, because white would not show.
+    &.nav-pills-sheet {
+        --bs-nav-pills-link-active-bg: var(--bs-light-bg-subtle);
+    }
+}
+
+.sidebar {
+    @media (min-width: 992px) {
+        position: sticky;
+        top: 1rem;
+        flex: none;
+        width: 14rem;
+        height: calc(100vh - 2rem);
+        overflow-y: auto;
+    }
+}
+
+.sheet {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: calc(100vh - 2rem);
+
+    @media (max-width: 991.98px) {
+        min-height: 0;
+        border-radius: 1.5rem;
+    }
+}
+
+.steps {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: clamp(0.6875rem, 2.9vw, 0.8125rem);
+    line-height: 1.25;
+    text-align: center;
+
+    li {
+        position: relative;
+        overflow-wrap: anywhere;
+    }
+
+    li + li::before {
+        content: '';
+        position: absolute;
+        top: 0.8rem;
+        right: 50%;
+        width: 100%;
+        height: 0.25rem;
+        background-color: var(--bs-border-color);
+    }
+
+    li.done + li.done::before {
+        background-color: $olive;
+    }
+
+    span {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.85rem;
+        height: 1.85rem;
+        margin: 0 auto 0.4rem;
+        border-radius: 50%;
+        background-color: var(--bs-border-color);
+    }
+
+    .done span {
+        background-color: $olive;
+        color: $white;
+    }
+}
+
+.chart {
+    height: 18rem;
+}
+
+
+@media (min-width: 992px) {
+    .min-vh-frame {
+        min-height: calc(100vh - 1rem);
+    }
+}
+
+.text-pre-line {
+    white-space: pre-line;
+}
+
+// The six digits of an authenticator app.
+.form-control-code {
+    font-family: var(--bs-font-monospace);
+    font-size: 1.5rem;
+    letter-spacing: 0.4em;
+    text-align: center;
+}
+
+// Bootstrap stretches everything in a vstack, which is wrong for a button unless it has w-100.
+.vstack > .btn:not(.w-100) {
+    align-self: flex-start;
+}
+
+// Grey buttons would vanish on the grey wall.
+.sidebar,
+.on-wall {
+    --po-quiet: var(--po-sheet);
+}
+
+// A tap answers at once: buttons give a little, and pictures lean in.
+.btn:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.btn:disabled {
+    pointer-events: auto;
+    cursor: not-allowed;
+}
+
+.arch-button {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    cursor: pointer;
+
+    &.arch {
+        background-color: $olive;
+    }
+
+    // White product photos take the olive of the arch instead of showing as a white block.
+    img[src*='tote-bag'] {
+        mix-blend-mode: multiply;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--po-focus);
+        outline-offset: 3px;
+    }
+}
+
+.arch-label {
+    position: absolute;
+    inset: auto 0.5rem 0.75rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 0.875rem;
+    background-color: $white;
+    color: $navy;
+    font-size: 0.875rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.slogan {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+}
+
+.demo-stepper {
+    width: 7.5rem;
+
+    @media (min-width: 576px) {
+        width: 9rem;
+    }
+}
+
+// The line stays thin, but the area to drag is as high as a button.
+.form-range {
+    height: 2.75rem;
+}
+
+label[for],
+.form-range,
+.form-check-input:not(:disabled) {
+    cursor: pointer;
+}
+
+// Keeps its line when empty, so the button above does not jump.
+.demo-message {
+    min-height: 1.5em;
+}
+
+#demo-buyer,
+#demo-seller {
+    scroll-margin-top: 1rem;
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--po-focus);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .btn,
+    .arch-button img {
+        transition-duration: 180ms;
+        transition-timing-function: ease-out;
+    }
+
+    .btn {
+        transition-property: transform, color, background-color, border-color, box-shadow;
+    }
+
+    .arch-button img {
+        transition-property: transform;
+    }
+
+    .arch-button:hover img,
+    .arch-button:focus-visible img {
+        transform: scale(1.06);
+    }
+
+    .arch-row .arch-button {
+        transition: translate 180ms ease-out;
+
+        &:hover,
+        &:focus-visible {
+            translate: 0 -0.75rem;
+        }
+    }
+
+    .btn-next:hover .bi-arrow-right {
+        transform: translateX(3px);
+    }
+
+    .btn-next .bi-arrow-right {
+        transition: transform 180ms ease-out;
+    }
+
+    .order-in,
+    .card-bar {
+        animation: arrive 240ms ease-out;
+    }
+}
+
+@keyframes arrive {
+    from {
+        transform: translateY(0.75rem);
+        opacity: 0;
+    }
+}
