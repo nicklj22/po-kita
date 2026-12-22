@@ -55,7 +55,7 @@
         <x-store-header :store="$batch->store" />
 
         @if (session('status') === 'order-placed')
-            <flux:callout icon="check-circle" :heading="__('Order placed')" :text="__('Save the order link below. It is the only way back to this page.')" />
+            <flux:callout icon="check-circle" :heading="__('Order placed')" :text="__('Save the order link below. If you lose it, your order code and WhatsApp number bring you back here.')" />
         @elseif (session('status') === 'proof-sent')
             <flux:callout icon="check-circle" :heading="__('Proof sent')" :text="__('The seller checks your transfer and confirms the payment on this page.')" />
         @endif
