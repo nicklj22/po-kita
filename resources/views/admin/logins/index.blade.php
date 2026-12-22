@@ -19,7 +19,7 @@
 
         @if ($records->isEmpty())
             @if ($user || $ip !== '')
-                <flux:callout icon="arrow-right-end-on-rectangle" :heading="__('No logins recorded for this')" :text="__('Sign-ups and logins from before the login history was added are not recorded.')" />
+                <flux:callout icon="arrow-right-end-on-rectangle" :heading="$user ? __('No logins recorded for this account') : __('No logins recorded for this IP address')" :text="__('Sign-ups and logins from before the login history was added are not recorded.')" />
             @else
                 <flux:callout icon="arrow-right-end-on-rectangle" :heading="__('No logins recorded yet')" :text="__('Each sign-up and login shows up here as it happens.')" />
             @endif
@@ -29,12 +29,16 @@
                     <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 p-4">
                         <div class="min-w-0 flex-1 basis-64">
                             <div class="flex flex-wrap items-center gap-2">
-                                <flux:link :href="route('admin.logins.index', ['user' => $record->user])" class="inline-flex min-h-11 items-center font-medium" wire:navigate>{{ $record->user->name }}</flux:link>
-                                @if ($record->user->isAdmin())
+                                @if ($record->user)
+                                    <flux:link :href="route('admin.logins.index', ['user' => $record->user])" class="inline-flex min-h-11 items-center font-medium" wire:navigate>{{ $record->user->name }}</flux:link>
+                                @else
+                                    <flux:text variant="strong" class="font-medium">{{ __('Deleted account') }}</flux:text>
+                                @endif
+                                @if ($record->user?->isAdmin())
                                     <flux:badge size="sm">{{ __('Admin') }}</flux:badge>
                                 @endif
                             </div>
-                            <flux:text class="break-words">{{ $record->user->email }}</flux:text>
+                            <flux:text class="break-words">{{ $record->user->email ?? $record->email }}</flux:text>
                             <flux:text>
                                 {{ $record->type->label() }}
                                 · <span title="{{ $record->user_agent }}">{{ $record->device() }}</span>

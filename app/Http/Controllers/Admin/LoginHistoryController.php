@@ -16,7 +16,8 @@ class LoginHistoryController extends Controller
      */
     public function __invoke(Request $request): View
     {
-        $user = User::find($request->integer('user'));
+        // Without this an account that is gone would list everyone's logins.
+        $user = $request->filled('user') ? User::findOrFail($request->integer('user')) : null;
         $ip = is_string($request->query('ip')) ? trim($request->query('ip')) : '';
 
         return view('admin.logins.index', [

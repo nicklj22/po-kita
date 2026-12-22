@@ -4,8 +4,10 @@ use App\Concerns\ProfileValidationRules;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -60,7 +62,12 @@ new #[Title('Profile settings')] class extends Component {
             return;
         }
 
-        $user->sendEmailVerificationNotification();
+        $this->resetErrorBag('email');
+
+        // The address may belong to someone else until it is verified, so it cannot be flooded from here.
+        if (! RateLimiter::attempt('verify-email:'.$user->id, 6, fn () => $user->sendEmailVerificationNotification())) {
+            throw ValidationException::withMessages(['email' => __('Too many verification emails. Wait a minute, then try again.')]);
+        }
 
         Session::flash('status', 'verification-link-sent');
     }

@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
 
 function signUpFrom(string $ip, string $email, string $password = 'password'): TestResponse
@@ -58,4 +59,23 @@ test('sign-ups sent back with a mistake do not count toward the limit', function
     }
 
     expect(User::count())->toBe(5);
+});
+
+test('sign-ups sent at the same moment are counted before the account exists', function () {
+    // The count the sixth of six simultaneous requests finds: all five others are counted, none has an account yet.
+    foreach (range(1, 5) as $n) {
+        RateLimiter::hit('sign-up:203.0.113.5', 3600);
+    }
+
+    signUpFrom('203.0.113.5', 'seller6@example.com')->assertSessionHasErrors('email');
+
+    expect(User::count())->toBe(0);
+});
+
+test('a sign-up still works when the verification email cannot be sent', function () {
+    config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+
+    signUpFrom('203.0.113.5', 'seller@example.com')->assertRedirect(route('dashboard'));
+
+    expect(User::where('email', 'seller@example.com')->exists())->toBeTrue();
 });

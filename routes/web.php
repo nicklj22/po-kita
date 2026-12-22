@@ -31,16 +31,9 @@ use App\Http\Controllers\PublicStoreController;
 use App\Http\Controllers\StoreController;
 use App\Http\Middleware\RedirectOldLinks;
 use Illuminate\Support\Facades\Route;
-use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 
 Route::view('/', 'welcome')->name('home');
 Route::post('locale', LocaleController::class)->name('locale.update');
-
-// Fortify's sign-up route, again with a limit on new accounts per IP address. This file loads after
-// Fortify's routes, so this definition replaces Fortify's own.
-Route::post('register', [RegisteredUserController::class, 'store'])
-    ->middleware(['guest:'.config('fortify.guard'), 'throttle:register'])
-    ->name('register.store');
 
 Route::middleware(RedirectOldLinks::class)->group(function () {
     Route::get('stores/{store:slug}', PublicStoreController::class)->name('stores.public');
