@@ -44,6 +44,20 @@ test('the seeder can run twice without duplicating data', function () {
     expect([User::count(), Order::count(), Payment::count()])->toBe($counts);
 });
 
+test('the demo data can be replaced without touching the accounts of real people', function () {
+    $person = User::factory()->create(['email' => 'someone@example.com']);
+    $this->seed();
+    $orders = Order::count();
+
+    User::whereLike('email', '%@pokita.test')->delete();
+    $this->seed();
+
+    expect($person->fresh()?->only('name', 'email', 'password'))->toBe($person->only('name', 'email', 'password'))
+        ->and($person->loginRecords()->count())->toBe(0)
+        ->and(User::count())->toBe(7)
+        ->and(Order::count())->toBe($orders);
+});
+
 test('the demo data covers every status in use', function () {
     $this->seed();
 
