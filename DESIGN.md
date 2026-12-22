@@ -276,7 +276,8 @@ An inner corner is always smaller than the corner around it. The order summary i
 - **Status chip:** always a word, never only a color.
 - **Orders table (seller):** codes and amounts in DM Mono, amounts right-aligned, rows at least 52px high.
 - **Focus:** a 3px Space Indigo ring with a 2px gap; white in the window and in dark mode.
-- **Motion:** 180ms ease-out, only for changes the user causes. On the home page, the arches rise once, in 500ms. Prices, forms and tables never animate. With reduced motion on, nothing moves.
+- **Motion:** 180ms ease-out, only for changes the user causes. Buttons give a little when pressed, pictures lean in, and a number that a tap changed pops once. On the home page, the arches rise once, in 500ms. Nothing loops. With reduced motion on, nothing moves.
+- **Example PO (home page):** a working order form beside the seller's recap. Tapping an arch puts that product in the cart, and each feature has a button that shows it in the example. It says that it is an example, and nothing is sent or saved.
 
 ### In Bootstrap
 

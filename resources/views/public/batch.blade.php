@@ -38,7 +38,12 @@
                 @if ($batch->closes_at->isFuture() && in_array($batch->status, [BatchStatus::Draft, BatchStatus::Open], true))
                     <p>
                         @if ($batch->isAcceptingOrders())
-                            <strong>{{ __('Closes in :time.', ['time' => $batch->closes_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'skip' => ['month', 'week']])]) }}</strong>
+                            @php($left = (int) now()->diffInSeconds($batch->closes_at))
+                            @if ($left < 86400)
+                                <strong role="timer">{!! __('Closes in :time.', ['time' => '<span class="font-monospace" data-countdown="'.$left.'">'.gmdate('H:i:s', $left).'</span>']) !!}</strong>
+                            @else
+                                <strong>{{ __('Closes in :time.', ['time' => $batch->closes_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'skip' => ['month', 'week']])]) }}</strong>
+                            @endif
                         @endif
                         {{ __('Orders close :date.', ['date' => datetime_wib($batch->closes_at)]) }}
                     </p>
@@ -58,5 +63,17 @@
         @endif
 
         <livewire:batch-cart :batch="$batch" />
+    </div>
+
+    <div class="modal fade" id="photo" tabindex="-1" aria-labelledby="photo-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h2 id="photo-title" class="modal-title"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
+                </div>
+                <div class="modal-body pt-0"><img alt="" class="w-100 rounded-4 ratio-1x1 object-fit-cover"></div>
+            </div>
+        </div>
     </div>
 </x-layouts::public>

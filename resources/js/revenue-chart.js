@@ -18,9 +18,10 @@ export function renderRevenueChart(canvas) {
         return;
     }
 
-    const days = JSON.parse(canvas.dataset.revenueChart);
+    const allDays = JSON.parse(canvas.dataset.revenueChart);
+    let days = allDays;
 
-    new Chart(canvas, {
+    const chart = new Chart(canvas, {
         type: 'bar',
         data: {
             labels: days.map((day) => day.label),
@@ -53,6 +54,22 @@ export function renderRevenueChart(canvas) {
                 },
             },
         },
+    });
+
+    const show = (count) => {
+        days = allDays.slice(-count);
+        chart.data.labels = days.map((day) => day.label);
+        chart.data.datasets[0].data = days.map((day) => day.amount);
+        chart.update();
+    };
+
+    document.querySelectorAll('input[name="revenue-range"]').forEach((input) => {
+        input.addEventListener('change', () => show(Number(input.value)));
+
+        // The chart loads late, so a range may already be chosen.
+        if (input.checked) {
+            show(Number(input.value));
+        }
     });
 }
 

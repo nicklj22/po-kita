@@ -253,3 +253,29 @@ test('a mistyped year is refused before it reaches the database', function () {
 
     expect(Batch::count())->toBe(1);
 });
+
+test('the batches page offers a status filter only when statuses differ', function () {
+    Batch::factory()->for($this->store)->count(2)->create();
+
+    $this->get(route('batches.index'))->assertDontSee('Filter by status');
+
+    Batch::factory()->for($this->store)->open()->create();
+
+    $this->get(route('batches.index'))
+        ->assertSee('Filter by status')
+        ->assertSeeInOrder(['All', '3', 'Draft', '2', 'Open', '1'])
+        ->assertDontSee("status = 'closed'", false);
+});
+
+test('the batch form has a down payment example', function () {
+    $this->get(route('batches.create'))
+        ->assertOk()
+        ->assertSee('buyers pay :now now', false);
+});
+
+test('the file field on the store page can preview the chosen file', function () {
+    $this->get(route('store.edit'))
+        ->assertOk()
+        ->assertSee('Preview of the chosen image')
+        ->assertSee('URL.revokeObjectURL', false);
+});

@@ -71,7 +71,7 @@
                                 :submit="__('Reject proof')"
                                 color="danger"
                             >
-                                <x-textarea name="reason" :label="__('Reason')" rows="3" maxlength="255" required />
+                                <x-textarea :id="'reason-'.$payment->id" name="reason" :label="__('Reason')" rows="3" maxlength="255" required />
                                 <p>{{ __('The buyer sees your reason on their tracking page and can upload a new proof.') }}</p>
                             </x-modal>
                         </li>

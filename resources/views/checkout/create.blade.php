@@ -111,9 +111,9 @@
                    
                     />
 
-                    @error('items')
+                    @if ($message = $errors->first('items') ?: $errors->first('items.*'))
                         <x-notice color="danger" icon="x-circle" :heading="$message" />
-                    @enderror
+                    @endif
 
                     <div class="d-grid gap-2">
                         <button type="submit" class="btn btn-primary btn-lg">{{ __('Place order') }}</button>

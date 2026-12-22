@@ -2,6 +2,10 @@
 
 Newest first. Each entry: what was decided, and why.
 
+## 2026-12: a working example PO on the home page
+
+Visitors can order as a buyer and see the seller's recap change, instead of only reading about it. It runs in the browser (`resources/js/demo.js`) and saves nothing. Turned down: moving backgrounds and scroll effects, which look busy but explain nothing.
+
 ## 2026-12: Bootstrap 5 instead of Flux UI and Tailwind
 
 The course teaches Bootstrap with Laravel (session 3) and uses it in the Blade session. The project should show Laravel, so the front end uses plain Blade components and classes that the whole class can read. Flux and Tailwind were removed, not kept beside it: two libraries would fight over the same styles.

@@ -158,7 +158,7 @@ new class extends Component {
         </div>
     </template>
 
-    <div class="row row-cols-2 row-cols-md-3 g-3">
+    <div @class(['row row-cols-md-3 g-3', 'row-cols-1' => $this->products->count() === 1, 'row-cols-2' => $this->products->count() !== 1])>
         @forelse ($this->products as $product)
             @php
                 $remaining = $product->remainingQuota();
@@ -170,7 +170,9 @@ new class extends Component {
                     <div class="card-body d-flex flex-column gap-2 p-2 p-md-3">
                         <div @class(['arch d-flex align-items-center justify-content-center', 'opacity-50' => $remaining === 0])>
                             @if ($product->imageUrl())
-                                <img src="{{ $product->imageUrl() }}" alt="" loading="lazy">
+                                <button type="button" class="arch-button w-100 h-100" data-bs-toggle="modal" data-bs-target="#photo" data-photo="{{ $product->imageUrl() }}" data-name="{{ $product->name }}" aria-label="{{ __('Show a larger photo of :name', ['name' => $product->name]) }}">
+                                    <img src="{{ $product->imageUrl() }}" alt="" width="600" height="600" loading="lazy">
+                                </button>
                             @else
                                 <i class="bi bi-bag fs-1" aria-hidden="true"></i>
                             @endif
@@ -234,7 +236,7 @@ new class extends Component {
                 <div class="card-body d-flex align-items-center justify-content-between gap-3 py-2 ps-4 pe-2">
                     <div class="lh-sm">
                         <p class="font-monospace small text-body-secondary">{{ trans_choice('{1} :count item|[2,*] :count items', $itemCount, ['count' => $itemCount]) }}</p>
-                        <p class="fw-bold fs-5">{{ rupiah($lines->sum(fn ($line) => $line['unit_price'] * $line['qty'])) }}</p>
+                        <p class="fw-bold fs-5" data-bump>{{ rupiah($lines->sum(fn ($line) => $line['unit_price'] * $line['qty'])) }}</p>
                     </div>
 
                     <x-next-link href="{{ route('checkout.create', $batch) }}">{{ __('Checkout') }}</x-next-link>

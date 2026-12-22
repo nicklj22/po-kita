@@ -1,4 +1,5 @@
 import * as bootstrap from 'bootstrap';
+import './demo.js';
 
 // Livewire pages open and close Bootstrap's modals from their own scripts.
 window.bootstrap = bootstrap;
@@ -65,6 +66,43 @@ const canvases = document.querySelectorAll('canvas[data-revenue-chart]');
 if (canvases.length > 0) {
     import('./revenue-chart.js').then(({ renderRevenueChart }) => canvases.forEach(renderRevenueChart));
 }
+
+// A small pop on a number that just changed, so the eye finds what a tap did.
+window.bump = (element) => {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        element.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'ease-out' });
+    }
+};
+
+// The cart is drawn by the server, so watch its numbers instead.
+new MutationObserver((changes) => {
+    changes.map((change) => change.target.parentElement?.closest('[data-bump]')).forEach((element) => element && window.bump(element));
+}).observe(document.documentElement, { characterData: true, subtree: true });
+
+// One dialog shows whichever product photo was tapped.
+document.getElementById('photo')?.addEventListener('show.bs.modal', ({ currentTarget, relatedTarget }) => {
+    const { photo, name } = relatedTarget.dataset;
+
+    currentTarget.querySelector('img').src = photo;
+    currentTarget.querySelector('img').alt = name;
+    currentTarget.querySelector('.modal-title').textContent = name;
+});
+
+// On the last day the closing time counts down. It counts from the server's remaining seconds, because a phone's clock can be wrong.
+document.querySelectorAll('[data-countdown]').forEach((element) => {
+    const end = performance.now() + Number(element.dataset.countdown) * 1000;
+
+    const timer = setInterval(() => {
+        const seconds = Math.max(0, Math.round((end - performance.now()) / 1000));
+
+        element.textContent = [seconds / 3600, (seconds / 60) % 60, seconds % 60].map((part) => String(Math.floor(part)).padStart(2, '0')).join(':');
+
+        if (seconds === 0) {
+            clearInterval(timer);
+            setTimeout(() => window.location.reload(), 1500);
+        }
+    }, 1000);
+});
 
 // Livewire pages say "saved" with $this->dispatch('toast', text: '…').
 window.addEventListener('toast', ({ detail }) => {

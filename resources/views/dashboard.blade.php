@@ -3,6 +3,14 @@
 @php
     $monthRevenue = $revenueDays->sum('amount');
     $paidDays = $revenueDays->where('amount', '>', 0)->reverse();
+    $weekDays = $revenueDays->take(-7)->values();
+    $weekRevenue = $weekDays->sum('amount');
+    $monthSummary = $monthRevenue > 0
+        ? __(':amount received from :from to :to.', ['amount' => rupiah($monthRevenue), 'from' => $revenueDays->first()['label'], 'to' => $revenueDays->last()['label']])
+        : __('No payments received in the last 30 days.');
+    $weekSummary = $weekRevenue > 0
+        ? __(':amount received from :from to :to.', ['amount' => rupiah($weekRevenue), 'from' => $weekDays->first()['label'], 'to' => $weekDays->last()['label']])
+        : __('No payments received in the last 7 days.');
     $newOrdersHeading = trans_choice('{1} 1 new order in the last 24 hours|[2,*] :count new orders in the last 24 hours', $newOrderCount);
 @endphp
 
@@ -119,48 +127,57 @@
             @endif
         </section>
 
-        <section class="vstack gap-3" aria-labelledby="revenue-heading">
-            <div>
-                <h2 id="revenue-heading">{{ __('Revenue per day, last 30 days') }}</h2>
-                <p class="text-body-secondary">
-                    {{ $monthRevenue > 0
-                        ? __(':amount received from :from to :to.', ['amount' => rupiah($monthRevenue), 'from' => $revenueDays->first()['label'], 'to' => $revenueDays->last()['label']])
-                        : __('No payments received in the last 30 days.') }}
-                </p>
+        <section class="vstack gap-3" aria-labelledby="revenue-heading" x-data="{ range: '30' }">
+            <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+                <div>
+                    <h2 id="revenue-heading" x-text="range === '7' ? @js(__('Revenue per day, last 7 days')) : @js(__('Revenue per day, last 30 days'))">{{ __('Revenue per day, last 30 days') }}</h2>
+                    <p class="text-body-secondary" aria-live="polite" x-text="range === '7' ? @js($weekSummary) : @js($monthSummary)">{{ $monthSummary }}</p>
+                </div>
+
+                @if ($monthRevenue > 0)
+                    <div class="btn-group" role="group" aria-label="{{ __('Chart range') }}">
+                        @foreach (['7' => __('7 days'), '30' => __('30 days')] as $days => $name)
+                            <input type="radio" class="btn-check" name="revenue-range" id="revenue-range-{{ $days }}" value="{{ $days }}" x-model="range" autocomplete="off" @checked($days === 30)>
+                            <label class="btn btn-light px-3" x-bind:class="range === '{{ $days }}' && 'btn-dark'" for="revenue-range-{{ $days }}">{{ $name }}</label>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             @if ($monthRevenue > 0)
-                <div class="chart">
-                    <canvas
-                        data-revenue-chart="{{ $revenueDays->toJson() }}"
-                        role="img"
-                        aria-label="{{ __('Bar chart of revenue per day. The daily amounts are listed below the chart.') }}"
-                    ></canvas>
-                </div>
-
-                <details>
-                    <summary class="py-2 fw-bold">{{ __('Show the daily amounts') }}</summary>
-
-                    <div class="col-md-6">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">{{ __('Day') }}</th>
-                                    <th scope="col" class="text-end">{{ __('Received') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($paidDays as $day)
-                                    <tr>
-                                        <td>{{ $day['long'] }}</td>
-                                        <td class="font-monospace text-end">{{ rupiah($day['amount']) }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                <div x-show="range === '30' || @js($weekRevenue > 0)">
+                    <div class="chart">
+                        <canvas
+                            data-revenue-chart="{{ $revenueDays->toJson() }}"
+                            role="img"
+                            aria-label="{{ __('Bar chart of revenue per day. The daily amounts are listed below the chart.') }}"
+                        ></canvas>
                     </div>
-                    <p class="text-body-secondary">{{ __('Days with no payments are left out.') }}</p>
-                </details>
+
+                    <details>
+                        <summary class="py-2 fw-bold">{{ __('Show the daily amounts') }}</summary>
+
+                        <div class="col-md-6">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">{{ __('Day') }}</th>
+                                        <th scope="col" class="text-end">{{ __('Received') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($paidDays as $day)
+                                        <tr @if ($day['date'] < $weekDays->first()['date']) x-show="range === '30'" @endif>
+                                            <td>{{ $day['long'] }}</td>
+                                            <td class="font-monospace text-end">{{ rupiah($day['amount']) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-body-secondary">{{ __('Days with no payments are left out.') }}</p>
+                    </details>
+                </div>
             @endif
         </section>
     </div>

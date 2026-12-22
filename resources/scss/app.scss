@@ -14,6 +14,7 @@ $line: #7b808d;
 $brick: #af2c1f;
 
 @use 'bootstrap/scss/bootstrap' with (
+    $enable-negative-margins: true,
     // Orange is the next step, so it is Bootstrap's "primary". Bootstrap then puts navy text on it by itself.
     $primary: $orange,
     $secondary: $olive,
@@ -440,6 +441,7 @@ summary:focus-visible {
 // A sales receipt that tears between the total and what to pay now.
 .ticket-tear {
     position: relative;
+    overflow: visible;
     margin: 0;
     border: 0;
     border-top: 2px dashed $line;
@@ -650,11 +652,145 @@ summary:focus-visible {
 }
 
 // Grey buttons would vanish on the grey wall.
-.sidebar {
+.sidebar,
+.on-wall {
     --po-quiet: var(--po-sheet);
 }
 
-// Leaves room for the name of the variant on a phone.
-.input-group > .variant-price {
-    flex: 0 1 6.5rem;
+// A tap answers at once: buttons give a little, and pictures lean in.
+.btn:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.btn:disabled {
+    pointer-events: auto;
+    cursor: not-allowed;
+}
+
+.arch-button {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    cursor: pointer;
+
+    &.arch {
+        background-color: $olive;
+    }
+
+    // White product photos take the olive of the arch instead of showing as a white block.
+    img[src*='tote-bag'] {
+        mix-blend-mode: multiply;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--po-focus);
+        outline-offset: 3px;
+    }
+}
+
+.arch-label {
+    position: absolute;
+    inset: auto 0.5rem 0.75rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 0.875rem;
+    background-color: $white;
+    color: $navy;
+    font-size: 0.875rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.slogan {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+}
+
+.demo-stepper {
+    width: 7.5rem;
+
+    @media (min-width: 576px) {
+        width: 9rem;
+    }
+}
+
+// The line stays thin, but the area to drag is as high as a button.
+.form-range {
+    height: 2.75rem;
+}
+
+label[for],
+.form-range,
+.form-check-input:not(:disabled) {
+    cursor: pointer;
+}
+
+// Keeps its line when empty, so the button above does not jump.
+.demo-message {
+    min-height: 1.5em;
+}
+
+#demo-buyer,
+#demo-seller {
+    scroll-margin-top: 1rem;
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--po-focus);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .btn,
+    .arch-button img {
+        transition-duration: 180ms;
+        transition-timing-function: ease-out;
+    }
+
+    .btn {
+        transition-property: transform, color, background-color, border-color, box-shadow;
+    }
+
+    .arch-button img {
+        transition-property: transform;
+    }
+
+    .arch-button:hover img,
+    .arch-button:focus-visible img {
+        transform: scale(1.06);
+    }
+
+    .arch-row .arch-button {
+        transition: translate 180ms ease-out;
+
+        &:hover,
+        &:focus-visible {
+            translate: 0 -0.75rem;
+        }
+    }
+
+    .btn-next:hover .bi-arrow-right {
+        transform: translateX(3px);
+    }
+
+    .btn-next .bi-arrow-right {
+        transition: transform 180ms ease-out;
+    }
+
+    .order-in,
+    .card-bar {
+        animation: arrive 240ms ease-out;
+    }
+}
+
+@keyframes arrive {
+    from {
+        transform: translateY(0.75rem);
+        opacity: 0;
+    }
 }
