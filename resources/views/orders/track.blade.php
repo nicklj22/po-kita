@@ -264,6 +264,13 @@
             <flux:text>{{ __('Bookmark this page or send the link to yourself. Anyone with the link can see this order.') }}</flux:text>
         </section>
 
+        @if ($events->isNotEmpty())
+            <section class="card px-5 pt-5 pb-2" aria-labelledby="history-heading">
+                <flux:heading size="lg" level="2" id="history-heading">{{ __('Order history') }}</flux:heading>
+                <x-order-timeline :events="$events" />
+            </section>
+        @endif
+
         <section class="card p-5" aria-labelledby="delivery-heading">
             <flux:heading size="lg" level="2" id="delivery-heading">{{ __('Delivery') }}</flux:heading>
 

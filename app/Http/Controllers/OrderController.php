@@ -19,6 +19,7 @@ class OrderController extends Controller
         return view('orders.show', [
             'order' => $order->load(['batch', 'items']),
             'payments' => $order->payments()->oldest()->oldest('id')->get(),
+            'events' => $order->events()->with('user')->latest('created_at')->latest('id')->get(),
         ]);
     }
 
