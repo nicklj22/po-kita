@@ -10,7 +10,8 @@
     $link = URL::signedRoute('orders.track', $order);
     $amountDue = $order->amountDue();
     $due = $order->duePayment();
-    $stopped = $order->fulfillment_status === FulfillmentStatus::Cancelled || $batch->status === BatchStatus::Cancelled;
+    $expired = $order->payment_status === PaymentStatus::Expired;
+    $stopped = $order->fulfillment_status === FulfillmentStatus::Cancelled || $batch->status === BatchStatus::Cancelled || $expired;
     $waitingProof = $order->payments->first(fn ($payment) => $payment->status === PaymentAttemptStatus::Pending);
     $lastAttempt = $order->payments->sortByDesc('id')->first();
     $rejectedProof = $lastAttempt?->status === PaymentAttemptStatus::Rejected ? $lastAttempt : null;
@@ -21,6 +22,7 @@
     $nextStep = match (true) {
         $order->fulfillment_status === FulfillmentStatus::Cancelled => __('This order was cancelled.'),
         $batch->status === BatchStatus::Cancelled => __('This PO was cancelled. The seller will contact you about your order.'),
+        $expired => __('This order expired because it was not paid in time.'),
         $paymentsPaused => __('This store is not taking payments right now.'),
         $waitingProof !== null => __('The seller is checking your transfer proof.'),
         $order->payment_status === PaymentStatus::Unpaid && $order->dp_amount > 0 => __('Pay the :amount down payment to confirm your order.', ['amount' => rupiah($order->dp_amount)]),
@@ -66,7 +68,12 @@
                     <flux:callout variant="danger" icon="x-circle" :heading="$message" />
                 @enderror
 
-                @if ($paymentsPaused)
+                @if ($expired && $order->fulfillment_status !== FulfillmentStatus::Cancelled)
+                    <flux:text>{{ __('Don\'t send money for it. Its items went back on sale.') }}</flux:text>
+                    @if ($batch->isAcceptingOrders())
+                        <flux:button variant="primary" class="h-11! w-full" :href="route('batches.public', $batch)">{{ __('Order again') }}</flux:button>
+                    @endif
+                @elseif ($paymentsPaused)
                     <flux:text>{{ __('Don\'t send money for this order until this page shows the payment options again.') }}</flux:text>
                     @if ($waitingProof)
                         <flux:text>{{ __('Your transfer proof from :date is still waiting for the seller.', ['date' => datetime_wib($waitingProof->created_at)]) }}</flux:text>
@@ -76,6 +83,10 @@
                 @elseif ($due)
                     @if ($rejectedProof)
                         <flux:callout icon="exclamation-triangle" :heading="__('The seller rejected your last proof')" :text="$rejectedProof->rejection_reason" />
+                    @endif
+
+                    @if ($order->payment_status === PaymentStatus::Unpaid && $order->fulfillment_status === FulfillmentStatus::Pending && $order->payment_due_at)
+                        <flux:text>{{ __('Pay or send your proof before :date. After that the order expires and its items go back on sale.', ['date' => datetime_wib($order->payment_due_at)]) }}</flux:text>
                     @endif
 
                     <div class="space-y-3">

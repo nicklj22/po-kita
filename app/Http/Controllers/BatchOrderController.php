@@ -13,6 +13,8 @@ class BatchOrderController extends Controller
     {
         $filters = array_filter($request->only(['payment', 'fulfillment', 'search']), is_string(...));
 
+        $batch->expireOverdueOrders();
+
         $orders = $batch->orders()
             ->filter($filters)
             ->with('items')

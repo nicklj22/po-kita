@@ -48,6 +48,7 @@ class BatchRequest extends FormRequest
                 'min:1',
                 $this->input('dp_type') === DpType::Percent->value ? 'max:100' : 'max:100000000',
             ],
+            'payment_window_hours' => ['nullable', 'integer', 'min:1', 'max:168'],
         ];
     }
 
@@ -64,6 +65,7 @@ class BatchRequest extends FormRequest
             'closes_at' => __('closing time'),
             'dp_type' => __('down payment'),
             'dp_value' => __('down payment amount'),
+            'payment_window_hours' => __('time to pay'),
         ];
     }
 

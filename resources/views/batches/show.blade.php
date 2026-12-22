@@ -62,7 +62,12 @@
 
         <section class="space-y-3">
             <flux:heading size="lg" level="2">{{ __('Status') }}</flux:heading>
-            <flux:text>{{ __('Down payment: :dp.', ['dp' => $downPayment]) }}</flux:text>
+            <flux:text>
+                {{ __('Down payment: :dp.', ['dp' => $downPayment]) }}
+                {{ $batch->payment_window_hours === null
+                    ? __('Unpaid orders do not expire.')
+                    : trans_choice('{1} Unpaid orders expire after 1 hour.|[2,*] Unpaid orders expire after :count hours.', $batch->payment_window_hours) }}
+            </flux:text>
 
             @if ($status !== $batch->status)
                 <flux:text>{{ __('Its closing time has passed, so buyers can no longer order.') }}</flux:text>

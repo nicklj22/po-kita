@@ -12,6 +12,8 @@ class OrderTrackingController extends Controller
      */
     public function __invoke(Order $order): View
     {
+        $order->expireIfOverdue();
+
         return view('orders.track', [
             'order' => $order->load('batch.store.paymentMethods', 'batch.store.user', 'items', 'payments'),
         ]);

@@ -84,11 +84,15 @@ class Payment extends Model
     }
 
     /**
+     * Locks the order first, the same order as recordPayment(), and gives the buyer time to send a new proof.
+     *
      * @return bool false when the proof was already approved or rejected, for example in another tab
      */
     public function reject(User $seller, string $reason): bool
     {
         return DB::transaction(function () use ($seller, $reason) {
+            $order = Order::query()->lockForUpdate()->findOrFail($this->order_id);
+
             if (self::query()->lockForUpdate()->findOrFail($this->id)->status !== PaymentAttemptStatus::Pending) {
                 return false;
             }
@@ -97,6 +101,8 @@ class Payment extends Model
             $this->rejection_reason = $reason;
             $this->verified_by = $seller->id;
             $this->save();
+
+            $order->restartPaymentWindow();
 
             return true;
         });

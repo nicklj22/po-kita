@@ -61,10 +61,7 @@ test('the demo data can be replaced without touching the accounts of real people
 test('the demo data covers every status in use', function () {
     $this->seed();
 
-    // Nothing marks an order Expired yet.
-    $paymentStatuses = array_values(array_filter(PaymentStatus::cases(), fn ($status) => $status !== PaymentStatus::Expired));
-
-    expect(Order::pluck('payment_status')->unique()->values()->all())->toEqualCanonicalizing($paymentStatuses)
+    expect(Order::pluck('payment_status')->unique()->values()->all())->toEqualCanonicalizing(PaymentStatus::cases())
         ->and(Order::pluck('fulfillment_status')->unique()->values()->all())->toEqualCanonicalizing(FulfillmentStatus::cases())
         // Only payments from before every payment was a transfer can be Failed.
         ->and(Payment::pluck('status')->unique()->values()->all())->toEqualCanonicalizing([PaymentAttemptStatus::Pending, PaymentAttemptStatus::Paid, PaymentAttemptStatus::Rejected])

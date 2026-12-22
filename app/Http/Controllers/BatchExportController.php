@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\BatchStatus;
 use App\Enums\FulfillmentStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Batch;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -39,6 +40,8 @@ class BatchExportController extends Controller
                 ? Pdf::loadView('exports.recap', ['batch' => $batch, 'recap' => $recap])->download($fileName)
                 : $this->excel($fileName, ...$this->recapRows($recap));
         }
+
+        $batch->expireOverdueOrders();
 
         $orders = $batch->orders()->filter(array_filter($request->only(['payment', 'fulfillment', 'search']), is_string(...)))->with('items')->oldest('id')->get()
             ->each(fn (Order $order) => $order->setRelation('batch', $batch));
@@ -109,11 +112,12 @@ class BatchExportController extends Controller
     }
 
     /**
-     * What the buyer still has to pay: nothing once the order or its PO is cancelled, so the column adds up.
+     * What the buyer still has to pay: nothing once the order or its PO is cancelled, or the order expired, so the column adds up.
      */
     private function amountOwed(Order $order): int
     {
         return $order->fulfillment_status === FulfillmentStatus::Cancelled || $order->batch->status === BatchStatus::Cancelled
+            || $order->payment_status === PaymentStatus::Expired
             ? 0
             : max($order->amountDue(), 0);
     }

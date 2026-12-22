@@ -1,4 +1,5 @@
 @use('App\Enums\FulfillmentStatus')
+@use('App\Enums\PaymentStatus')
 @props(['order'])
 
 @php
@@ -6,8 +7,8 @@
     $current = array_search($order->fulfillment_status, $steps, true);
 @endphp
 
-{{-- A cancelled order has no place in the steps; its badge says so. --}}
-@if ($current !== false)
+{{-- A cancelled or expired order has no place in the steps; its badge says so. --}}
+@if ($current !== false && $order->payment_status !== PaymentStatus::Expired)
     <ol class="grid grid-cols-5" aria-label="{{ __('Order progress') }}">
         @foreach ($steps as $index => $step)
             <li class="relative flex flex-col items-center gap-1.5 text-center" @if ($index === $current) aria-current="step" @endif>

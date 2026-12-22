@@ -46,8 +46,7 @@
 
                 <flux:select name="payment" :label="__('Payment')">
                     <flux:select.option value="">{{ __('Any payment') }}</flux:select.option>
-                    {{-- No order can expire until unpaid orders get a payment deadline, so Expired would always match nothing. --}}
-                    @foreach (array_filter(PaymentStatus::cases(), fn ($status) => $status !== PaymentStatus::Expired) as $status)
+                    @foreach (PaymentStatus::cases() as $status)
                         <flux:select.option :value="$status->value" :selected="($filters['payment'] ?? null) === $status->value">{{ $status->label() }}</flux:select.option>
                     @endforeach
                 </flux:select>

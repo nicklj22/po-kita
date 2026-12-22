@@ -186,7 +186,7 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Its orders cover every fulfilment status and every payment status except Expired.
+     * Its orders cover every fulfilment status and every payment status except Expired, which the closed batch has.
      */
     private function seedFulfillingBatch(Store $store): Batch
     {
@@ -254,6 +254,7 @@ class DatabaseSeeder extends Seeder
     private function seedClosedBatch(Store $store): void
     {
         $batch = $this->batch($store, 'PO Kit Kat Jepang Batch 4', '-10 days 18:00', '-1 day 21:00', BatchStatus::Closed);
+        $batch->update(['payment_window_hours' => 24]);
         $kitkat = $this->product($batch, 'Kit Kat Jepang', 95000, 20, 'kitkat-jepang.jpg');
 
         foreach ([
@@ -265,12 +266,17 @@ class DatabaseSeeder extends Seeder
             $order = $this->placeOrder($batch, $name, $when, [[$kitkat, $qty]]);
             $this->pay($order, PaymentType::Full, $when.' +22 minutes');
         }
+
+        $unpaid = $this->placeOrder($batch, 'Gita Maharani', '-6 days 15:28', [[$kitkat, 5]]);
+        $this->at('-5 days 16:00');
+        $unpaid->expireIfOverdue();
     }
 
     private function seedOpenBatch(Store $store): void
     {
         $batch = $this->batch($store, 'PO Snack Jepang Batch 7', '-6 days 18:00', '+14 days 21:00', BatchStatus::Open, DpType::Percent, 50);
 
+        $batch->update(['payment_window_hours' => 24]);
         $banana = $this->product($batch, 'Tokyo Banana (isi 8)', 185000, 20, 'tokyo-banana.jpg');
         $kitkat = $this->product($batch, 'Kit Kat Jepang', 95000, 30, 'kitkat-jepang.jpg');
         $praline = $this->product($batch, 'Cokelat Praline Jepang (isi 25)', 250000, null, 'cokelat-praline.jpg');
@@ -511,6 +517,7 @@ class DatabaseSeeder extends Seeder
             'shipping_address' => self::CUSTOMERS[$customerName],
             'subtotal' => $subtotal,
             'dp_amount' => $batch->dpAmountFor($subtotal),
+            'payment_due_at' => $batch->payment_window_hours === null ? null : now()->addHours($batch->payment_window_hours),
         ]);
 
         $order->items()->forceCreateMany($items->all());

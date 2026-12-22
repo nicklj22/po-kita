@@ -27,10 +27,11 @@ use Illuminate\Validation\ValidationException;
  * @property CarbonImmutable $closes_at
  * @property DpType $dp_type
  * @property int $dp_value
+ * @property int|null $payment_window_hours
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['title', 'slug', 'opens_at', 'closes_at', 'dp_type', 'dp_value'])]
+#[Fillable(['title', 'slug', 'opens_at', 'closes_at', 'dp_type', 'dp_value', 'payment_window_hours'])]
 class Batch extends Model
 {
     /** @use HasFactory<BatchFactory> */
@@ -62,6 +63,7 @@ class Batch extends Model
             'closes_at' => 'datetime',
             'dp_type' => DpType::class,
             'dp_value' => 'integer',
+            'payment_window_hours' => 'integer',
         ];
     }
 
@@ -168,6 +170,14 @@ class Batch extends Model
                 'qty' => $item['qty'],
             ];
         })->filter()->values();
+    }
+
+    /**
+     * The hourly job may not have run yet, and a list or export should not call an expired order unpaid.
+     */
+    public function expireOverdueOrders(): void
+    {
+        $this->orders()->overdue()->get()->each(fn (Order $order) => $order->expireIfOverdue());
     }
 
     /**

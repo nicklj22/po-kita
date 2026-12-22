@@ -88,7 +88,11 @@ class PlaceOrder
 
             // Amounts are not mass-assignable, so request input can never set them.
             $order = $batch->orders()->make([...$customer, 'code' => $this->newCode()]);
-            $order->forceFill(['subtotal' => $subtotal, 'dp_amount' => $downPayment])->save();
+            $order->forceFill([
+                'subtotal' => $subtotal,
+                'dp_amount' => $downPayment,
+                'payment_due_at' => $batch->payment_window_hours === null ? null : now()->addHours($batch->payment_window_hours),
+            ])->save();
 
             $order->items()->forceCreateMany($lines->map(fn (array $line) => [
                 'product_id' => $line['product']->id,

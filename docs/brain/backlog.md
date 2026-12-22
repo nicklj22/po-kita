@@ -4,7 +4,6 @@ Ideas that are not decided. Move one to a branch when someone picks it.
 
 ## Worth doing first
 
-- **Unpaid orders hold stock forever.** An order nobody pays keeps its quota until the seller cancels it. Let sellers set a limit, such as 24 hours.
 - **Buyers are not told when a PO or order is cancelled.** The order page says so, but no email is sent.
 - **Buyers cannot report a seller.** Admins have a reports page, but there is no form that fills it.
 

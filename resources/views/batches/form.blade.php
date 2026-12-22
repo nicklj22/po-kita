@@ -50,6 +50,15 @@
         </flux:input.group>
     </div>
 
+    <flux:input.group
+        name="payment_window_hours"
+        :label="__('Time to pay (optional)')"
+        :description="__('An order that is not paid within this time expires, and its items go back on sale. Leave it empty for no limit. A change only counts for new orders.')"
+    >
+        <flux:input type="number" name="payment_window_hours" min="1" max="168" :value="old('payment_window_hours', $batch ? $batch->payment_window_hours : 24)" />
+        <flux:input.group.suffix>{{ __('hours') }}</flux:input.group.suffix>
+    </flux:input.group>
+
     <div class="flex gap-2">
         <flux:button variant="primary" type="submit" class="h-11!" data-test="save-batch-button">{{ __('Save') }}</flux:button>
         <flux:button variant="ghost" class="h-11!" :href="$batch ? route('batches.show', $batch) : route('batches.index')" wire:navigate>{{ __('Cancel') }}</flux:button>
