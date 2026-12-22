@@ -5,7 +5,6 @@ Ideas that are not decided. Move one to a branch when someone picks it.
 ## Worth doing first
 
 - **Buyers are not told when a PO or order is cancelled.** The order page says so, but no email is sent.
-- **Buyers cannot report a seller.** Admins have a reports page, but there is no form that fills it.
 
 ## Later
 

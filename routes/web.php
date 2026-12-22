@@ -28,6 +28,7 @@ use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\PaymentReviewController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicBatchController;
+use App\Http\Controllers\PublicReportController;
 use App\Http\Controllers\PublicStoreController;
 use App\Http\Controllers\ShippingFeeController;
 use App\Http\Controllers\StoreController;
@@ -43,6 +44,9 @@ Route::middleware(RedirectOldLinks::class)->group(function () {
     Route::get('po/{batch:slug}/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
 });
 Route::post('po/{batch:slug}/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
+
+Route::get('stores/{store:slug}/report', [PublicReportController::class, 'create'])->name('stores.report');
+Route::post('stores/{store:slug}/report', [PublicReportController::class, 'store'])->middleware('throttle:reports');
 
 Route::get('track', [OrderLookupController::class, 'create'])->name('orders.lookup');
 Route::post('track', [OrderLookupController::class, 'store'])->middleware('throttle:lookup');
