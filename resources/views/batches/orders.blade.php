@@ -76,6 +76,7 @@
                     <div class="d-flex flex-wrap gap-2">
                         <a href="{{ route('batches.export', ['batch' => $batch, 'report' => 'orders', 'format' => 'xlsx'] + $activeFilters) }}" class="btn btn-light"><i class="bi bi-download me-1" aria-hidden="true"></i> {{ __('Excel') }}</a>
                         <a href="{{ route('batches.export', ['batch' => $batch, 'report' => 'orders', 'format' => 'pdf'] + $activeFilters) }}" class="btn btn-light"><i class="bi bi-download me-1" aria-hidden="true"></i> {{ __('PDF') }}</a>
+                        <a href="{{ route('batches.export', ['batch' => $batch, 'report' => 'labels', 'format' => 'pdf'] + $activeFilters) }}" class="btn btn-light"><i class="bi bi-printer me-1" aria-hidden="true"></i> {{ __('Shipping labels') }}</a>
                     </div>
                 </div>
             @endif
