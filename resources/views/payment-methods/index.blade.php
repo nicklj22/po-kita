@@ -1,77 +1,66 @@
 @use('Illuminate\Support\Facades\Gate')
 
 <x-layouts::app :title="__('Payment accounts')">
-    <div class="w-full max-w-2xl">
-        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div class="col-xl-9">
+        <div class="mb-4 d-flex flex-wrap align-items-start justify-content-between gap-3">
             <div>
-                <flux:heading size="xl" level="1">{{ __('Payment accounts') }}</flux:heading>
-                <flux:subheading size="lg">{{ __('Buyers who pay by transfer see these accounts.') }}</flux:subheading>
+                <h1>{{ __('Payment accounts') }}</h1>
+                <p class="text-body-secondary">{{ __('Buyers who pay by transfer see these accounts.') }}</p>
             </div>
 
-            <flux:button variant="primary" icon="plus" class="h-11!" :href="route('payment-methods.create')" wire:navigate>
+            <a href="{{ route('payment-methods.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
                 {{ __('Add account') }}
-            </flux:button>
+            </a>
         </div>
 
         @if (session('status'))
-            <flux:callout icon="check-circle" :heading="session('status')" class="mb-6" />
+            <x-notice icon="check-circle" :heading="session('status')" class="mb-4" />
         @endif
 
         @if ($paymentMethods->isEmpty())
-            <flux:callout icon="banknotes" :heading="__('No payment accounts yet')" :text="__('Add a bank account, an e-wallet, or a QRIS code so buyers know where to send their money.')" />
+            <x-notice icon="cash-stack" :heading="__('No payment accounts yet')" :text="__('Add a bank account, an e-wallet, or a QRIS code so buyers know where to send their money.')" />
         @else
-            <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+            <div class="list-group list-group-flush">
                 @foreach ($paymentMethods as $paymentMethod)
                     @php($deletion = Gate::inspect('delete', $paymentMethod))
-                    <div class="flex flex-wrap items-center gap-4 p-4">
+                    <div class="d-flex flex-wrap align-items-center gap-3 list-group-item">
                         @if ($paymentMethod->qrisImageUrl())
-                            <img src="{{ $paymentMethod->qrisImageUrl() }}" alt="{{ __('QRIS code') }}" class="size-14 shrink-0 rounded-md border border-zinc-200 object-cover dark:border-zinc-700">
+                            <img src="{{ $paymentMethod->qrisImageUrl() }}" alt="{{ __('QRIS code') }}" class="thumb">
                         @endif
 
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2">
-                                <flux:heading>{{ $paymentMethod->provider }}</flux:heading>
-                                <flux:badge size="sm">{{ $paymentMethod->type->label() }}</flux:badge>
+                        <div class="col">
+                            <div class="d-flex align-items-center gap-2">
+                                <p class="fw-bold">{{ $paymentMethod->provider }}</p>
+                                <x-status>{{ $paymentMethod->type->label() }}</x-status>
                             </div>
-                            <flux:text class="truncate">
+                            <p class="text-body-secondary text-truncate">
                                 {{ $paymentMethod->account_name }}{{ $paymentMethod->account_number ? ' · '.$paymentMethod->account_number : '' }}
-                            </flux:text>
+                            </p>
                         </div>
 
-                        <div class="flex gap-2">
-                            <flux:button icon="pencil-square" class="h-11!" :href="route('payment-methods.edit', $paymentMethod)" wire:navigate>
+                        <div class="d-flex gap-2">
+                            <a href="{{ route('payment-methods.edit', $paymentMethod) }}" class="btn btn-light"><i class="bi bi-pencil me-1" aria-hidden="true"></i>
                                 {{ __('Edit') }}
-                            </flux:button>
+                            </a>
 
                             @if ($deletion->allowed())
-                                <flux:modal.trigger :name="'delete-payment-method-'.$paymentMethod->id">
-                                    <flux:button variant="ghost" icon="trash" class="h-11!">{{ __('Delete') }}</flux:button>
-                                </flux:modal.trigger>
+                                <button type="button" class="btn btn-link" data-bs-toggle="modal" data-bs-target="#delete-payment-method-{{ $paymentMethod->id }}"><i class="bi bi-trash me-1" aria-hidden="true"></i> {{ __('Delete') }}</button>
                             @endif
                         </div>
 
                         @if ($deletion->denied())
-                            <flux:text class="basis-full">{{ $deletion->message() }}</flux:text>
+                            <p class="text-body-secondary w-100">{{ $deletion->message() }}</p>
                         @else
-                            <flux:modal :name="'delete-payment-method-'.$paymentMethod->id" class="max-w-md">
-                                <form method="POST" action="{{ route('payment-methods.destroy', $paymentMethod) }}" class="space-y-6">
-                                    @csrf
-                                    @method('DELETE')
-
-                                    <div>
-                                        <flux:heading size="lg">{{ __('Delete :provider?', ['provider' => $paymentMethod->provider]) }}</flux:heading>
-                                        <flux:subheading>{{ __('Buyers will no longer see this account.') }}</flux:subheading>
-                                    </div>
-
-                                    <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-                                        <flux:modal.close>
-                                            <flux:button variant="filled" class="h-11!">{{ __('Cancel') }}</flux:button>
-                                        </flux:modal.close>
-
-                                        <flux:button variant="danger" type="submit" class="h-11!">{{ __('Delete') }}</flux:button>
-                                    </div>
-                                </form>
-                            </flux:modal>
+                            <x-modal
+                                id="delete-payment-method-{{ $paymentMethod->id }}"
+                                :title="__('Delete :provider?', ['provider' => $paymentMethod->provider])"
+                                :action="route('payment-methods.destroy', $paymentMethod)"
+                                method="DELETE"
+                                :submit="__('Delete')"
+                                color="danger"
+                            >
+                                <p>{{ __('Buyers will no longer see this account.') }}</p>
+                            </x-modal>
                         @endif
                     </div>
                 @endforeach

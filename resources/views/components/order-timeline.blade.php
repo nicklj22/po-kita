@@ -1,11 +1,11 @@
 @props(['events', 'actors' => false])
 
 {{-- Newest first, because the last thing that happened is what people open the page for. --}}
-<ol {{ $attributes->class('divide-y divide-zinc-200 dark:divide-zinc-700') }}>
+<ol {{ $attributes->class('list-group list-group-flush') }}>
     @foreach ($events as $event)
-        <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-3">
-            <flux:text variant="strong" class="min-w-0 break-words">{{ $event->text() }}</flux:text>
-            <flux:text class="tabular-nums">
+        <li class="list-group-item d-flex flex-wrap align-items-baseline justify-content-between column-gap-3">
+            <span class="text-break">{{ $event->text() }}</span>
+            <span class="small font-monospace text-body-secondary">
                 {{ datetime_wib($event->created_at) }}
                 @if ($actors)
                     · {{ match (true) {
@@ -14,7 +14,7 @@
                         default => __('automatic'),
                     } }}
                 @endif
-            </flux:text>
+            </span>
         </li>
     @endforeach
 </ol>

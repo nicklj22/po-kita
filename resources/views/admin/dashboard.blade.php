@@ -1,51 +1,43 @@
 <x-layouts::app :title="__('Admin')">
-    <div class="w-full max-w-4xl space-y-10">
+    <div class="vstack gap-5">
         <div>
-            <flux:heading size="xl" level="1">{{ __('Admin') }}</flux:heading>
-            <flux:subheading size="lg">{{ __('Sellers, batches, and payments on the whole platform.') }}</flux:subheading>
+            <h1>{{ __('Admin') }}</h1>
+            <p class="text-body-secondary">{{ __('Sellers, batches, and payments on the whole platform.') }}</p>
         </div>
 
-        <section class="space-y-3" aria-labelledby="attention-heading">
-            <flux:heading size="lg" level="2" id="attention-heading">{{ __('Needs your attention') }}</flux:heading>
+        <section class="vstack gap-3" aria-labelledby="attention-heading">
+            <h2 id="attention-heading">{{ __('Needs your attention') }}</h2>
 
             @if ($openReportCount === 0)
-                <flux:callout icon="inbox" :heading="__('Nothing waiting')" :text="__('Open reports about sellers and batches show up here.')" />
+                <x-notice icon="inbox" :heading="__('Nothing waiting')" :text="__('Open reports about sellers and batches show up here.')" />
             @else
-                <div class="flex flex-wrap items-center gap-4 card p-4">
-                    <div class="min-w-0 flex-1 basis-56">
-                        <flux:heading>{{ trans_choice('{1} 1 open report|[2,*] :count open reports', $openReportCount) }}</flux:heading>
-                        <flux:text>{{ __('Check each seller or batch, then mark the report reviewed or acted on.') }}</flux:text>
+                <div class="d-flex flex-wrap align-items-center gap-3 border rounded p-3">
+                    <div class="col-12 col-md">
+                        <p class="fw-bold">{{ trans_choice('{1} 1 open report|[2,*] :count open reports', $openReportCount) }}</p>
+                        <p class="text-body-secondary">{{ __('Check each seller or batch, then mark the report reviewed or acted on.') }}</p>
                     </div>
-                    <flux:button variant="primary" class="h-11!" :href="route('admin.reports.index')" wire:navigate>{{ __('Review reports') }}</flux:button>
+                    <a href="{{ route('admin.reports.index') }}" class="btn btn-primary">{{ __('Review reports') }}</a>
                 </div>
             @endif
         </section>
 
         <section aria-labelledby="summary-heading">
-            <h2 id="summary-heading" class="sr-only">{{ __('Platform statistics') }}</h2>
+            <h2 id="summary-heading" class="visually-hidden">{{ __('Platform statistics') }}</h2>
 
-            <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-                <div>
-                    <dt><flux:text>{{ __('Sellers') }}</flux:text></dt>
-                    <dd>
-                        <flux:heading size="xl">{{ $sellerCount }}</flux:heading>
-                        <flux:text>{{ __(':verified verified, :suspended suspended', ['verified' => $verifiedCount, 'suspended' => $suspendedCount]) }}</flux:text>
-                    </dd>
-                </div>
-                <div>
-                    <dt><flux:text>{{ __('Active batches') }}</flux:text></dt>
-                    <dd><flux:heading size="xl">{{ $activeBatchCount }}</flux:heading></dd>
-                </div>
-                <div>
-                    <dt><flux:text>{{ __('Payments received') }}</flux:text></dt>
-                    <dd><flux:heading size="xl">{{ $paymentCount }}</flux:heading></dd>
-                </div>
-                <div>
-                    <dt><flux:text>{{ __('Amount received') }}</flux:text></dt>
-                    <dd><flux:heading size="xl">{{ rupiah($paymentTotal) }}</flux:heading></dd>
+            <dl class="row row-cols-2 row-cols-md-4 g-4">
+                @foreach ([__('Sellers') => $sellerCount, __('Active batches') => $activeBatchCount, __('Payments received') => $paymentCount] as $name => $count)
+                    <div class="col">
+                        <dt class="font-monospace small text-body-secondary">{{ $name }}</dt>
+                        <dd class="h1">{{ $count }}</dd>
+                    </div>
+                @endforeach
+                <div class="col-12 col-md">
+                    <dt class="font-monospace small text-body-secondary">{{ __('Amount received') }}</dt>
+                    <dd class="h1 text-nowrap">{{ rupiah($paymentTotal) }}</dd>
                 </div>
             </dl>
-            <flux:text class="mt-3">{{ __('All time. Active batches are open, closed, or fulfilling. Payments count every confirmed transfer, including refunded orders.') }}</flux:text>
+            <p class="mt-3">{{ __(':verified verified, :suspended suspended', ['verified' => $verifiedCount, 'suspended' => $suspendedCount]) }}</p>
+            <p class="small text-body-secondary mt-2">{{ __('All time. Active batches are open, closed, or fulfilling. Payments count every confirmed transfer, including refunded orders.') }}</p>
         </section>
     </div>
 </x-layouts::app>
