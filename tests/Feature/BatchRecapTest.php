@@ -215,3 +215,16 @@ test('unknown export reports and formats are not found', function () {
     $this->get("/batches/{$batch->id}/export/payments.xlsx")->assertNotFound();
     $this->get("/batches/{$batch->id}/export/recap.csv")->assertNotFound();
 });
+
+test('a list too long for one PDF asks for a filter or Excel', function () {
+    $batch = Batch::factory()->open()->create();
+    $this->actingAs($batch->store->user);
+    $now = now();
+    $rows = collect(range(1, 2001))->map(fn (int $n) => [...Order::factory()->for($batch)->make(['code' => 'N'.$n])->getAttributes(), 'created_at' => $now, 'updated_at' => $now]);
+    $rows->chunk(500)->each(fn ($chunk) => Order::insert($chunk->all()));
+
+    $this->from(route('batches.orders.index', $batch))
+        ->get(route('batches.export', [$batch, 'orders', 'pdf']))
+        ->assertRedirect(route('batches.orders.index', $batch))
+        ->assertSessionHasErrors(['export' => 'A PDF holds at most 2000 orders. Filter the list first, or download the Excel file.']);
+});

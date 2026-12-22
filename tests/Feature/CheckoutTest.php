@@ -334,3 +334,48 @@ test('a contact field sent as a list is refused instead of crashing', function (
         ['customer_whatsapp' => ['x']],
     ))->assertSessionHasErrors('customer_whatsapp');
 });
+
+test('going back after ordering loads the checkout page again, not a copy from the browser', function () {
+    $this->withSession(["carts.{$this->batch->id}" => [['product_id' => $this->product->id, 'variant_id' => null, 'qty' => 1]]])
+        ->get(route('checkout.create', $this->batch))
+        ->assertOk()
+        ->assertHeaderContains('Cache-Control', 'no-store');
+
+    $this->post(route('checkout.store', $this->batch), checkoutData([['product_id' => $this->product->id, 'qty' => 1]]));
+
+    $this->get(route('checkout.create', $this->batch))->assertRedirect(route('batches.public', $this->batch));
+});
+
+test('the same item sent twice becomes one line, and the limit counts both', function () {
+    $line = fn (int $qty) => ['product_id' => $this->product->id, 'variant_id' => '', 'qty' => $qty];
+
+    $this->post(route('checkout.store', $this->batch), checkoutData([$line(60), $line(40)]))
+        ->assertSessionHasErrors(['items' => 'You can order at most 99 of one item.']);
+    expect(Order::count())->toBe(0);
+
+    $this->post(route('checkout.store', $this->batch), checkoutData([$line(60), $line(39)]))->assertSessionHasNoErrors();
+    expect(Order::sole()->items)->toHaveCount(1)
+        ->and(Order::sole()->items->sole()->qty)->toBe(99);
+});
+
+test('an order is refused when the down payment changed after the checkout page showed it', function () {
+    $this->batch->update(['dp_type' => DpType::Percent, 'dp_value' => 50]);
+    $this->withSession(["carts.{$this->batch->id}" => [['product_id' => $this->product->id, 'variant_id' => null, 'qty' => 2]]])
+        ->get(route('checkout.create', $this->batch))
+        ->assertSee('name="shown_down_payment" value="45000"', false);
+
+    $data = checkoutData([['product_id' => $this->product->id, 'qty' => 2]], ['shown_total' => 90000, 'shown_down_payment' => 45000]);
+
+    $this->batch->update(['dp_value' => 80]);
+    $this->post(route('checkout.store', $this->batch), $data)
+        ->assertSessionHasErrors(['order' => 'The seller changed the down payment. It is now Rp 72.000. Check your order, then place it again.']);
+
+    $this->batch->update(['dp_type' => DpType::None, 'dp_value' => 0]);
+    $this->post(route('checkout.store', $this->batch), $data)
+        ->assertSessionHasErrors(['order' => 'The seller no longer takes a down payment, so you pay the full amount. Check your order, then place it again.']);
+    expect(Order::count())->toBe(0);
+
+    $this->batch->update(['dp_type' => DpType::Percent, 'dp_value' => 50]);
+    $this->post(route('checkout.store', $this->batch), $data)->assertSessionHasNoErrors();
+    expect(Order::sole()->dp_amount)->toBe(45000);
+});

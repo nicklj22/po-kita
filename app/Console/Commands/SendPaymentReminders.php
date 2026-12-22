@@ -11,6 +11,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 #[Signature('orders:send-reminders')]
 #[Description('Email buyers whose order has a payment due')]
@@ -47,7 +48,8 @@ class SendPaymentReminders extends Command
             ->with('batch.store.user')
             ->lazyById()
             ->each(function (Order $order) use (&$sent) {
-                if ($order->duePayment() !== null) {
+                // Added only once a day, so running the command again does not email the same buyers twice.
+                if ($order->duePayment() !== null && Cache::add('reminded:'.$order->id.':'.today()->toDateString(), true, now()->addDay())) {
                     $order->notify(new PaymentReminder);
                     $sent++;
                 }

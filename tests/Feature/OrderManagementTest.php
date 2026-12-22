@@ -1,11 +1,13 @@
 <?php
 
+use App\Enums\BatchStatus;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Batch;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Store;
+use Illuminate\Support\Facades\URL;
 
 beforeEach(function () {
     $this->batch = Batch::factory()->open()->create();
@@ -336,4 +338,42 @@ test('the search finds an order by the last digits of its WhatsApp number', func
     Order::factory()->for($this->batch)->create(['code' => 'K7Q3MX', 'customer_whatsapp' => '6281234568765']);
 
     $this->get(route('batches.orders.index', [$this->batch, 'search' => '8765']))->assertSee('K7Q3MX');
+});
+
+test('an order that has not shipped takes no tracking number', function () {
+    $order = Order::factory()->for($this->batch)->paid()->create(['fulfillment_status' => FulfillmentStatus::Ready]);
+
+    $this->patch(route('orders.tracking-number', $order), ['tracking_number' => 'JNE0012345'])
+        ->assertSessionHasErrors(['tracking_number' => 'Only an order that has shipped has a tracking number.']);
+
+    expect($order->refresh()->tracking_number)->toBeNull();
+});
+
+test('a cancelled order shows nothing still due to the seller', function () {
+    $order = Order::factory()->for($this->batch)->create(['subtotal' => 90000]);
+    $this->get(route('orders.show', $order))->assertSee('Still due');
+
+    $order->updateFulfillmentStatus(FulfillmentStatus::Cancelled);
+    $this->get(route('orders.show', $order))->assertDontSee('Still due');
+
+    $inCancelledPo = Order::factory()->for(Batch::factory()->for($this->batch->store)->create(['status' => BatchStatus::Cancelled]))->create();
+    $this->get(route('orders.show', $inCancelledPo))->assertDontSee('Still due');
+});
+
+test('the seller can copy the buyer\'s order link', function () {
+    $order = Order::factory()->for($this->batch)->create();
+
+    $this->get(route('orders.show', $order))->assertSee(URL::signedRoute('orders.track', $order));
+});
+
+test('moving every order of the last page shows the page before it, with the result', function () {
+    Order::factory()->count(26)->for($this->batch)->create();
+    $last = $this->batch->orders()->oldest('id')->firstOrFail();
+    $page = fn (int $page) => route('batches.orders.index', ['batch' => $this->batch, 'fulfillment' => 'pending', 'page' => $page]);
+
+    $this->from($page(2))->followingRedirects()
+        ->patch(route('batches.orders.status', $this->batch), ['orders' => [$last->id], 'status' => 'processing'])
+        ->assertOk()
+        ->assertSee(['1 order moved to Processing.', '25 orders match these filters'])
+        ->assertDontSee('No orders match');
 });
