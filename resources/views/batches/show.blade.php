@@ -71,6 +71,13 @@
                     ? __('Buyers can open this link once you open the batch. Until then, only you can preview it.')
                     : __('Post this link on Instagram, TikTok, or WhatsApp.') }}
             </p>
+            <div class="d-flex align-items-center gap-3">
+                <img src="{{ route('batches.qr-code', $batch) }}" alt="{{ __('QR code of the order link') }}" width="112" height="112" class="flex-shrink-0 rounded border">
+                <div class="vstack gap-2 align-items-start">
+                    <p class="text-body-secondary">{{ __('Buyers scan this code to open the order page. Use it in an Instagram Story or on a flyer.') }}</p>
+                    <a href="{{ route('batches.qr-code', $batch) }}" class="btn btn-light" download="{{ $batch->slug }}-qr.png"><i class="bi bi-download me-1" aria-hidden="true"></i> {{ __('Download QR code') }}</a>
+                </div>
+            </div>
         </section>
 
         <section class="vstack gap-3">

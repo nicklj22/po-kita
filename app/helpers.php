@@ -1,5 +1,6 @@
 <?php
 
+use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -53,5 +54,15 @@ if (! function_exists('qr_svg')) {
     function qr_svg(string $text, int $size = 512): string
     {
         return (new Writer(new ImageRenderer(new RendererStyle($size, 2), new SvgImageBackEnd)))->writeString($text);
+    }
+}
+
+if (! function_exists('qr_png')) {
+    /**
+     * The QR code of a link as a PNG image, large enough to print.
+     */
+    function qr_png(string $text, int $size = 1024): string
+    {
+        return (new Writer(new GDLibRenderer($size)))->writeString($text);
     }
 }
