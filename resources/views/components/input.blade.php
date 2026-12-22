@@ -5,9 +5,9 @@
     $field = $name ?? ($attributes->wire('model')->value() ?: null);
     $id ??= $field;
     $invalid = $field !== null && $errors->has($field);
-    $describedBy = trim(($hint ? "{$id}-hint " : '').($invalid ? "{$id}-error" : ''));
+    $describedBy = trim($attributes->get('aria-describedby').' '.($hint ? "{$id}-hint " : '').($invalid ? "{$id}-error" : ''));
 
-    $control = $attributes->class(['form-control', 'is-invalid' => $invalid])->merge(array_filter([
+    $control = $attributes->except('aria-describedby')->class(['form-control', 'is-invalid' => $invalid])->merge(array_filter([
         'id' => $id,
         'name' => $name,
         'type' => $type,

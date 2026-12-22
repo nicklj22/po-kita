@@ -24,6 +24,7 @@
 | Sample QRIS for stores without their own code | `resources/views/components/sample-qris.blade.php` |
 | Emails to buyers, alerts to sellers | `app/Notifications/` (`BuyerNotification`, `SellerAlert`) |
 | Timed jobs: close batches, expire unpaid orders, reminders | `app/Console/Commands/`, `routes/console.php` |
+| Password rules, and the checklist that shows them | `AppServiceProvider::configureDefaults()`, `components/new-password.blade.php` |
 | Rupiah, WIB time, WhatsApp number format | `app/helpers.php` |
 | Buyer pages | `resources/views/public`, `checkout`, `orders/track.blade.php`, layout `layouts/public` |
 | Live cart | `resources/views/components/⚡batch-cart.blade.php` |
