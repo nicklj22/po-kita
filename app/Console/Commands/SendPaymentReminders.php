@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Enums\BatchStatus;
 use App\Enums\PaymentAttemptStatus;
-use App\Enums\PaymentChannel;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Notifications\PaymentReminder;
@@ -44,7 +43,6 @@ class SendPaymentReminders extends Command
             ->whereHas('batch', fn (Builder $batches) => $batches->whereIn('status', [BatchStatus::Open, BatchStatus::Closed, BatchStatus::Fulfilling]))
             ->whereHas('batch.store.user', fn (Builder $users) => $users->whereNull('suspended_at'))
             ->whereDoesntHave('payments', fn (Builder $payments) => $payments
-                ->where('method', PaymentChannel::Manual)
                 ->where('status', PaymentAttemptStatus::Pending))
             ->with('batch.store.user')
             ->lazyById()

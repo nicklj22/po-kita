@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\BatchStatus;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentAttemptStatus;
-use App\Enums\PaymentChannel;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Notifications\OrderReady;
@@ -210,8 +209,7 @@ class Order extends Model implements HasLocalePreference
     }
 
     /**
-     * A suspended seller's buyers cannot start a payment or get reminders. Midtrans payments already
-     * started are still recorded when they settle, because the money has moved.
+     * A suspended seller's buyers cannot send a payment or get reminders.
      */
     public function sellerIsSuspended(): bool
     {
@@ -219,14 +217,13 @@ class Order extends Model implements HasLocalePreference
     }
 
     /**
-     * Opens an attempt for the payment that is due, with the order row locked. A pending Midtrans attempt
-     * whose Snap token is under 23 hours old (tokens last 24) is reused, so the buyer gets the same payment page back.
+     * Saves a transfer proof for the payment that is due, with the order row locked.
      *
-     * @throws ValidationException when the seller is suspended, nothing is due, or a transfer proof is still waiting for the seller
+     * @throws ValidationException when the seller is suspended, nothing is due, or an earlier proof is still waiting for the seller
      */
-    public function startPayment(PaymentChannel $method, ?string $proofPath = null): Payment
+    public function startPayment(string $proofPath): Payment
     {
-        return DB::transaction(function () use ($method, $proofPath) {
+        return DB::transaction(function () use ($proofPath) {
             $this->refreshLocked();
 
             if ($this->sellerIsSuspended()) {
@@ -234,46 +231,26 @@ class Order extends Model implements HasLocalePreference
             }
 
             $type = $this->duePayment();
-            $attempts = $this->payments()->get();
 
             if ($type === null) {
                 throw ValidationException::withMessages(['payment' => __('This order has nothing to pay right now.')]);
             }
 
-            if ($attempts->contains(fn (Payment $attempt) => $attempt->method === PaymentChannel::Manual && $attempt->status === PaymentAttemptStatus::Pending)) {
+            if ($this->payments()->where('status', PaymentAttemptStatus::Pending)->exists()) {
                 throw ValidationException::withMessages(['payment' => __('The seller is still checking your transfer proof.')]);
             }
 
-            $amount = $this->amountFor($type);
-
-            if ($method === PaymentChannel::Midtrans) {
-                $reusable = $attempts->first(fn (Payment $attempt) => $attempt->method === PaymentChannel::Midtrans
-                    && $attempt->status === PaymentAttemptStatus::Pending
-                    && $attempt->type === $type
-                    && $attempt->amount === $amount
-                    && $attempt->snap_token !== null
-                    && $attempt->created_at?->isAfter(now()->subHours(23)));
-
-                if ($reusable !== null) {
-                    return $reusable;
-                }
-            }
-
-            $number = $attempts->where('method', PaymentChannel::Midtrans)->where('type', $type)->count() + 1;
-
             return $this->payments()->forceCreate([
                 'type' => $type,
-                'method' => $method,
-                'amount' => $amount,
-                'gateway_order_id' => $method === PaymentChannel::Midtrans ? 'POK-'.$this->code.'-'.strtoupper($type->value).'-'.$number : null,
+                'amount' => $this->amountFor($type),
                 'proof_path' => $proofPath,
             ]);
         });
     }
 
     /**
-     * Marks a payment the server has confirmed as paid, with the order row locked.
-     * Only a pending payment counts, so a repeated webhook or a second approval counts once.
+     * Marks a payment the seller has confirmed as paid, with the order row locked.
+     * Only a pending payment counts, so a second approval counts once.
      * A refunded order stays Refunded, without an email; the seller deals with money that arrives after the refund.
      *
      * @return bool whether the payment was pending and is now recorded

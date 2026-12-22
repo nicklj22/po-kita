@@ -1,7 +1,6 @@
 @use('App\Enums\BatchStatus')
 @use('App\Enums\FulfillmentStatus')
 @use('App\Enums\PaymentAttemptStatus')
-@use('App\Enums\PaymentChannel')
 @use('App\Enums\PaymentMethodType')
 @use('App\Enums\PaymentStatus')
 @use('Illuminate\Support\Facades\URL')
@@ -12,15 +11,11 @@
     $amountDue = $order->amountDue();
     $due = $order->duePayment();
     $stopped = $order->fulfillment_status === FulfillmentStatus::Cancelled || $batch->status === BatchStatus::Cancelled;
-    $waitingProof = $order->payments->first(fn ($payment) => $payment->method === PaymentChannel::Manual && $payment->status === PaymentAttemptStatus::Pending);
-    // Midtrans reports "pending" once the buyer has chosen a method, such as a virtual account, so paying by transfer as well would pay twice.
-    $midtransStarted = $midtrans && $due !== null ? $order->payments->first(fn ($payment) => $payment->method === PaymentChannel::Midtrans
-        && $payment->status === PaymentAttemptStatus::Pending
-        && $payment->type === $due
-        && ($payment->gateway_payload['transaction_status'] ?? null) === 'pending') : null;
+    $waitingProof = $order->payments->first(fn ($payment) => $payment->status === PaymentAttemptStatus::Pending);
     $lastAttempt = $order->payments->sortByDesc('id')->first();
     $rejectedProof = $lastAttempt?->status === PaymentAttemptStatus::Rejected ? $lastAttempt : null;
     $accounts = $batch->store->paymentMethods;
+    $hasQris = $accounts->contains(fn ($account) => $account->type === PaymentMethodType::Qris && $account->qrisImageUrl());
     $paymentsPaused = $due !== null && $order->sellerIsSuspended();
 
     $nextStep = match (true) {
@@ -83,25 +78,12 @@
                         <flux:callout icon="exclamation-triangle" :heading="__('The seller rejected your last proof')" :text="$rejectedProof->rejection_reason" />
                     @endif
 
-                    @if ($midtrans)
-                        <form method="POST" action="{{ URL::signedRoute('orders.payments.midtrans', $order) }}" class="space-y-2">
-                            @csrf
-                            <flux:button type="submit" variant="primary" class="h-11! w-full">{{ __('Pay :amount with Midtrans', ['amount' => rupiah($order->amountFor($due))]) }}</flux:button>
-                            <flux:text class="text-center">{{ __('You choose how to pay on the Midtrans page.') }}</flux:text>
-                        </form>
-                        <flux:text id="snap-error" class="text-red-700 dark:text-red-400" hidden>{{ __('Midtrans did not load. Check your connection, then tap the button again.') }}</flux:text>
-                    @endif
-
-                    <div class="space-y-3 {{ $midtrans ? 'border-t border-zinc-200 pt-4 dark:border-zinc-700' : '' }}">
-                        <flux:heading level="3">{{ $midtrans ? __('Or pay by transfer') : __('Pay by transfer') }}</flux:heading>
+                    <div class="space-y-3">
+                        <flux:heading level="3">{{ $hasQris ? __('Pay by transfer or QRIS') : __('Pay by transfer') }}</flux:heading>
 
                         @if ($accounts->isEmpty())
                             <flux:text>{{ __('The seller has not added a payment account yet.') }}</flux:text>
                         @else
-                            @if ($midtransStarted)
-                                <flux:callout icon="clock" :heading="__('You started a Midtrans payment')" :text="__('Tap the Midtrans button to see its payment details again. Pay by transfer only if that payment expires, or you pay twice.')" />
-                            @endif
-
                             <flux:text>{{ __('Send exactly :amount to one of these accounts.', ['amount' => rupiah($order->amountFor($due))]) }}</flux:text>
 
                             <ul class="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
@@ -134,6 +116,14 @@
                                         @endif
                                     </li>
                                 @endforeach
+
+                                @unless ($hasQris)
+                                    <li class="space-y-2 p-3">
+                                        <flux:text variant="strong" class="font-medium">{{ __('QRIS (sample)') }}</flux:text>
+                                        <x-sample-qris />
+                                        <flux:text>{{ __('This sample shows where the seller\'s QRIS code goes. It cannot receive money, so send your payment to an account above.') }}</flux:text>
+                                    </li>
+                                @endunless
                             </ul>
 
                             <form method="POST" action="{{ URL::signedRoute('orders.payments.manual', $order) }}" enctype="multipart/form-data" class="space-y-3">
@@ -145,7 +135,7 @@
                                     :description="__('A screenshot, photo, or PDF of the transfer, up to 2 MB.')"
                                     required
                                 />
-                                <flux:button type="submit" :variant="$midtrans ? 'outline' : 'primary'" class="h-11! w-full">{{ __('Send proof') }}</flux:button>
+                                <flux:button type="submit" variant="primary" class="h-11! w-full">{{ __('Send proof') }}</flux:button>
                             </form>
                         @endif
                     </div>
@@ -275,18 +265,4 @@
             </dl>
         </section>
     </div>
-
-    @if ($midtrans && session('snap_token'))
-        <script src="{{ config('services.midtrans.snap_url') }}/snap/snap.js" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
-        <script>
-            if (window.snap) {
-                window.snap.pay(@js(session('snap_token')), {
-                    onSuccess: () => window.location.reload(),
-                    onPending: () => window.location.reload(),
-                });
-            } else {
-                document.getElementById('snap-error').hidden = false;
-            }
-        </script>
-    @endif
 </x-layouts::public>

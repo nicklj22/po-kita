@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Enums\BatchStatus;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentAttemptStatus;
-use App\Enums\PaymentChannel;
 use App\Enums\PaymentStatus;
 use App\Http\Requests\RejectPaymentRequest;
 use App\Models\Order;
@@ -22,7 +21,6 @@ class PaymentReviewController extends Controller
 
         return view('payments.index', [
             'proofs' => Payment::query()
-                ->where('method', PaymentChannel::Manual)
                 ->where('status', PaymentAttemptStatus::Pending)
                 ->whereRelation('order.batch', 'store_id', $storeId)
                 ->with('order.batch')
@@ -38,7 +36,7 @@ class PaymentReviewController extends Controller
                 ->oldest()
                 ->oldest('id')
                 ->get(),
-            // A buyer can pay one part twice, by transfer and through Midtrans. Refunded and completed orders are settled.
+            // Refunded and completed orders are settled.
             'overpaidOrders' => Order::query()
                 ->whereColumn('amount_paid', '>', 'subtotal')
                 ->where('payment_status', '!=', PaymentStatus::Refunded)

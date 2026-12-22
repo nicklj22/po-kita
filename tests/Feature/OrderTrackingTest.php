@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\FulfillmentStatus;
+use App\Enums\PaymentMethodType;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\PaymentMethod;
 use Illuminate\Support\Facades\URL;
 
 test('the signed tracking link shows the order', function () {
@@ -26,8 +28,7 @@ test('a paid order has no next payment step', function () {
     $this->get(URL::signedRoute('orders.track', $order))
         ->assertOk()
         ->assertSee('Paid')
-        ->assertDontSee('Send proof')
-        ->assertDontSee('with Midtrans');
+        ->assertDontSee('Send proof');
 });
 
 test('a cancelled order shows nothing still to pay', function () {
@@ -76,4 +77,27 @@ test('an order paid twice shows the extra instead of a negative amount', functio
         ->assertOk()
         ->assertSeeInOrder(['Still to pay', 'Rp 0', 'Paid too much', 'Rp 200.000'])
         ->assertDontSee('Rp -');
+});
+
+test('a store without a QRIS image shows a sample that is clearly not payable', function () {
+    $order = Order::factory()->create();
+    PaymentMethod::factory()->for($order->batch->store)->create(['type' => PaymentMethodType::Bank]);
+
+    $this->get(URL::signedRoute('orders.track', $order))
+        ->assertSee(['QRIS (sample)', 'It cannot receive money'])
+        ->assertSee('data:image/svg+xml;base64,', false)
+        ->assertSee('Send proof');
+
+    PaymentMethod::factory()->for($order->batch->store)->create(['type' => PaymentMethodType::Qris, 'qris_image_path' => 'qris/store.png']);
+
+    $this->get(URL::signedRoute('orders.track', $order))
+        ->assertSee('Pay by transfer or QRIS')
+        ->assertSee('qris/store.png', false)
+        ->assertDontSee('QRIS (sample)');
+});
+
+test('a store without any account shows no sample either', function () {
+    $this->get(URL::signedRoute('orders.track', Order::factory()->create()))
+        ->assertSee('The seller has not added a payment account yet.')
+        ->assertDontSee('QRIS (sample)');
 });

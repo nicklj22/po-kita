@@ -1,7 +1,6 @@
 @use('App\Enums\BatchStatus')
 @use('App\Enums\FulfillmentStatus')
 @use('App\Enums\PaymentAttemptStatus')
-@use('App\Enums\PaymentChannel')
 @use('App\Enums\PaymentStatus')
 
 @php
@@ -258,15 +257,15 @@
                         <li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
                             <div class="min-w-0 flex-1 basis-56">
                                 <flux:text variant="strong" class="tabular-nums">{{ $payment->type->label() }}: {{ rupiah($payment->amount) }}</flux:text>
-                                <flux:text>{{ $payment->method->label() }} · {{ $payment->status->label() }} · {{ datetime_wib($payment->paid_at ?? $payment->created_at) }}</flux:text>
+                                <flux:text>{{ $payment->status->label() }} · {{ datetime_wib($payment->paid_at ?? $payment->created_at) }}</flux:text>
                                 @if ($payment->status === PaymentAttemptStatus::Rejected && $payment->rejection_reason)
                                     <flux:text>{{ __('Your reason: :reason', ['reason' => $payment->rejection_reason]) }}</flux:text>
                                 @endif
                             </div>
 
-                            @if ($payment->method === PaymentChannel::Manual && $payment->status === PaymentAttemptStatus::Pending)
+                            @if ($payment->status === PaymentAttemptStatus::Pending)
                                 <flux:button class="h-11!" :href="route('payments.index')" wire:navigate>{{ __('Check on Payments') }}</flux:button>
-                            @elseif ($payment->method === PaymentChannel::Manual && $payment->proof_path)
+                            @elseif ($payment->proof_path)
                                 <flux:button icon="eye" class="h-11!" :href="route('payments.proof', $payment)" target="_blank">{{ __('View proof') }}</flux:button>
                             @endif
                         </li>

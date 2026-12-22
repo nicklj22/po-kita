@@ -97,7 +97,7 @@ test('alerts show proofs to check and orders from the last 24 hours', function (
     Order::factory()->create(['code' => 'OTHER2', 'created_at' => now()->subHour()]);
 
     Payment::factory()->for($recent)->create();
-    Payment::factory()->for($recent)->midtrans()->create();
+    Payment::factory()->for($recent)->create(['status' => PaymentAttemptStatus::Rejected]);
     Payment::factory()->create();
 
     $this->get(route('dashboard'))

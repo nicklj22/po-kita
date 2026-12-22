@@ -17,9 +17,9 @@
 | Payment and order rules | `app/Models/Order.php`, `app/Models/Payment.php` |
 | Batch rules | `app/Models/Batch.php` |
 | Allowed statuses and their labels | `app/Enums/` |
-| Midtrans | `app/Http/Controllers/Midtrans*`, `config/services.php` |
+| Sample QRIS for stores without their own code | `resources/views/components/sample-qris.blade.php` |
 | Emails to buyers, alerts to sellers | `app/Notifications/` (`BuyerNotification`, `SellerAlert`) |
-| Timed jobs: close batches, reminders, Midtrans check | `app/Console/Commands/`, `routes/console.php` |
+| Timed jobs: close batches, reminders | `app/Console/Commands/`, `routes/console.php` |
 | Rupiah, WIB time, WhatsApp number format | `app/helpers.php` |
 | Buyer pages | `resources/views/public`, `checkout`, `orders/track.blade.php`, layout `layouts/public` |
 | Live cart | `resources/views/components/⚡batch-cart.blade.php` |
@@ -31,7 +31,7 @@
 1. **Stock:** quota is checked with the product rows locked. Never check quota outside `PlaceOrder`.
 2. **Money:** `amount_paid` changes only in `Order::recordPayment()`, with the order row locked, and only for a pending payment. A repeated webhook or a second approval then counts once.
 3. **Prices** are copied to the order when it is placed. Editing a product never changes an existing order.
-4. **Midtrans:** the webhook is trusted only after its signature is checked.
+4. **Payments** count only after the seller approves the transfer proof. Nothing the buyer sends marks an order paid.
 5. **Buyer links** are signed. The signature is checked before the order is looked up, so nobody can guess order codes.
 6. **Authorization** is on the route (`can:update,batch`), not in the view.
 7. **Emails and alerts** are sent after the transaction commits.
@@ -44,4 +44,4 @@
 - After changing CSS or JS, run `npm run build`, or keep `npm run dev` running.
 - XAMPP brings MariaDB 10.4 and often an older PHP. PHP must be 8.3 or newer.
 - Everything a user reads goes through `__()` or `trans_choice()`.
-- Without Midtrans keys in `.env`, buyers only see bank transfer. That is intended.
+- The sample QRIS on the order page cannot receive money. It holds plain text and goes away once the seller adds a QRIS image.

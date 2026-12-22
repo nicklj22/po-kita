@@ -141,7 +141,7 @@ test('a seller cannot edit or delete another seller\'s account', function () {
     expect($other->refresh()->provider)->toBe('BCA');
 });
 
-test('the last account stays while a batch is open and Midtrans is off', function () {
+test('the last account stays while a batch is open', function () {
     $account = PaymentMethod::factory()->for($this->store)->create(['provider' => 'BCA']);
     Batch::factory()->open()->for($this->store)->create();
 
@@ -172,16 +172,13 @@ test('the last account stays while buyers of a closed batch still have something
     expect($account->fresh())->toBeNull();
 });
 
-test('the last account can be deleted when no batch is open or Midtrans takes payments', function () {
+test('the last account can be deleted when no batch is open', function () {
     $account = PaymentMethod::factory()->for($this->store)->create();
     Batch::factory()->open()->for($this->store)->create(['closes_at' => now()->subMinute()]);
     Batch::factory()->closed()->for($this->store)->create(['closes_at' => now()->addWeek()]);
     Batch::factory()->open()->create();
 
     $this->get(route('payment-methods.index'))->assertDontSee('keep at least one account');
-
-    Batch::factory()->open()->for($this->store)->create();
-    config(['services.midtrans.server_key' => 'SB-Mid-server-test', 'services.midtrans.client_key' => 'SB-Mid-client-test']);
 
     $this->delete(route('payment-methods.destroy', $account))->assertRedirect(route('payment-methods.index'));
     expect($account->fresh())->toBeNull();

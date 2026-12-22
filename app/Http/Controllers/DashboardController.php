@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\BatchStatus;
 use App\Enums\PaymentAttemptStatus;
-use App\Enums\PaymentChannel;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
@@ -38,7 +37,6 @@ class DashboardController extends Controller
         return view('dashboard', [
             'store' => $store,
             'proofCount' => Payment::query()
-                ->where('method', PaymentChannel::Manual)
                 ->where('status', PaymentAttemptStatus::Pending)
                 ->whereRelation('order.batch', 'store_id', $store->id)
                 ->count(),

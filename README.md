@@ -52,7 +52,7 @@ The default `.env` connects to MySQL on `127.0.0.1:3306` as `root` with no passw
 
 The demo seller (Titip Rara) has a batch in every status: an open batch with variants and quotas, one that closes 10 minutes after seeding, and a fulfilling batch whose orders cover every order and payment status. Orders and payments are spread over the last weeks, counted from the day you seed. The product pictures are in `database/seeders/images`; to change one, replace the file and keep its name. Account and phone numbers have a wrong length on purpose, so they belong to nobody. Buyers need no account: open a batch's public link from the seller's Batches page.
 
-`composer run dev` also runs the scheduler and the queue. Every hour the scheduler closes batches that are past their closing time or sold out to paid orders and checks pending Midtrans payments. At 09:00 WIB it emails payment reminders. Emails are queued and, in development, written to `storage/logs/laravel.log`.
+`composer run dev` also runs the scheduler and the queue. Every hour the scheduler closes batches that are past their closing time or sold out to paid orders. At 09:00 WIB it emails payment reminders. Emails are queued and, in development, written to `storage/logs/laravel.log`.
 
 ## Notes for working on the project
 
@@ -89,17 +89,6 @@ Until the secret is set, the job deploys nothing and only says so in its log.
 
 - macOS and Linux: `DB_CONNECTION=mysql DB_DATABASE=po_kita_test php artisan test`
 - Windows PowerShell: `$env:DB_CONNECTION="mysql"; $env:DB_DATABASE="po_kita_test"; php artisan test`, then close that terminal
-
-### Midtrans sandbox (optional)
-
-The app works without Midtrans. With empty keys, buyers pay by transfer and upload a proof, and the seller approves it on the Payments page. To try online payments, create a Midtrans account, switch the dashboard to **Sandbox**, and put the sandbox keys in `.env` (never commit them):
-
-```dotenv
-MIDTRANS_SERVER_KEY=
-MIDTRANS_CLIENT_KEY=
-```
-
-Pay with Midtrans's sandbox simulator. Midtrans cannot send notifications to a laptop, so the tracking page asks Midtrans for the payment status whenever the buyer opens it, and the scheduler checks pending payments every hour. To receive notifications locally anyway, run `cloudflared tunnel --url http://localhost:8000` and set the sandbox Payment Notification URL to `https://<name>.trycloudflare.com/payments/midtrans/notification`. The address changes every time the tunnel restarts.
 
 ## Troubleshooting
 

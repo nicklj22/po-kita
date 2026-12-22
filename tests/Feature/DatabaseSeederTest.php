@@ -4,7 +4,6 @@ use App\Actions\PlaceOrder;
 use App\Enums\BatchStatus;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentAttemptStatus;
-use App\Enums\PaymentChannel;
 use App\Enums\PaymentStatus;
 use App\Enums\ReportStatus;
 use App\Enums\Role;
@@ -66,7 +65,8 @@ test('the demo data covers every status in use', function () {
 
     expect(Order::pluck('payment_status')->unique()->values()->all())->toEqualCanonicalizing($paymentStatuses)
         ->and(Order::pluck('fulfillment_status')->unique()->values()->all())->toEqualCanonicalizing(FulfillmentStatus::cases())
-        ->and(Payment::pluck('status')->unique()->values()->all())->toEqualCanonicalizing(PaymentAttemptStatus::cases())
+        // Only payments from before every payment was a transfer can be Failed.
+        ->and(Payment::pluck('status')->unique()->values()->all())->toEqualCanonicalizing([PaymentAttemptStatus::Pending, PaymentAttemptStatus::Paid, PaymentAttemptStatus::Rejected])
         ->and(Batch::pluck('status')->unique()->values()->all())->toEqualCanonicalizing(BatchStatus::cases())
         ->and(Report::pluck('status')->unique()->values()->all())->toEqualCanonicalizing(ReportStatus::cases());
 });
@@ -84,7 +84,6 @@ test('every transfer proof waiting for the seller has its file', function () {
     $this->seed();
 
     $waiting = Payment::query()
-        ->where('method', PaymentChannel::Manual)
         ->where('status', PaymentAttemptStatus::Pending)
         ->get();
 
