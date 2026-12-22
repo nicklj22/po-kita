@@ -203,3 +203,17 @@ test('a seller cannot change another seller\'s product', function () {
 
     expect($other->refresh()->name)->toBe('Punya Orang');
 });
+
+test('two variants with the same name are refused with a message on the page', function () {
+    $batch = Batch::factory()->create();
+
+    $this->actingAs($batch->store->user)
+        ->from(route('batches.products.create', $batch))
+        ->followingRedirects()
+        ->post(route('batches.products.store', $batch), [
+            'name' => 'Kaos',
+            'price' => 90000,
+            'variants' => [['name' => 'M'], ['name' => 'm']],
+        ])
+        ->assertSee('has a duplicate value');
+});

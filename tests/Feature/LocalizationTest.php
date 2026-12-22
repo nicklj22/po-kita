@@ -58,12 +58,12 @@ test('Indonesian translations use the same placeholders as the English text', fu
 test('the browser language decides until one is chosen', function (string $header, string $language, string $text) {
     $this->get(route('home'), ['Accept-Language' => $header])
         ->assertSee('<html lang="'.$language.'"', false)
-        ->assertSee($text);
+        ->assertSee($text, false);
 })->with([
-    'Indonesian phone' => ['id-ID,id;q=0.9,en;q=0.8', 'id', 'Terima pre-order dari satu tautan.'],
-    'old Android code' => ['in-ID,in;q=0.9', 'id', 'Terima pre-order dari satu tautan.'],
-    'English phone' => ['en-GB,en;q=0.9', 'en', 'Take pre-orders from one link.'],
-    'unsupported language' => ['fr-FR,fr;q=0.9', 'en', 'Take pre-orders from one link.'],
+    'Indonesian phone' => ['id-ID,id;q=0.9,en;q=0.8', 'id', 'Terima pre-order dari <em>satu tautan.</em>'],
+    'old Android code' => ['in-ID,in;q=0.9', 'id', 'Terima pre-order dari <em>satu tautan.</em>'],
+    'English phone' => ['en-GB,en;q=0.9', 'en', 'Take pre-orders from <em>one link.</em>'],
+    'unsupported language' => ['fr-FR,fr;q=0.9', 'en', 'Take pre-orders from <em>one link.</em>'],
 ]);
 
 test('a link preview without a browser language uses the app default', function () {
@@ -77,7 +77,7 @@ test('the chosen language is remembered and wins over the browser', function () 
         ->assertRedirect(route('home'))
         ->assertPlainCookie('locale', 'id');
 
-    $this->withUnencryptedCookie('locale', 'id')->get(route('home'))->assertSee('Terima pre-order dari satu tautan.');
+    $this->withUnencryptedCookie('locale', 'id')->get(route('home'))->assertSee('Terima pre-order dari <em>satu tautan.</em>', false);
 });
 
 test('an unknown language is refused, and an unknown cookie is ignored', function () {

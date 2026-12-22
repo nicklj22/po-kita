@@ -115,7 +115,16 @@ test('the quantity buttons stay usable while a tap is loading, so a quick second
     $batch = Batch::factory()->open()->create();
     Product::factory()->for($batch)->create();
 
-    $this->get(route('batches.public', $batch))->assertSee('wire:click="add(', false)->assertDontSee('data-flux-loading:pointer-events-none', false);
+    $this->get(route('batches.public', $batch))->assertSee('wire:click="add(', false)->assertDontSee('wire:loading.attr="disabled"', false);
+});
+
+test('the closing time counts down on the last day only', function () {
+    $this->freezeSecond();
+    $soon = Batch::factory()->open()->create(['closes_at' => now()->addHours(2)]);
+    $later = Batch::factory()->open()->create(['closes_at' => now()->addDays(3)]);
+
+    $this->get(route('batches.public', $soon))->assertSee('data-countdown="7200">02:00:00', false);
+    $this->get(route('batches.public', $later))->assertSee('Closes in 3 days.')->assertDontSee('data-countdown', false);
 });
 
 test('an item that sold out while in the cart has to be removed', function () {

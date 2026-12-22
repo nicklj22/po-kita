@@ -1,19 +1,11 @@
 @props(['paginator'])
 
 @if ($paginator->hasPages())
-    <nav aria-label="{{ __('Pages') }}" class="flex items-center justify-between gap-3">
-        @if ($paginator->onFirstPage())
-            <flux:button icon="chevron-left" class="h-11!" disabled>{{ __('Previous') }}</flux:button>
-        @else
-            <flux:button icon="chevron-left" class="h-11!" :href="$paginator->previousPageUrl()" wire:navigate>{{ __('Previous') }}</flux:button>
-        @endif
+    <nav aria-label="{{ __('Pages') }}" class="d-flex align-items-center justify-content-between gap-3">
+        <a @class(['btn btn-light', 'disabled' => $paginator->onFirstPage()]) @if ($paginator->onFirstPage()) aria-disabled="true" @else href="{{ $paginator->previousPageUrl() }}" @endif>{{ __('Previous') }}</a>
 
-        <flux:text class="tabular-nums">{{ __('Page :page of :last', ['page' => $paginator->currentPage(), 'last' => $paginator->lastPage()]) }}</flux:text>
+        <span class="font-monospace small">{{ __('Page :page of :last', ['page' => $paginator->currentPage(), 'last' => $paginator->lastPage()]) }}</span>
 
-        @if ($paginator->hasMorePages())
-            <flux:button icon:trailing="chevron-right" class="h-11!" :href="$paginator->nextPageUrl()" wire:navigate>{{ __('Next') }}</flux:button>
-        @else
-            <flux:button icon:trailing="chevron-right" class="h-11!" disabled>{{ __('Next') }}</flux:button>
-        @endif
+        <a @class(['btn btn-light', 'disabled' => ! $paginator->hasMorePages()]) @if ($paginator->hasMorePages()) href="{{ $paginator->nextPageUrl() }}" @else aria-disabled="true" @endif>{{ __('Next') }}</a>
     </nav>
 @endif

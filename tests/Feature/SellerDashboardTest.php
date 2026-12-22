@@ -114,3 +114,17 @@ test('the new order alert lists five and counts the rest', function () {
 
     expect($response->viewData('newOrders'))->toHaveCount(5);
 });
+
+test('the revenue chart can switch to the last 7 days', function () {
+    $this->travelTo('2026-10-24 09:00');
+    $order = Order::factory()->for(Batch::factory()->for($this->store)->open())->paid()->create();
+
+    receivedPayment($order, 200000, '2026-10-18 00:00');
+    receivedPayment($order, 50000, '2026-10-17 23:59');
+
+    $this->get(route('dashboard'))
+        ->assertSee(['7 days', '30 days', 'Revenue per day, last 7 days'])
+        ->assertSee('name="revenue-range"', false)
+        ->assertSee('Rp 200.000 received from 18 Oct to 24 Oct.')
+        ->assertSee('Rp 250.000 received from 25 Sep to 24 Oct.');
+});

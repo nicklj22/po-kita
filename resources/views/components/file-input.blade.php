@@ -1,19 +1,45 @@
-@props(['name', 'label', 'description', 'accept'])
+@props(['name', 'label', 'hint', 'accept'])
 
 {{-- Every upload is limited to 2 MB. Checked here too, because the server answers a much larger file with a bare error page. --}}
-{{-- A native input: Flux's file input hides its label from screen readers and is 40px tall. --}}
-<div class="min-w-0 flex-1 space-y-2">
-    <label for="{{ $name }}" class="block text-sm font-medium text-zinc-800 dark:text-white">{{ $label }}</label>
-    <flux:text id="{{ $name }}-help">{{ $description }}</flux:text>
-    <input
-        id="{{ $name }}"
-        type="file"
-        x-data
-        x-on:change="$el.setCustomValidity($el.files[0]?.size > 2 * 1024 * 1024 ? @js(__('The file is larger than 2 MB.')) : ''); $el.reportValidity()"
-        name="{{ $name }}"
-        accept="{{ $accept }}"
-        aria-describedby="{{ $name }}-help"
-        {{ $attributes->class('block w-full rounded-lg text-sm text-zinc-500 file:me-3 file:h-11 file:cursor-pointer file:rounded-lg file:border file:border-zinc-200 file:bg-white file:px-4 file:font-medium file:text-zinc-800 hover:file:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-800 dark:text-zinc-400 dark:file:border-zinc-600 dark:file:bg-zinc-700 dark:file:text-white dark:hover:file:bg-zinc-600 dark:focus-visible:outline-white') }}
+<x-field :id="$name" :$name :$label :$hint class="flex-grow-1">
+    <div
+        x-data="{
+            fileName: '',
+            fileType: '',
+            preview: '',
+            pick(file) {
+                URL.revokeObjectURL(this.preview);
+                this.fileName = file?.name ?? '';
+                this.fileType = file?.type ?? '';
+                this.preview = this.fileType.startsWith('image/') ? URL.createObjectURL(file) : '';
+            },
+            destroy() {
+                URL.revokeObjectURL(this.preview);
+            },
+        }"
     >
-    <flux:error :name="$name" />
-</div>
+        <input
+            id="{{ $name }}"
+            type="file"
+            x-on:change="$el.setCustomValidity($el.files[0]?.size > 2 * 1024 * 1024 ? @js(__('The file is larger than 2 MB.')) : ''); $el.reportValidity(); pick($el.files[0])"
+            name="{{ $name }}"
+            accept="{{ $accept }}"
+            aria-describedby="{{ $name }}-hint"
+            {{ $attributes->class(['form-control', 'is-invalid' => $errors->has($name)]) }}
+        >
+
+        <div aria-live="polite">
+            <div x-show="fileName" x-cloak>
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <template x-if="preview">
+                        <img class="thumb" x-bind:src="preview" alt="{{ __('Preview of the chosen image') }}">
+                    </template>
+                    <template x-if="! preview">
+                        <i class="bi fs-2" x-bind:class="fileType === 'application/pdf' ? 'bi-file-earmark-pdf' : 'bi-file-earmark'" aria-hidden="true"></i>
+                    </template>
+                    <span class="text-break" x-text="fileName"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</x-field>

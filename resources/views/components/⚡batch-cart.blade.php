@@ -149,98 +149,98 @@ new class extends Component {
     x-on:offline.window="offline = true"
     x-on:online.window="offline = false"
     @if ($this->accepting) wire:poll.30s @elseif ($this->opensLater) wire:poll.30s="reloadOnceOpen" @endif
-    @class(['space-y-3', 'pb-28' => $this->accepting && $lines->isNotEmpty()])
+    @class(['vstack gap-3', 'pb-5 mb-5' => $this->accepting && $lines->isNotEmpty()])
 >
     {{-- A request that fails without a connection shows nothing by itself, so the buyer would keep tapping + with no result. --}}
     <template x-if="offline">
-        <div role="alert" class="sticky top-0 z-20 bg-zinc-50 pb-1 dark:bg-zinc-900">
-            <flux:callout variant="danger" icon="signal-slash" :heading="__('Connection lost')" :text="__('Stock may be out of date, and your last tap may not have counted. Your cart is saved, so check it once you are back online.')" />
+        <div class="sticky-top pt-2">
+            <x-notice color="danger" icon="wifi-off" :heading="__('Connection lost')" :text="__('Stock may be out of date, and your last tap may not have counted. Your cart is saved, so check it once you are back online.')" />
         </div>
     </template>
 
-    <div class="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    @forelse ($this->products as $product)
-        @php
-            $remaining = $product->remainingQuota();
-            $inCart = $this->quantityOf($product);
-        @endphp
+    <div @class(['row row-cols-md-3 g-3', 'row-cols-1' => $this->products->count() === 1, 'row-cols-2' => $this->products->count() !== 1])>
+        @forelse ($this->products as $product)
+            @php
+                $remaining = $product->remainingQuota();
+                $inCart = $this->quantityOf($product);
+            @endphp
 
-        <div wire:key="product-{{ $product->id }}" id="product-{{ $product->id }}" @class(['card flex scroll-mt-6 flex-col overflow-hidden target:ring-2 target:ring-accent-content', 'border-brand! ring-1 ring-brand' => $inCart > 0])>
-            <div class="flex flex-1 gap-4 p-3 sm:flex-col sm:gap-0 sm:p-0">
-                @if ($product->imageUrl())
-                    <img src="{{ $product->imageUrl() }}" alt="" loading="lazy" @class(['size-24 shrink-0 rounded-xl object-cover sm:aspect-[4/3] sm:h-auto sm:w-full sm:rounded-none', 'opacity-50 grayscale' => $remaining === 0])>
-                @else
-                    <div class="flex size-24 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-400 sm:aspect-[4/3] sm:h-auto sm:w-full sm:rounded-none dark:bg-zinc-700" aria-hidden="true">
-                        <flux:icon.shopping-bag variant="outline" class="size-8" />
-                    </div>
-                @endif
-
-                <div class="min-w-0 flex-1 py-1 sm:p-4">
-                    <flux:heading level="2" class="text-base! leading-snug!">{{ $product->name }}</flux:heading>
-
-                    @if ($remaining === 0)
-                        <flux:badge size="sm" class="mt-2">{{ __('Sold out') }}</flux:badge>
-                    @elseif ($remaining !== null && $remaining <= 5)
-                        <flux:badge size="sm" color="orange" class="mt-2">{{ __(':count left', ['count' => $remaining]) }}</flux:badge>
-                    @elseif ($remaining !== null)
-                        <flux:text class="mt-1">{{ __(':count left', ['count' => $remaining]) }}</flux:text>
-                    @endif
-
-                    @if ($remaining !== null && $inCart > $remaining)
-                        <flux:text class="mt-1 flex items-center gap-1 text-red-600 dark:text-red-400">
-                            <flux:icon.exclamation-triangle variant="micro" />
-                            {{ $remaining === 0 ? __('Sold out. Remove it to check out.') : __('Lower the quantity to :count to check out.', ['count' => $remaining]) }}
-                        </flux:text>
-                    @endif
-                </div>
-            </div>
-
-            <div class="divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-                @forelse ($product->variants as $variant)
-                    <div wire:key="variant-{{ $variant->id }}" class="flex min-h-15 items-center justify-between gap-3 px-4 py-2">
-                        <div class="min-w-0">
-                            <flux:text variant="strong">{{ $variant->name }}</flux:text>
-                            <p class="font-bold tabular-nums text-zinc-800 dark:text-white">{{ rupiah($product->price + $variant->extra_price) }}</p>
+            <div wire:key="product-{{ $product->id }}" class="col">
+                <div id="product-{{ $product->id }}" class="card product-card h-100">
+                    <div class="card-body d-flex flex-column gap-2 p-2 p-md-3">
+                        <div @class(['arch d-flex align-items-center justify-content-center', 'opacity-50' => $remaining === 0])>
+                            @if ($product->imageUrl())
+                                <button type="button" class="arch-button w-100 h-100" data-bs-toggle="modal" data-bs-target="#photo" data-photo="{{ $product->imageUrl() }}" data-name="{{ $product->name }}" aria-label="{{ __('Show a larger photo of :name', ['name' => $product->name]) }}">
+                                    <img src="{{ $product->imageUrl() }}" alt="" width="600" height="600" loading="lazy">
+                                </button>
+                            @else
+                                <i class="bi bi-bag fs-1" aria-hidden="true"></i>
+                            @endif
                         </div>
 
-                        @if ($this->accepting)
-                            <x-quantity-stepper
-                                :product="$product"
-                                :variant="$variant"
-                                :quantity="$this->quantities[$product->id.'-'.$variant->id] ?? 0"
-                                :can-add="$this->canAdd($product, $product->id.'-'.$variant->id)"
-                            />
-                        @endif
-                    </div>
-                @empty
-                    <div class="flex min-h-15 items-center justify-between gap-3 px-4 py-2">
-                        <p class="text-lg font-bold tabular-nums text-zinc-800 dark:text-white">{{ rupiah($product->price) }}</p>
+                        <div class="px-1">
+                            <h2 class="h3 text-break">{{ $product->name }}</h2>
 
-                        @if ($this->accepting)
-                            <x-quantity-stepper
-                                :product="$product"
-                                :quantity="$this->quantities[$product->id.'-0'] ?? 0"
-                                :can-add="$this->canAdd($product, $product->id.'-0')"
-                            />
-                        @endif
+                            @if ($remaining === 0)
+                                <x-status>{{ __('Sold out') }}</x-status>
+                            @elseif ($remaining !== null && $remaining <= 5)
+                                <x-status color="warning">{{ __(':count left', ['count' => $remaining]) }}</x-status>
+                            @elseif ($remaining !== null)
+                                <p class="font-monospace small text-body-secondary">{{ __(':count left', ['count' => $remaining]) }}</p>
+                            @endif
+
+                            @if ($remaining !== null && $inCart > $remaining)
+                                <p class="small text-danger-emphasis mt-1">{{ $remaining === 0 ? __('Sold out. Remove it to check out.') : __('Lower the quantity to :count to check out.', ['count' => $remaining]) }}</p>
+                            @endif
+                        </div>
+
+                        <div class="mt-auto vstack gap-3 flex-grow-0">
+                            @forelse ($product->variants as $variant)
+                                <div wire:key="variant-{{ $variant->id }}" class="vstack gap-2">
+                                    <p class="px-1 lh-sm">{{ $variant->name }}<br><strong>{{ rupiah($product->price + $variant->extra_price) }}</strong></p>
+
+                                    @if ($this->accepting)
+                                        <x-quantity-stepper
+                                            :product="$product"
+                                            :variant="$variant"
+                                            :quantity="$this->quantities[$product->id.'-'.$variant->id] ?? 0"
+                                            :can-add="$this->canAdd($product, $product->id.'-'.$variant->id)"
+                                        />
+                                    @endif
+                                </div>
+                            @empty
+                                <p class="px-1 fw-bold">{{ rupiah($product->price) }}</p>
+
+                                @if ($this->accepting)
+                                    <x-quantity-stepper
+                                        :product="$product"
+                                        :quantity="$this->quantities[$product->id.'-0'] ?? 0"
+                                        :can-add="$this->canAdd($product, $product->id.'-0')"
+                                    />
+                                @endif
+                            @endforelse
+                        </div>
                     </div>
-                @endforelse
+                </div>
             </div>
-        </div>
-    @empty
-        <flux:callout class="col-span-full" icon="cube" :heading="__('No products yet')" :text="__('The seller has not added products to this PO.')" />
-    @endforelse
+        @empty
+            <div class="col-12">
+                <x-notice icon="box-seam" :heading="__('No products yet')" :text="__('The seller has not added products to this PO.')" />
+            </div>
+        @endforelse
     </div>
 
     @if ($this->accepting && $lines->isNotEmpty())
-        <div class="fixed inset-x-0 bottom-0 z-10 bg-zinc-800 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(27_37_64/0.18)] dark:border-t dark:border-zinc-600">
-            <div class="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-4 py-3">
-                <div>
-                    <flux:text class="text-zinc-300!">{{ trans_choice('{1} :count item|[2,*] :count items', $itemCount, ['count' => $itemCount]) }}</flux:text>
-                    <flux:heading size="lg" class="font-bold! text-white! tabular-nums">{{ rupiah($lines->sum(fn ($line) => $line['unit_price'] * $line['qty'])) }}</flux:heading>
-                </div>
+        <div class="fixed-bottom frame">
+            <div class="card card-bar">
+                <div class="card-body d-flex align-items-center justify-content-between gap-3 py-2 ps-4 pe-2">
+                    <div class="lh-sm">
+                        <p class="font-monospace small text-body-secondary">{{ trans_choice('{1} :count item|[2,*] :count items', $itemCount, ['count' => $itemCount]) }}</p>
+                        <p class="fw-bold fs-5" data-bump>{{ rupiah($lines->sum(fn ($line) => $line['unit_price'] * $line['qty'])) }}</p>
+                    </div>
 
-                <flux:button variant="primary" class="h-12! px-6!" :href="route('checkout.create', $batch)">{{ __('Checkout') }}</flux:button>
+                    <x-next-link href="{{ route('checkout.create', $batch) }}">{{ __('Checkout') }}</x-next-link>
+                </div>
             </div>
         </div>
     @endif

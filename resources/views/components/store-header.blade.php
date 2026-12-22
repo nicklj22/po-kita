@@ -1,12 +1,12 @@
 @props(['store'])
 
-<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-    <a href="{{ route('stores.public', $store) }}" class="flex min-h-11 items-center gap-3 rounded-lg hover:underline">
-        <flux:avatar :src="$store->logoUrl()" :name="$store->name" />
-        <span class="font-semibold text-zinc-800 dark:text-white">{{ $store->name }}</span>
+<div class="d-flex flex-wrap align-items-center gap-2">
+    <a href="{{ route('stores.public', $store) }}" class="d-flex align-items-center gap-2 fw-bold text-decoration-none">
+        <x-store-avatar :store="$store" />
+        {{ $store->name }}
     </a>
 
     @if ($store->showsVerifiedBadge())
-        <flux:badge size="sm" color="green" icon="check-badge">{{ __('Verified') }}</flux:badge>
+        <x-status color="success"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ __('Verified') }}</x-status>
     @endif
 </div>
