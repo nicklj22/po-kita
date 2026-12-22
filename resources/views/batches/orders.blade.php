@@ -94,7 +94,7 @@
                     @csrf
                     @method('PATCH')
 
-                    <div class="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
+                    <div class="flex flex-wrap items-end gap-3 card p-3">
                         <label class="flex h-11 items-center gap-3 pe-2">
                             <input
                                 type="checkbox"
@@ -120,7 +120,7 @@
                         <flux:text class="basis-full">{{ __('Orders move one step at a time and ship only when fully paid. Moving down-payment orders to Ready asks their buyers for the rest.') }}</flux:text>
                     </div>
 
-                    <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                    <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                         @foreach ($orders as $order)
                             <li class="flex gap-3 p-4">
                                 <label class="-m-3 flex size-11 shrink-0 items-center justify-center">

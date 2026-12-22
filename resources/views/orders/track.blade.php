@@ -63,15 +63,8 @@
             <flux:callout icon="check-circle" :heading="__('Proof sent')" :text="__('The seller checks your transfer and confirms the payment on this page.')" />
         @endif
 
-        <div class="space-y-1">
-            <flux:text>{{ __('Order code') }}</flux:text>
-            <flux:heading size="xl" level="1">{{ $order->code }}</flux:heading>
-            <flux:text>{{ __('Ordered :date', ['date' => datetime_wib($order->created_at)]) }}</flux:text>
-            <flux:link :href="route('batches.public', $batch)" class="inline-flex min-h-11 items-center text-sm">{{ $batch->title }}</flux:link>
-        </div>
-
         @if ($nextStep)
-            <section class="space-y-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800" aria-labelledby="next-step-heading">
+            <section class="card space-y-4 border-t-4! border-t-brand! p-5" aria-labelledby="next-step-heading">
                 <flux:heading size="lg" level="2" id="next-step-heading">{{ $nextStep }}</flux:heading>
 
                 @error('payment')
@@ -160,6 +153,87 @@
             </section>
         @endif
 
+        <div class="nota-shadow">
+            <div class="nota">
+                <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-3 pb-4">
+                    <div class="min-w-0">
+                        <flux:text>{{ __('Order code') }}</flux:text>
+                        <flux:heading level="1" class="text-3xl! font-extrabold! tracking-wider!">{{ $order->code }}</flux:heading>
+                        <flux:text>{{ __('Ordered :date', ['date' => datetime_wib($order->created_at)]) }}</flux:text>
+                        <flux:link :href="route('batches.public', $batch)" class="inline-flex min-h-11 items-center text-sm">{{ $batch->title }}</flux:link>
+                    </div>
+                </div>
+
+                <section class="nota-line border-t px-5 py-4" aria-labelledby="status-heading">
+                    <flux:heading level="2" id="status-heading" class="sr-only">{{ __('Status') }}</flux:heading>
+
+                    <x-order-progress :order="$order" />
+
+                    <dl class="mt-4 space-y-2">
+                        <div class="flex items-center justify-between gap-4">
+                            <dt><flux:text>{{ __('Payment') }}</flux:text></dt>
+                            <dd><flux:badge size="sm" :color="$paymentColor">{{ $order->payment_status->label() }}</flux:badge></dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-4">
+                            <dt><flux:text>{{ __('Order') }}</flux:text></dt>
+                            <dd><flux:badge size="sm" :color="$fulfillmentColor">{{ $order->fulfillment_status->label() }}</flux:badge></dd>
+                        </div>
+                        @if ($order->tracking_number)
+                            <div class="flex items-center justify-between gap-4">
+                                <dt><flux:text>{{ __('Tracking number') }}</flux:text></dt>
+                                <dd><flux:text variant="strong" class="font-medium">{{ $order->tracking_number }}</flux:text></dd>
+                            </div>
+                        @endif
+                    </dl>
+                </section>
+
+                <section class="nota-line border-t" aria-labelledby="items-heading">
+                    <flux:heading size="lg" level="2" id="items-heading" class="px-5 pt-4">{{ __('Items') }}</flux:heading>
+
+                    <ul class="px-5">
+                        @foreach ($order->items as $item)
+                            <li class="flex items-start justify-between gap-4 py-3">
+                                <div class="min-w-0">
+                                    <flux:text variant="strong">{{ $item->item_name }}</flux:text>
+                                    <flux:text class="tabular-nums">{{ $item->qty }} × {{ rupiah($item->unit_price) }}</flux:text>
+                                </div>
+                                <flux:text variant="strong" class="shrink-0 tabular-nums">{{ rupiah($item->unit_price * $item->qty) }}</flux:text>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <dl class="nota-line space-y-2 border-t px-5 pt-4 pb-2">
+                        <div class="flex justify-between gap-4">
+                            <dt><flux:text variant="strong" class="font-medium">{{ __('Total') }}</flux:text></dt>
+                            <dd><flux:text variant="strong" class="font-medium tabular-nums">{{ rupiah($order->subtotal) }}</flux:text></dd>
+                        </div>
+                        @if ($order->dp_amount > 0)
+                            <div class="flex justify-between gap-4">
+                                <dt><flux:text>{{ __('Down payment') }}</flux:text></dt>
+                                <dd><flux:text class="tabular-nums">{{ rupiah($order->dp_amount) }}</flux:text></dd>
+                            </div>
+                        @endif
+                        <div class="flex justify-between gap-4">
+                            <dt><flux:text>{{ __('Paid') }}</flux:text></dt>
+                            <dd><flux:text class="tabular-nums">{{ rupiah($order->amount_paid) }}</flux:text></dd>
+                        </div>
+                        @unless ($stopped)
+                            <div class="flex justify-between gap-4">
+                                <dt><flux:text>{{ __('Still to pay') }}</flux:text></dt>
+                                <dd><flux:text class="tabular-nums">{{ rupiah(max($amountDue, 0)) }}</flux:text></dd>
+                            </div>
+                        @endunless
+                        @if ($amountDue < 0 && $order->payment_status !== PaymentStatus::Refunded)
+                            <div class="flex justify-between gap-4">
+                                <dt><flux:text>{{ __('Paid too much, the seller sends it back') }}</flux:text></dt>
+                                <dd><flux:text class="tabular-nums">{{ rupiah(-$amountDue) }}</flux:text></dd>
+                            </div>
+                        @endif
+                    </dl>
+                </section>
+            </div>
+        </div>
+
         <section class="space-y-3" aria-labelledby="link-heading">
             <flux:heading size="lg" level="2" id="link-heading">{{ __('Order link') }}</flux:heading>
             <div x-data="{ copied: false }" class="space-y-2">
@@ -176,73 +250,7 @@
             <flux:text>{{ __('Bookmark this page or send the link to yourself. Anyone with the link can see this order.') }}</flux:text>
         </section>
 
-        <section class="rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800" aria-labelledby="status-heading">
-            <flux:heading size="lg" level="2" id="status-heading" class="px-4 pt-4">{{ __('Status') }}</flux:heading>
-
-            <dl class="divide-y divide-zinc-200 px-4 dark:divide-zinc-700">
-                <div class="flex items-center justify-between gap-4 py-3">
-                    <dt><flux:text>{{ __('Payment') }}</flux:text></dt>
-                    <dd><flux:badge size="sm" :color="$paymentColor">{{ $order->payment_status->label() }}</flux:badge></dd>
-                </div>
-                <div class="flex items-center justify-between gap-4 py-3">
-                    <dt><flux:text>{{ __('Order') }}</flux:text></dt>
-                    <dd><flux:badge size="sm" :color="$fulfillmentColor">{{ $order->fulfillment_status->label() }}</flux:badge></dd>
-                </div>
-                @if ($order->tracking_number)
-                    <div class="flex items-center justify-between gap-4 py-3">
-                        <dt><flux:text>{{ __('Tracking number') }}</flux:text></dt>
-                        <dd><flux:text variant="strong" class="font-medium">{{ $order->tracking_number }}</flux:text></dd>
-                    </div>
-                @endif
-            </dl>
-        </section>
-
-        <section class="rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800" aria-labelledby="items-heading">
-            <flux:heading size="lg" level="2" id="items-heading" class="px-4 pt-4">{{ __('Items') }}</flux:heading>
-
-            <ul class="divide-y divide-zinc-200 px-4 dark:divide-zinc-700">
-                @foreach ($order->items as $item)
-                    <li class="flex items-start justify-between gap-4 py-3">
-                        <div class="min-w-0">
-                            <flux:text variant="strong">{{ $item->item_name }}</flux:text>
-                            <flux:text class="tabular-nums">{{ $item->qty }} × {{ rupiah($item->unit_price) }}</flux:text>
-                        </div>
-                        <flux:text variant="strong" class="shrink-0 tabular-nums">{{ rupiah($item->unit_price * $item->qty) }}</flux:text>
-                    </li>
-                @endforeach
-            </ul>
-
-            <dl class="space-y-2 border-t border-zinc-200 p-4 dark:border-zinc-700">
-                <div class="flex justify-between gap-4">
-                    <dt><flux:text variant="strong" class="font-medium">{{ __('Total') }}</flux:text></dt>
-                    <dd><flux:text variant="strong" class="font-medium tabular-nums">{{ rupiah($order->subtotal) }}</flux:text></dd>
-                </div>
-                @if ($order->dp_amount > 0)
-                    <div class="flex justify-between gap-4">
-                        <dt><flux:text>{{ __('Down payment') }}</flux:text></dt>
-                        <dd><flux:text class="tabular-nums">{{ rupiah($order->dp_amount) }}</flux:text></dd>
-                    </div>
-                @endif
-                <div class="flex justify-between gap-4">
-                    <dt><flux:text>{{ __('Paid') }}</flux:text></dt>
-                    <dd><flux:text class="tabular-nums">{{ rupiah($order->amount_paid) }}</flux:text></dd>
-                </div>
-                @unless ($stopped)
-                    <div class="flex justify-between gap-4">
-                        <dt><flux:text>{{ __('Still to pay') }}</flux:text></dt>
-                        <dd><flux:text class="tabular-nums">{{ rupiah(max($amountDue, 0)) }}</flux:text></dd>
-                    </div>
-                @endunless
-                @if ($amountDue < 0 && $order->payment_status !== PaymentStatus::Refunded)
-                    <div class="flex justify-between gap-4">
-                        <dt><flux:text>{{ __('Paid too much, the seller sends it back') }}</flux:text></dt>
-                        <dd><flux:text class="tabular-nums">{{ rupiah(-$amountDue) }}</flux:text></dd>
-                    </div>
-                @endif
-            </dl>
-        </section>
-
-        <section class="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800" aria-labelledby="delivery-heading">
+        <section class="card p-5" aria-labelledby="delivery-heading">
             <flux:heading size="lg" level="2" id="delivery-heading">{{ __('Delivery') }}</flux:heading>
 
             <dl class="mt-3 space-y-3">

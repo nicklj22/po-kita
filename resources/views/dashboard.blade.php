@@ -6,7 +6,7 @@
 @endphp
 
 <x-layouts::app :title="__('Dashboard')">
-    <div class="w-full max-w-4xl space-y-10">
+    <div class="w-full max-w-5xl space-y-10">
         <div>
             <flux:heading size="xl" level="1">{{ $store->name }}</flux:heading>
             <flux:subheading size="lg">{{ __('Dashboard') }}</flux:subheading>
@@ -18,7 +18,7 @@
             @if ($proofCount === 0 && $newOrderCount === 0)
                 <flux:callout icon="inbox" :heading="__('Nothing waiting')" :text="__('New orders from the last 24 hours and transfer proofs to check show up here.')" />
             @else
-                <div class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                     @if ($proofCount > 0)
                         <div class="flex flex-wrap items-center gap-4 p-4">
                             <div class="min-w-0 flex-1 basis-56">
@@ -55,23 +55,17 @@
         <section aria-labelledby="summary-heading">
             <h2 id="summary-heading" class="sr-only">{{ __('Summary') }}</h2>
 
-            <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-                <div>
-                    <dt><flux:text>{{ __('Active batches') }}</flux:text></dt>
-                    <dd><flux:heading size="xl">{{ $activeBatches->count() }}</flux:heading></dd>
+            <dl class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                <div class="col-span-2 rounded-2xl bg-zinc-800 p-5 dark:border dark:border-zinc-600">
+                    <dt class="text-sm text-zinc-300">{{ __('Revenue') }}</dt>
+                    <dd class="mt-1 text-3xl font-extrabold tracking-tight text-white tabular-nums">{{ rupiah($revenue) }}</dd>
                 </div>
-                <div>
-                    <dt><flux:text>{{ __('Orders') }}</flux:text></dt>
-                    <dd><flux:heading size="xl">{{ $orderCount }}</flux:heading></dd>
-                </div>
-                <div>
-                    <dt><flux:text>{{ __('Unpaid orders') }}</flux:text></dt>
-                    <dd><flux:heading size="xl">{{ $unpaidCount }}</flux:heading></dd>
-                </div>
-                <div>
-                    <dt><flux:text>{{ __('Revenue') }}</flux:text></dt>
-                    <dd><flux:heading size="xl">{{ rupiah($revenue) }}</flux:heading></dd>
-                </div>
+                @foreach ([[__('Active batches'), $activeBatches->count(), 'max-lg:col-span-2'], [__('Orders'), $orderCount, ''], [__('Unpaid orders'), $unpaidCount, '']] as [$name, $count, $span])
+                    <div class="card {{ $span }} p-5">
+                        <dt><flux:text>{{ $name }}</flux:text></dt>
+                        <dd class="mt-1 text-3xl font-extrabold tracking-tight text-zinc-800 tabular-nums dark:text-white">{{ $count }}</dd>
+                    </div>
+                @endforeach
             </dl>
             <flux:text class="mt-3">{{ __('All time. Orders leave out cancelled and refunded ones; revenue is money received, minus refunded orders.') }}</flux:text>
         </section>
@@ -85,7 +79,7 @@
             @if ($activeBatches->isEmpty())
                 <flux:callout icon="rectangle-stack" :heading="__('No active batches')" :text="__('Open a batch and share its link to start taking orders.')" />
             @else
-                <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                     @foreach ($activeBatches as $batch)
                         <li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
                             @php($status = $batch->displayStatus())
@@ -126,7 +120,7 @@
             </div>
 
             @if ($monthRevenue > 0)
-                <div class="h-64 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
+                <div class="card h-72 p-4">
                     <canvas
                         data-revenue-chart="{{ $revenueDays->toJson() }}"
                         role="img"

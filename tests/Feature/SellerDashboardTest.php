@@ -61,7 +61,7 @@ test('the summary counts only this store\'s active batches, orders, and revenue'
         ->and($response->viewData('unpaidCount'))->toBe(2)
         ->and($response->viewData('revenue'))->toBe(170000);
 
-    $response->assertSeeInOrder(['Active batches', '2', 'Orders', '4', 'Unpaid orders', '2', 'Revenue', 'Rp 170.000'])
+    $response->assertSeeInOrder(['Revenue', 'Rp 170.000', 'Active batches', '2', 'Orders', '4', 'Unpaid orders', '2'])
         ->assertSee(e(route('batches.orders.index', ['batch' => $open, 'payment' => 'unpaid'])), false)
         ->assertSee('2 unpaid');
 });

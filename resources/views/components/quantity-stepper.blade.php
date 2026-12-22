@@ -20,7 +20,7 @@
     <span class="w-8 text-center font-medium tabular-nums text-zinc-800 dark:text-white" aria-live="polite">{{ $quantity }}</span>
     <flux:button
         square
-        variant="outline"
+        :variant="$canAdd && $quantity === 0 ? 'primary' : 'outline'"
         icon="plus"
         class="size-11!"
         wire:click="add({{ $arguments }})"

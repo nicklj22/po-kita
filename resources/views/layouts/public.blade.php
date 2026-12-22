@@ -1,4 +1,4 @@
-@props(['title', 'description', 'image' => null, 'indexable' => true])
+@props(['title', 'description', 'image' => null, 'indexable' => true, 'wide' => false, 'hero' => null])
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -16,11 +16,19 @@
         <meta property="og:image" content="{{ $image ?? asset('apple-touch-icon.png') }}" />
     </head>
     <body class="min-h-screen bg-zinc-50 antialiased dark:bg-zinc-900">
-        <div class="mx-auto flex w-full max-w-xl justify-end px-4 pt-4">
-            <x-language-switch />
-        </div>
+        <header class="bg-zinc-800">
+            <div @class(['mx-auto flex w-full items-center justify-between gap-3 px-4 py-2', $hero ? 'max-w-6xl' : ($wide ? 'max-w-4xl' : 'max-w-xl')])>
+                <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center rounded-lg">
+                    <img src="{{ asset('logo.svg') }}" alt="{{ config('app.name') }}" class="h-11 w-auto" />
+                </a>
 
-        <main class="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
+                <x-language-switch />
+            </div>
+            {{ $hero }}
+            <div class="tape h-1.5" aria-hidden="true"></div>
+        </header>
+
+        <main @class(['mx-auto w-full px-4 py-6 sm:py-10', $hero ? 'max-w-6xl' : ($wide ? 'max-w-4xl' : 'max-w-xl')])>
             {{ $slot }}
         </main>
 

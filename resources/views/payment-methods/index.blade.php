@@ -20,7 +20,7 @@
         @if ($paymentMethods->isEmpty())
             <flux:callout icon="banknotes" :heading="__('No payment accounts yet')" :text="__('Add a bank account, an e-wallet, or a QRIS code so buyers know where to send their money.')" />
         @else
-            <div class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                 @foreach ($paymentMethods as $paymentMethod)
                     @php($deletion = Gate::inspect('delete', $paymentMethod))
                     <div class="flex flex-wrap items-center gap-4 p-4">

@@ -1,5 +1,6 @@
 @use('App\Enums\BatchStatus')
 @use('App\Enums\DpType')
+@use('Carbon\CarbonInterface')
 
 @php
     $store = $batch->store;
@@ -25,19 +26,34 @@
 <x-layouts::public
     :title="$batch->title"
     :description="$description"
+    wide
     :image="$batch->products->first(fn ($product) => $product->image_path !== null)?->imageUrl() ?? $store->logoUrl()"
 >
     <div class="space-y-6">
-        <x-store-header :store="$store" />
+        <div class="space-y-3">
+            <x-store-header :store="$store" />
 
-        <div class="space-y-1">
-            <flux:heading size="xl" level="1">{{ $batch->title }}</flux:heading>
-            @if ($batch->closes_at->isFuture() && in_array($batch->status, [BatchStatus::Draft, BatchStatus::Open], true))
-                <flux:text>{{ __('Orders close :date.', ['date' => datetime_wib($batch->closes_at)]) }}</flux:text>
-            @endif
-            @if ($downPayment)
-                <flux:text>{{ $downPayment }}</flux:text>
-            @endif
+            <flux:heading level="1" class="text-3xl! leading-tight! font-extrabold! sm:text-4xl!">{{ $batch->title }}</flux:heading>
+
+            <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+                @if ($batch->closes_at->isFuture() && in_array($batch->status, [BatchStatus::Draft, BatchStatus::Open], true))
+                    <p class="flex items-start gap-2 text-zinc-600 dark:text-zinc-300">
+                        <flux:icon.clock variant="mini" class="mt-0.5 shrink-0 text-accent-content" />
+                        <span>
+                            @if ($batch->isAcceptingOrders())
+                                <strong class="font-semibold text-zinc-800 dark:text-white">{{ __('Closes in :time.', ['time' => $batch->closes_at->diffForHumans(['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'skip' => ['month', 'week']])]) }}</strong>
+                            @endif
+                            {{ __('Orders close :date.', ['date' => datetime_wib($batch->closes_at)]) }}
+                        </span>
+                    </p>
+                @endif
+                @if ($downPayment)
+                    <p class="flex items-start gap-2 text-zinc-600 dark:text-zinc-300">
+                        <flux:icon.banknotes variant="mini" class="mt-0.5 shrink-0 text-accent-content" />
+                        <span>{{ $downPayment }}</span>
+                    </p>
+                @endif
+            </div>
         </div>
 
         @if ($batch->status === BatchStatus::Draft)

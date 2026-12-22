@@ -28,7 +28,7 @@
         @if ($recap->isEmpty())
             <flux:callout icon="clipboard-document-list" :heading="__('Nothing to recap yet')" :text="__('Items count here once their order has the down payment or the full amount received.')" />
         @else
-            <div class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                 @foreach ($recap as $product)
                     <section class="space-y-2 p-4" aria-labelledby="recap-product-{{ $product['product']->id }}">
                         <div class="flex items-baseline justify-between gap-4">

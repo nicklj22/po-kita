@@ -36,7 +36,7 @@
                 :text="$status === ReportStatus::Open ? __('Reports from buyers wait here until you review them.') : __('Reports you mark :status show up here.', ['status' => strtolower($status->label())])"
             />
         @else
-            <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                 @foreach ($reports as $report)
                     <li class="space-y-3 p-4">
                         <div class="space-y-1">

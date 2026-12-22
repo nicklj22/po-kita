@@ -123,7 +123,7 @@
             @if ($batch->products->isEmpty())
                 <flux:callout icon="cube" :heading="__('No products yet')" :text="__('Add at least one product before you open the batch.')" />
             @else
-                <div class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                     @foreach ($batch->products as $product)
                         @php($canDelete = auth()->user()->can('delete', $product))
                         <div class="flex flex-wrap items-center gap-4 p-4">

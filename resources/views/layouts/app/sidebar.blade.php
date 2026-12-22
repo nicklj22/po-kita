@@ -8,8 +8,8 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <body class="min-h-screen bg-zinc-50 dark:bg-zinc-900">
+        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800">
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
@@ -85,7 +85,7 @@
                 >
                     <flux:icon.bell variant="outline" class="size-5" />
                     @if ($unreadNotifications > 0)
-                        <span aria-hidden="true" class="absolute end-0.5 top-0.5 min-w-5 rounded-full bg-zinc-800 px-1 text-center text-xs leading-5 font-medium text-white tabular-nums dark:bg-white dark:text-zinc-800">{{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}</span>
+                        <span aria-hidden="true" class="absolute end-0.5 top-0.5 min-w-5 rounded-full bg-brand px-1 text-center text-xs leading-5 font-bold text-zinc-800 tabular-nums">{{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}</span>
                     @endif
                 </a>
             @endunless

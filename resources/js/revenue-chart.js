@@ -2,10 +2,10 @@ import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip }
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
-// Bar colours were checked for 3:1 against the white and zinc-800 page backgrounds.
+// Bar colours were checked for 3:1 against the white and zinc-800 card backgrounds.
 const themes = {
-    light: { bar: '#2a78d6', grid: '#e5e5e5', text: '#737373' },
-    dark: { bar: '#3987e5', grid: '#404040', text: '#a3a3a3' },
+    light: { bar: '#e0560f', grid: '#e8dfd3', text: '#646d85' },
+    dark: { bar: '#ff8a1f', grid: '#35415f', text: '#a5abbd' },
 };
 
 const rupiah = (amount) => 'Rp ' + new Intl.NumberFormat('id-ID').format(amount);

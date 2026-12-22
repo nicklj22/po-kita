@@ -23,7 +23,7 @@
         @if ($notifications->isEmpty())
             <flux:callout icon="bell" :heading="__('No notifications yet')" :text="__('New orders, transfer proofs to check, and batches that close on their own show up here.')" />
         @else
-            <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                 @foreach ($notifications as $notification)
                     <li class="px-4 py-2">
                         <div class="flex flex-wrap items-center gap-x-2">

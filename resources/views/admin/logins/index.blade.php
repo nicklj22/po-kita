@@ -24,7 +24,7 @@
                 <flux:callout icon="arrow-right-end-on-rectangle" :heading="__('No logins recorded yet')" :text="__('Each sign-up and login shows up here as it happens.')" />
             @endif
         @else
-            <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                 @foreach ($records as $record)
                     <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 p-4">
                         <div class="min-w-0 flex-1 basis-64">

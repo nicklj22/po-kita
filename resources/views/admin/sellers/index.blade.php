@@ -21,7 +21,7 @@
                 <flux:callout icon="users" :heading="__('No sellers yet')" :text="__('Sellers show up here once they register.')" />
             @endif
         @else
-            <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                 @foreach ($sellers as $seller)
                     <li class="flex flex-wrap items-center gap-4 p-4">
                         <div class="min-w-0 flex-1 basis-64">

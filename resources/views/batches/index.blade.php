@@ -16,9 +16,9 @@
         @if ($batches->isEmpty())
             <flux:callout icon="rectangle-stack" :heading="__('No batches yet')" :text="__('Create a batch, add its products, then open it and share the link with your buyers.')" />
         @else
-            <div class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                 @foreach ($batches as $batch)
-                    <a href="{{ route('batches.show', $batch) }}" class="flex flex-wrap items-center gap-x-4 gap-y-1 p-4 hover:bg-zinc-50 dark:hover:bg-zinc-700/50" wire:navigate>
+                    <a href="{{ route('batches.show', $batch) }}" class="flex flex-wrap items-center gap-x-4 gap-y-1 p-5 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-zinc-50 dark:hover:bg-zinc-700/50" wire:navigate>
                         <div class="min-w-0 flex-1">
                             @php($status = $batch->displayStatus())
                             <div class="flex items-center gap-2">

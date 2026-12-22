@@ -11,7 +11,7 @@
             @if ($openReportCount === 0)
                 <flux:callout icon="inbox" :heading="__('Nothing waiting')" :text="__('Open reports about sellers and batches show up here.')" />
             @else
-                <div class="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                <div class="flex flex-wrap items-center gap-4 card p-4">
                     <div class="min-w-0 flex-1 basis-56">
                         <flux:heading>{{ trans_choice('{1} 1 open report|[2,*] :count open reports', $openReportCount) }}</flux:heading>
                         <flux:text>{{ __('Check each seller or batch, then mark the report reviewed or acted on.') }}</flux:text>

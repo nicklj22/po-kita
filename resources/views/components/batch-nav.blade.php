@@ -17,8 +17,8 @@
             wire:navigate
             @if ($current) aria-current="page" @endif
             @class([
-                '-mb-px inline-flex h-11 min-w-11 items-center justify-center border-b-2 text-sm font-medium',
-                'border-zinc-800 text-zinc-800 dark:border-white dark:text-white' => $current,
+                '-mb-px inline-flex h-11 min-w-11 items-center justify-center border-b-2 text-sm font-semibold',
+                'border-brand text-zinc-800 dark:text-white' => $current,
                 'border-transparent text-zinc-600 hover:text-zinc-800 dark:text-zinc-300 dark:hover:text-white' => ! $current,
             ])
         >{{ $label }}</a>

@@ -22,7 +22,7 @@
             @if ($proofs->isEmpty())
                 <flux:callout icon="document-check" :heading="__('No proofs to check')" :text="__('When a buyer uploads a transfer proof, it waits here until you approve or reject it.')" />
             @else
-                <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                     @foreach ($proofs as $payment)
                         @php
                             $cancelled = match (true) {
@@ -113,7 +113,7 @@
                     <flux:text>{{ __('These buyers paid one part twice, for example by transfer and through Midtrans. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</flux:text>
                 </div>
 
-                <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                     @foreach ($overpaidOrders as $order)
                         <li class="p-4">
                             <div class="flex flex-wrap items-baseline gap-x-2">
@@ -137,7 +137,7 @@
             @if ($downPaymentOrders->isEmpty())
                 <flux:callout icon="banknotes" :heading="__('No orders waiting for the rest')" :text="__('Orders with a paid down payment show here until you ask for the remaining amount.')" />
             @else
-                <ul class="divide-y divide-zinc-200 rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                <ul class="card divide-y divide-zinc-200 dark:divide-zinc-700">
                     @foreach ($downPaymentOrders as $order)
                         <li class="flex flex-wrap items-center gap-4 p-4">
                             <div class="min-w-0 flex-1 basis-64">
