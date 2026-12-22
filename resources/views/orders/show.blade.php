@@ -3,6 +3,7 @@
 @use('App\Enums\FulfillmentStatus')
 @use('App\Enums\PaymentAttemptStatus')
 @use('App\Enums\PaymentStatus')
+@use('App\Enums\WhatsAppMessage')
 @use('Illuminate\Support\Facades\URL')
 
 @php
@@ -221,6 +222,16 @@
                     @endif
                 </div>
             </dl>
+        </section>
+
+        <section class="vstack gap-3" aria-labelledby="whatsapp-heading">
+            <h2 id="whatsapp-heading">{{ __('Message the buyer') }}</h2>
+            <p class="text-body-secondary">{{ __('Opens WhatsApp with the message written for you. You can change it before you send it.') }}</p>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (WhatsAppMessage::forOrder($order) as $message)
+                    <a href="{{ $message->urlFor($order) }}" class="btn btn-light" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1" aria-hidden="true"></i> {{ $message->label() }}</a>
+                @endforeach
+            </div>
         </section>
 
         <section class="vstack gap-3" aria-labelledby="link-heading">

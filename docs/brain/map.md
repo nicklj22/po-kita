@@ -19,6 +19,7 @@
 | Placing an order, stock check | `app/Actions/PlaceOrder.php` |
 | Payment and order rules | `app/Models/Order.php`, `app/Models/Payment.php` |
 | News for the buyers of a batch | `BatchUpdateController.php`, `app/Notifications/BatchAnnouncement.php` |
+| WhatsApp messages to buyers | `app/Enums/WhatsAppMessage.php` |
 | Order history | `app/Models/OrderEvent.php`, written only through `Order::logEvent()` |
 | Batch rules | `app/Models/Batch.php` |
 | Allowed statuses and their labels | `app/Enums/` |
