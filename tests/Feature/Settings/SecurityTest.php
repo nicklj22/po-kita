@@ -130,12 +130,17 @@ class SecurityTest extends TestCase
         $response->assertHasErrors(['current_password']);
     }
 
-    public function test_changing_the_password_logs_out_other_browsers_but_not_this_one(): void
+    public function test_changing_the_password_logs_out_other_browsers(): void
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get(route('store.edit'))->assertOk();
-        $otherBrowser = session()->all();
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+        $this->get(route('store.edit'))->assertOk();
+        $browsers = session()->all();
+
+        // The saved session is what keeps a browser logged in, so without a change of password it still works.
+        Auth::forgetGuards();
+        $this->withSession($browsers)->get(route('store.edit'))->assertOk();
 
         Livewire::test('pages::settings.security')
             ->set('current_password', 'password')
@@ -145,7 +150,7 @@ class SecurityTest extends TestCase
             ->assertHasNoErrors();
 
         Auth::forgetGuards();
-        $this->withSession($otherBrowser)->get(route('store.edit'))->assertRedirect(route('login'));
+        $this->withSession($browsers)->get(route('store.edit'))->assertRedirect(route('login'));
         $this->assertGuest();
     }
 }
