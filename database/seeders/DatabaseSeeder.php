@@ -7,13 +7,13 @@ use App\Enums\DpType;
 use App\Enums\FulfillmentStatus;
 use App\Enums\LoginType;
 use App\Enums\PaymentAttemptStatus;
-use App\Enums\PaymentChannel;
 use App\Enums\PaymentMethodType;
 use App\Enums\PaymentType;
 use App\Enums\ReportStatus;
 use App\Models\Batch;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Report;
@@ -177,7 +177,7 @@ class DatabaseSeeder extends Seeder
             ['Hendra Wijaya', 3, '-41 days 08:55', 'JP7714820394'],
         ] as [$name, $qty, $when, $tracking]) {
             $order = $this->placeOrder($batch, $name, $when, [[$banana, $qty]]);
-            $this->pay($order, PaymentType::Full, PaymentChannel::Manual, $when.' +35 minutes');
+            $this->pay($order, PaymentType::Full, $when.' +35 minutes');
             $this->advance($order, '-38 days 10:00', FulfillmentStatus::Processing);
             $this->advance($order, '-33 days 16:30', FulfillmentStatus::Ready);
             $this->ship($order, '-32 days 14:15', $tracking);
@@ -198,31 +198,30 @@ class DatabaseSeeder extends Seeder
         $printed = $this->product($batch, 'Totebag Kanvas Sablon', 80000, 30, 'totebag-sablon.jpg');
 
         $lukman = $this->placeOrder($batch, 'Lukman Hakim', '-19 days 19:26', [[$printed, 2]]);
-        $this->pay($lukman, PaymentType::Dp, PaymentChannel::Manual, '-19 days 19:58');
+        $this->pay($lukman, PaymentType::Dp, '-19 days 19:58');
 
         $kirana = $this->placeOrder($batch, 'Kirana Ayu Wardhani', '-17 days 12:13', [[$printed, 1], [$plain, 1, $cream]]);
-        $this->pay($kirana, PaymentType::Dp, PaymentChannel::Midtrans, '-17 days 12:16');
+        $this->pay($kirana, PaymentType::Dp, '-17 days 12:16');
 
         $maya = $this->placeOrder($batch, 'Maya Sari', '-16 days 21:47', [[$plain, 1, $black]]);
-        $this->pay($maya, PaymentType::Dp, PaymentChannel::Manual, '-15 days 07:30');
+        $this->pay($maya, PaymentType::Dp, '-15 days 07:30');
 
         $joko = $this->placeOrder($batch, 'Joko Susilo', '-14 days 16:02', [[$plain, 3, $black]]);
-        $this->pay($joko, PaymentType::Dp, PaymentChannel::Manual, '-14 days 16:40');
+        $this->pay($joko, PaymentType::Dp, '-14 days 16:40');
 
         $nanda = $this->placeOrder($batch, 'Nanda Putra', '-12 days 23:18', [[$printed, 1]]);
 
         $intan = $this->placeOrder($batch, 'Intan Permata', '-10 days 09:34', [[$printed, 1]]);
-        $this->attempt($intan, PaymentType::Dp, PaymentChannel::Midtrans, PaymentAttemptStatus::Failed, '-10 days 09:36');
-        $this->pay($intan, PaymentType::Dp, PaymentChannel::Midtrans, '-9 days 18:05');
+        $this->pay($intan, PaymentType::Dp, '-9 days 18:05');
 
         $hendra = $this->placeOrder($batch, 'Hendra Wijaya', '-8 days 13:51', [[$plain, 2, $cream]]);
-        $this->pay($hendra, PaymentType::Dp, PaymentChannel::Manual, '-8 days 14:27');
+        $this->pay($hendra, PaymentType::Dp, '-8 days 14:27');
 
         $gita = $this->placeOrder($batch, 'Gita Maharani', '-6 days 20:39', [[$printed, 2]]);
-        $this->attempt($gita, PaymentType::Dp, PaymentChannel::Manual, PaymentAttemptStatus::Rejected, '-6 days 20:52');
+        $this->attempt($gita, PaymentType::Dp, PaymentAttemptStatus::Rejected, '-6 days 20:52');
 
         $fajar = $this->placeOrder($batch, 'Fajar Nugroho', '-5 days 19:07', [[$plain, 1, $black]]);
-        $this->attempt($fajar, PaymentType::Dp, PaymentChannel::Manual, PaymentAttemptStatus::Pending, '-5 days 19:15');
+        $this->attempt($fajar, PaymentType::Dp, PaymentAttemptStatus::Pending, '-5 days 19:15');
 
         $this->advance($nanda, '-9 days 10:20', FulfillmentStatus::Cancelled);
         $this->advance($maya, '-7 days 11:05', FulfillmentStatus::Cancelled);
@@ -236,9 +235,9 @@ class DatabaseSeeder extends Seeder
 
         $this->advance($hendra, '-4 days 09:15', FulfillmentStatus::Processing);
 
-        $this->pay($lukman, PaymentType::Final, PaymentChannel::Manual, '-3 days 13:42');
-        $this->pay($kirana, PaymentType::Final, PaymentChannel::Manual, '-3 days 19:10');
-        $this->pay($joko, PaymentType::Final, PaymentChannel::Midtrans, '-1 day 20:23');
+        $this->pay($lukman, PaymentType::Final, '-3 days 13:42');
+        $this->pay($kirana, PaymentType::Final, '-3 days 19:10');
+        $this->pay($joko, PaymentType::Final, '-1 day 20:23');
         $this->ship($lukman, '-3 days 16:30', 'JP7715093412');
         $this->ship($kirana, '-2 days 15:10', 'JP7715093427');
         $this->advance($lukman, '-1 day 12:35', FulfillmentStatus::Completed);
@@ -258,13 +257,13 @@ class DatabaseSeeder extends Seeder
         $kitkat = $this->product($batch, 'Kit Kat Jepang', 95000, 20, 'kitkat-jepang.jpg');
 
         foreach ([
-            ['Nur Aisyah', 2, '-9 days 10:22', PaymentChannel::Manual],
-            ['Oki Setiawan', 1, '-7 days 21:14', PaymentChannel::Midtrans],
-            ['Eka Putri', 4, '-4 days 18:37', PaymentChannel::Manual],
-            ['Putri Anggraini', 3, '-2 days 11:49', PaymentChannel::Manual],
-        ] as [$name, $qty, $when, $method]) {
+            ['Nur Aisyah', 2, '-9 days 10:22'],
+            ['Oki Setiawan', 1, '-7 days 21:14'],
+            ['Eka Putri', 4, '-4 days 18:37'],
+            ['Putri Anggraini', 3, '-2 days 11:49'],
+        ] as [$name, $qty, $when]) {
             $order = $this->placeOrder($batch, $name, $when, [[$kitkat, $qty]]);
-            $this->pay($order, PaymentType::Full, $method, $when.' +22 minutes');
+            $this->pay($order, PaymentType::Full, $when.' +22 minutes');
         }
     }
 
@@ -281,22 +280,22 @@ class DatabaseSeeder extends Seeder
         $sake = $kitkat->variants()->create(['name' => 'Sake', 'extra_price' => 10000]);
 
         $order = $this->placeOrder($batch, 'Budi Santoso', '-5 days 19:44', [[$kitkat, 3, $matcha], [$praline, 1]]);
-        $this->pay($order, PaymentType::Dp, PaymentChannel::Midtrans, '-5 days 19:49');
+        $this->pay($order, PaymentType::Dp, '-5 days 19:49');
 
         $order = $this->placeOrder($batch, 'Citra Dewi', '-4 days 12:08', [[$kitkat, 2, $sake]]);
-        $this->pay($order, PaymentType::Dp, PaymentChannel::Manual, '-4 days 12:31');
+        $this->pay($order, PaymentType::Dp, '-4 days 12:31');
 
         $order = $this->placeOrder($batch, 'Rizky Ramadhan', '-3 days 21:16', [[$banana, 2], [$kitkat, 1, $strawberry]]);
-        $this->pay($order, PaymentType::Dp, PaymentChannel::Manual, '-3 days 21:55');
+        $this->pay($order, PaymentType::Dp, '-3 days 21:55');
 
         $order = $this->placeOrder($batch, 'Kirana Ayu Wardhani', '-2 days 08:27', [[$banana, 1], [$praline, 1]]);
-        $this->pay($order, PaymentType::Dp, PaymentChannel::Manual, '-2 days 09:03');
+        $this->pay($order, PaymentType::Dp, '-2 days 09:03');
 
         $order = $this->placeOrder($batch, 'Dimas Pratama', '-1 day 20:50', [[$kitkat, 2, $matcha]]);
-        $this->pay($order, PaymentType::Dp, PaymentChannel::Manual, '-1 day 21:12');
+        $this->pay($order, PaymentType::Dp, '-1 day 21:12');
 
         $order = $this->placeOrder($batch, 'Ayu Lestari', '-95 minutes', [[$banana, 2]]);
-        $this->attempt($order, PaymentType::Dp, PaymentChannel::Manual, PaymentAttemptStatus::Pending, '-81 minutes');
+        $this->attempt($order, PaymentType::Dp, PaymentAttemptStatus::Pending, '-81 minutes');
 
         $this->placeOrder($batch, 'Intan Permata', '-26 minutes', [[$kitkat, 1, $strawberry], [$praline, 1]]);
     }
@@ -315,13 +314,13 @@ class DatabaseSeeder extends Seeder
         }
 
         $order = $this->placeOrder($batch, 'Dimas Pratama', '-2 days 19:33', [[$shirt, 2, $sizes['M']]]);
-        $this->pay($order, PaymentType::Full, PaymentChannel::Midtrans, '-2 days 19:37');
+        $this->pay($order, PaymentType::Full, '-2 days 19:37');
 
         $order = $this->placeOrder($batch, 'Nanda Putra', '-1 day 13:21', [[$shirt, 1, $sizes['L']], [$shirt, 1, $sizes['S']]]);
-        $this->pay($order, PaymentType::Full, PaymentChannel::Manual, '-1 day 13:58');
+        $this->pay($order, PaymentType::Full, '-1 day 13:58');
 
         $order = $this->placeOrder($batch, 'Eka Putri', '-52 minutes', [[$shirt, 1, $sizes['XL']]]);
-        $this->attempt($order, PaymentType::Full, PaymentChannel::Manual, PaymentAttemptStatus::Pending, '-44 minutes');
+        $this->attempt($order, PaymentType::Full, PaymentAttemptStatus::Pending, '-44 minutes');
     }
 
     private function seedDraftBatch(Store $store): void
@@ -378,7 +377,7 @@ class DatabaseSeeder extends Seeder
                 $order = $this->placeOrder($batch, $buyer, $when, [[$product, 1 + $position % 2]]);
 
                 if ($position !== 3) {
-                    $this->pay($order, PaymentType::Full, PaymentChannel::Midtrans, $when.' +6 minutes');
+                    $this->pay($order, PaymentType::Full, $when.' +6 minutes');
                 }
             }
         }
@@ -424,7 +423,6 @@ class DatabaseSeeder extends Seeder
 
         $orders = Order::query()->whereHas('batch', $ownBatch)->where('created_at', '>=', $this->now->subDay())->with('batch')->get();
         $proofs = Payment::query()
-            ->where('method', PaymentChannel::Manual)
             ->where('status', PaymentAttemptStatus::Pending)
             ->whereHas('order.batch', $ownBatch)
             ->with('order')
@@ -528,9 +526,9 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * An attempt that is not paid: pending, failed, or rejected.
+     * An attempt that is not paid: pending or rejected.
      */
-    private function attempt(Order $order, PaymentType $type, PaymentChannel $method, PaymentAttemptStatus $status, string $when): Payment
+    private function attempt(Order $order, PaymentType $type, PaymentAttemptStatus $status, string $when): Payment
     {
         $this->at($when);
 
@@ -540,32 +538,23 @@ class DatabaseSeeder extends Seeder
 
         return Payment::factory()->for($order)->create([
             'type' => $type,
-            'method' => $method,
             'amount' => $amount,
             'status' => $status,
-            'gateway_order_id' => $method === PaymentChannel::Midtrans
-                ? 'POK-'.$order->code.'-'.Str::upper($type->value).'-'.$number
-                : null,
-            'proof_path' => $method === PaymentChannel::Manual
-                ? $this->transferReceipt("proofs/{$order->code}-{$type->value}-{$number}.jpg", $order->customer_name, $amount, blurred: $rejected)
-                : null,
+            'proof_path' => $this->transferReceipt("proofs/{$order->code}-{$type->value}-{$number}.jpg", $order->customer_name, $order->batch->store->paymentMethods()->oldest('id')->firstOrFail(), $amount, blurred: $rejected),
             'rejection_reason' => $rejected ? 'Bukti transfer buram, mohon unggah ulang.' : null,
-            'verified_by' => $rejected ? $this->seller->id : null,
+            'verified_by' => $rejected ? $order->batch->store->user_id : null,
         ]);
     }
 
     /**
      * The seller confirms the payment a few minutes after it was made.
      */
-    private function pay(Order $order, PaymentType $type, PaymentChannel $method, string $when): void
+    private function pay(Order $order, PaymentType $type, string $when): void
     {
-        $payment = $this->attempt($order, $type, $method, PaymentAttemptStatus::Pending, $when);
+        $payment = $this->attempt($order, $type, PaymentAttemptStatus::Pending, $when);
 
-        $payment->verified_by = $method === PaymentChannel::Manual ? $this->seller->id : null;
-
-        if ($method === PaymentChannel::Manual) {
-            $this->at($when.' +12 minutes');
-        }
+        $payment->verified_by = $order->batch->store->user_id;
+        $this->at($when.' +12 minutes');
 
         $order->recordPayment($payment);
     }
@@ -585,7 +574,7 @@ class DatabaseSeeder extends Seeder
     /**
      * Draws a receipt with the order's own amount and date, in the style of a banking app's screenshot.
      */
-    private function transferReceipt(string $path, string $sender, int $amount, bool $blurred): string
+    private function transferReceipt(string $path, string $sender, PaymentMethod $account, int $amount, bool $blurred): string
     {
         $image = imagecreatetruecolor(540, 760);
         $white = (int) imagecolorallocate($image, 255, 255, 255);
@@ -598,7 +587,7 @@ class DatabaseSeeder extends Seeder
         $this->write($image, 24, 40, 75, $white, 'Transfer Berhasil', bold: true);
         $this->write($image, 14, 40, 115, $white, datetime_wib(now()));
 
-        $rows = ['Nominal' => rupiah($amount), 'Dari' => $sender, 'Ke' => 'Rara Anindita', 'Rekening tujuan' => 'BCA '.self::BCA_ACCOUNT, 'Biaya admin' => 'Rp 0', 'No. referensi' => now()->format('ymdHis').fake()->numerify('######')];
+        $rows = ['Nominal' => rupiah($amount), 'Dari' => $sender, 'Ke' => $account->account_name, 'Rekening tujuan' => $account->provider.' '.$account->account_number, 'Biaya admin' => 'Rp 0', 'No. referensi' => now()->format('ymdHis').fake()->numerify('######')];
         $y = 225;
 
         foreach ($rows as $label => $value) {

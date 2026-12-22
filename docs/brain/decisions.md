@@ -32,12 +32,13 @@ Handle arches from the logo's bag, and one navy window per page, in five colours
 The logo's own orange and navy, and the *nota* (sales receipt) as the visual theme. See [design.md](design.md).
 Turned down: plain Swiss-style minimal (too close to what it was) and playful green blocks (no link with the logo).
 
-## 2026-12: a denied Midtrans payment stays pending for a day
+## 2026-12: Midtrans removed
 
-On Midtrans' page a buyer can try another card after a refusal, under the same payment. Marking it failed at once lost the later success.
+Buyers pay by transfer or QRIS and send a proof, and the seller approves it. Midtrans needed an account, keys and a webhook, and was never switched on.
+A store without its own QRIS image shows a sample code, clearly marked as one that cannot be paid.
 
 ## Earlier
 
 - Buyers have no account: a jastip buyer orders from a link in a chat and will not sign up for it.
 - PO-Kita never sends money. Sellers refund by themselves, then mark the order refunded.
-- A suspended seller's Midtrans payments are still recorded, because the money has already moved.
+

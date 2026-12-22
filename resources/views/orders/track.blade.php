@@ -1,7 +1,6 @@
 @use('App\Enums\BatchStatus')
 @use('App\Enums\FulfillmentStatus')
 @use('App\Enums\PaymentAttemptStatus')
-@use('App\Enums\PaymentChannel')
 @use('App\Enums\PaymentMethodType')
 @use('App\Enums\PaymentStatus')
 @use('Illuminate\Support\Facades\URL')
@@ -12,15 +11,11 @@
     $amountDue = $order->amountDue();
     $due = $order->duePayment();
     $stopped = $order->fulfillment_status === FulfillmentStatus::Cancelled || $batch->status === BatchStatus::Cancelled;
-    $waitingProof = $order->payments->first(fn ($payment) => $payment->method === PaymentChannel::Manual && $payment->status === PaymentAttemptStatus::Pending);
-    // Midtrans reports "pending" once the buyer has chosen a method, such as a virtual account, so paying by transfer as well would pay twice.
-    $midtransStarted = $midtrans && $due !== null ? $order->payments->first(fn ($payment) => $payment->method === PaymentChannel::Midtrans
-        && $payment->status === PaymentAttemptStatus::Pending
-        && $payment->type === $due
-        && ($payment->gateway_payload['transaction_status'] ?? null) === 'pending') : null;
+    $waitingProof = $order->payments->first(fn ($payment) => $payment->status === PaymentAttemptStatus::Pending);
     $lastAttempt = $order->payments->sortByDesc('id')->first();
     $rejectedProof = $lastAttempt?->status === PaymentAttemptStatus::Rejected ? $lastAttempt : null;
     $accounts = $batch->store->paymentMethods;
+    $hasQris = $accounts->contains(fn ($account) => $account->type === PaymentMethodType::Qris && $account->qrisImageUrl());
     $paymentsPaused = $due !== null && $order->sellerIsSuspended();
 
     $nextStep = match (true) {
@@ -86,25 +81,11 @@
                                 <x-notice color="danger" icon="exclamation-triangle" :heading="__('The seller rejected your last proof')" :text="$rejectedProof->rejection_reason" />
                             @endif
 
-                            @if ($midtrans)
-                                <form method="POST" action="{{ URL::signedRoute('orders.payments.midtrans', $order) }}" class="d-grid gap-2">
-                                    @csrf
-                                    <button type="submit" class="btn btn-primary btn-lg">{{ __('Pay :amount with Midtrans', ['amount' => rupiah($order->amountFor($due))]) }}</button>
-                                    <p class="text-center text-body-secondary">{{ __('You choose how to pay on the Midtrans page.') }}</p>
-                                </form>
-                                <p id="snap-error" class="text-danger-emphasis" hidden>{{ __('Midtrans did not load. Check your connection, then tap the button again.') }}</p>
-                                <hr class="my-0">
-                            @endif
-
-                            <h3>{{ $midtrans ? __('Or pay by transfer') : __('Pay by transfer') }}</h3>
+                            <h3>{{ $hasQris ? __('Pay by transfer or QRIS') : __('Pay by transfer') }}</h3>
 
                             @if ($accounts->isEmpty())
                                 <p>{{ __('The seller has not added a payment account yet.') }}</p>
                             @else
-                                @if ($midtransStarted)
-                                    <x-notice color="warning" icon="clock" :heading="__('You started a Midtrans payment')" :text="__('Tap the Midtrans button to see its payment details again. Pay by transfer only if that payment expires, or you pay twice.')" />
-                                @endif
-
                                 <p>{{ __('Send exactly :amount to one of these accounts.', ['amount' => rupiah($order->amountFor($due))]) }}</p>
 
                                 <ul class="list-group list-group-flush border-top border-bottom">
@@ -129,6 +110,14 @@
                                             @endif
                                         </li>
                                     @endforeach
+
+                                    @unless ($hasQris)
+                                        <li class="list-group-item vstack gap-2">
+                                            <p class="fw-bold">{{ __('QRIS (sample)') }}</p>
+                                            <x-sample-qris />
+                                            <p>{{ __('This sample shows where the seller\'s QRIS code goes. It cannot receive money, so send your payment to an account above.') }}</p>
+                                        </li>
+                                    @endunless
                                 </ul>
 
                                 <form method="POST" action="{{ URL::signedRoute('orders.payments.manual', $order) }}" enctype="multipart/form-data" class="d-grid gap-3">
@@ -139,9 +128,8 @@
                                         :label="__('Transfer proof')"
                                         :hint="__('A screenshot, photo, or PDF of the transfer, up to 2 MB.')"
                                         required
-                                   
                                     />
-                                    <button type="submit" class="btn {{ $midtrans ? 'btn-light' : 'btn-primary btn-lg' }}">{{ __('Send proof') }}</button>
+                                    <button type="submit" class="btn btn-primary btn-lg">{{ __('Send proof') }}</button>
                                 </form>
                             @endif
                         @endif
@@ -260,18 +248,4 @@
             </section>
         </div>
     </div>
-
-    @if ($midtrans && session('snap_token'))
-        <script src="{{ config('services.midtrans.snap_url') }}/snap/snap.js" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
-        <script>
-            if (window.snap) {
-                window.snap.pay(@js(session('snap_token')), {
-                    onSuccess: () => window.location.reload(),
-                    onPending: () => window.location.reload(),
-                });
-            } else {
-                document.getElementById('snap-error').hidden = false;
-            }
-        </script>
-    @endif
 </x-layouts::public>

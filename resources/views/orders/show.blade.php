@@ -1,7 +1,6 @@
 @use('App\Enums\BatchStatus')
 @use('App\Enums\FulfillmentStatus')
 @use('App\Enums\PaymentAttemptStatus')
-@use('App\Enums\PaymentChannel')
 @use('App\Enums\PaymentStatus')
 
 @php
@@ -235,15 +234,15 @@
                         <li class="d-flex flex-wrap align-items-center gap-3 list-group-item">
                             <div class="col-12 col-md">
                                 <p class="font-monospace">{{ $payment->type->label() }}: {{ rupiah($payment->amount) }}</p>
-                                <p class="text-body-secondary">{{ $payment->method->label() }} · {{ $payment->status->label() }} · {{ datetime_wib($payment->paid_at ?? $payment->created_at) }}</p>
+                                <p class="text-body-secondary">{{ $payment->status->label() }} · {{ datetime_wib($payment->paid_at ?? $payment->created_at) }}</p>
                                 @if ($payment->status === PaymentAttemptStatus::Rejected && $payment->rejection_reason)
                                     <p class="text-body-secondary">{{ __('Your reason: :reason', ['reason' => $payment->rejection_reason]) }}</p>
                                 @endif
                             </div>
 
-                            @if ($payment->method === PaymentChannel::Manual && $payment->status === PaymentAttemptStatus::Pending)
+                            @if ($payment->status === PaymentAttemptStatus::Pending)
                                 <a href="{{ route('payments.index') }}" class="btn btn-light">{{ __('Check on Payments') }}</a>
-                            @elseif ($payment->method === PaymentChannel::Manual && $payment->proof_path)
+                            @elseif ($payment->proof_path)
                                 <a href="{{ route('payments.proof', $payment) }}" class="btn btn-light" target="_blank"><i class="bi bi-eye me-1" aria-hidden="true"></i> {{ __('View proof') }}</a>
                             @endif
                         </li>

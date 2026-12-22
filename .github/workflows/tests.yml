@@ -54,3 +54,22 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+  deploy:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {}
+    concurrency: deploy
+
+    steps:
+      - name: Deploy to Laravel Cloud
+        env:
+          DEPLOY_HOOK: ${{ secrets.LARAVEL_CLOUD_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::notice::LARAVEL_CLOUD_DEPLOY_HOOK is not set, so nothing was deployed from here."
+            exit 0
+          fi
+
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST "$DEPLOY_HOOK?commit_hash=$GITHUB_SHA"

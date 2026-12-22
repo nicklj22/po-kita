@@ -37,7 +37,7 @@
                 </div>
             </dl>
             <p class="mt-3">{{ __(':verified verified, :suspended suspended', ['verified' => $verifiedCount, 'suspended' => $suspendedCount]) }}</p>
-            <p class="small text-body-secondary mt-2">{{ __('All time. Active batches are open, closed, or fulfilling. Payments count every confirmed transfer and Midtrans payment, including refunded orders.') }}</p>
+            <p class="small text-body-secondary mt-2">{{ __('All time. Active batches are open, closed, or fulfilling. Payments count every confirmed transfer, including refunded orders.') }}</p>
         </section>
     </div>
 </x-layouts::app>

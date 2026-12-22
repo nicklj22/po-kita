@@ -45,7 +45,6 @@
             ? __('Buyers order at :url. Links you already shared keep working if you change it.', ['url' => route('batches.public', $batch)])
             : __('The end of your order link, :base/your-batch. Leave it empty to use the title.', ['base' => url('po')])"
         :value="old('slug', $batch?->slug)"
-   
     />
 
     <div class="row row-cols-1 row-cols-sm-2 g-4">

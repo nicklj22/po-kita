@@ -24,7 +24,6 @@
                 required
                 autocomplete="current-password"
                 :placeholder="__('Password')"
-           
             />
 
             @if (Route::has('password.request'))

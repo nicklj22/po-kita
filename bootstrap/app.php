@@ -31,12 +31,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // Check signatures before loading route models, so an edited link cannot reveal which order codes exist.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ValidateSignature::class);
 
-        // Midtrans adds these to its redirect back to the signed tracking link.
-        $middleware->validateSignatures(except: ['order_id', 'status_code', 'transaction_status']);
-
-        // Midtrans cannot send a CSRF token; the notification's signature is checked instead.
-        $middleware->preventRequestForgery(except: ['payments/midtrans/notification']);
-
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'has.store' => EnsureStoreIsSetUp::class,
@@ -54,7 +48,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 $exception->getStatusCode() !== 419 => null,
                 $request->routeIs('checkout.store') => ['order' => __('This page was open too long, so your order was not placed. Check your details, then place it again.')],
                 $request->routeIs('orders.payments.manual') => ['proof' => __('This page was open too long, so your proof was not sent. Choose the file again, then tap Send proof.')],
-                $request->routeIs('orders.payments.midtrans') => ['payment' => __('This page was open too long. Tap the Midtrans button again.')],
                 default => null,
             };
 

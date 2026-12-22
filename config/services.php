@@ -35,11 +35,4 @@ return [
         ],
     ],
 
-    'midtrans' => [
-        'server_key' => env('MIDTRANS_SERVER_KEY'),
-        'client_key' => env('MIDTRANS_CLIENT_KEY'),
-        'api_url' => 'https://api.sandbox.midtrans.com',
-        'snap_url' => 'https://app.sandbox.midtrans.com',
-    ],
-
 ];

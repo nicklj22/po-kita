@@ -4,7 +4,6 @@ use App\Enums\BatchStatus;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
-use App\Enums\PaymentType;
 use App\Models\Batch;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -13,13 +12,9 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use App\Notifications\BatchClosed;
-use App\Notifications\PaymentConfirmed;
 use App\Notifications\PaymentReminder;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Exceptions;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
@@ -35,44 +30,12 @@ function soldOutProduct(Batch $batch, int $quota, array $order = []): Product
     return $product;
 }
 
-function pendingMidtransPayment(string $gatewayOrderId, array $attributes = []): Payment
-{
-    $order = Order::factory()->create(['subtotal' => 200000, 'dp_amount' => 50000]);
-
-    return Payment::factory()->midtrans()->for($order)->create([
-        'type' => PaymentType::Dp,
-        'amount' => 50000,
-        'gateway_order_id' => $gatewayOrderId,
-        ...$attributes,
-    ]);
-}
-
-/**
- * @return array<string, mixed>
- */
-function gatewayStatus(string $gatewayOrderId, string $transactionStatus): array
-{
-    return [
-        'status_code' => '200',
-        'order_id' => $gatewayOrderId,
-        'gross_amount' => '50000.00',
-        'transaction_status' => $transactionStatus,
-        'fraud_status' => 'accept',
-    ];
-}
-
-function statusUrl(string $gatewayOrderId): string
-{
-    return "https://api.sandbox.midtrans.com/v2/{$gatewayOrderId}/status";
-}
-
 test('the jobs run hourly, and reminders daily at 09:00 WIB', function () {
     $events = collect(app(Schedule::class)->events())
         ->mapWithKeys(fn (Event $event) => [Str::afterLast((string) $event->command, ' ') => $event->expression]);
 
     expect($events->all())->toBe([
         'batches:close' => '0 * * * *',
-        'payments:sync-midtrans' => '0 * * * *',
         'orders:send-reminders' => '0 9 * * *',
     ])->and(config('app.timezone'))->toBe('Asia/Jakarta');
 });
@@ -136,90 +99,6 @@ test('a batch closes early once orders with money received fill every quota', fu
 
         return $notification->soldOut;
     });
-});
-
-test('pending Midtrans payments are settled or failed from the Get Status API', function () {
-    config(['services.midtrans.server_key' => 'SB-Mid-server-test', 'services.midtrans.client_key' => 'SB-Mid-client-test']);
-
-    $settled = pendingMidtransPayment('POK-AAAAAA-DP-1');
-    $expired = pendingMidtransPayment('POK-BBBBBB-DP-1');
-    $waiting = pendingMidtransPayment('POK-CCCCCC-DP-1');
-    $paid = pendingMidtransPayment('POK-DDDDDD-DP-1', ['status' => PaymentAttemptStatus::Paid]);
-    $proof = Payment::factory()->create();
-
-    Http::fake([
-        statusUrl('POK-AAAAAA-DP-1') => Http::response(gatewayStatus('POK-AAAAAA-DP-1', 'settlement')),
-        statusUrl('POK-BBBBBB-DP-1') => Http::response(gatewayStatus('POK-BBBBBB-DP-1', 'expire')),
-        statusUrl('POK-CCCCCC-DP-1') => Http::response(gatewayStatus('POK-CCCCCC-DP-1', 'pending')),
-    ]);
-
-    $this->artisan('payments:sync-midtrans')->expectsOutputToContain('Checked 3 pending Midtrans payments.')->assertSuccessful();
-
-    expect($settled->fresh()->status)->toBe(PaymentAttemptStatus::Paid)
-        ->and($settled->order->fresh()->payment_status)->toBe(PaymentStatus::DpPaid)
-        ->and($expired->fresh()->status)->toBe(PaymentAttemptStatus::Failed)
-        ->and($waiting->fresh()->status)->toBe(PaymentAttemptStatus::Pending)
-        ->and($paid->fresh()->status)->toBe(PaymentAttemptStatus::Paid)
-        ->and($proof->fresh()->status)->toBe(PaymentAttemptStatus::Pending);
-
-    Http::assertSentCount(3);
-    Notification::assertSentTo($settled->order, PaymentConfirmed::class);
-});
-
-test('an attempt Midtrans never heard of fails after a day', function () {
-    config(['services.midtrans.server_key' => 'SB-Mid-server-test', 'services.midtrans.client_key' => 'SB-Mid-client-test']);
-
-    $abandoned = pendingMidtransPayment('POK-AAAAAA-DP-1', ['created_at' => now()->subHours(25)]);
-    $recent = pendingMidtransPayment('POK-BBBBBB-DP-1', ['created_at' => now()->subHours(23)]);
-
-    Http::fake(['https://api.sandbox.midtrans.com/v2/*/status' => Http::response(['status_code' => '404', 'status_message' => "Transaction doesn't exist."])]);
-
-    $this->artisan('payments:sync-midtrans')->assertSuccessful();
-
-    expect($abandoned->fresh()->status)->toBe(PaymentAttemptStatus::Failed)
-        ->and($recent->fresh()->status)->toBe(PaymentAttemptStatus::Pending);
-});
-
-test('an attempt confirmed while the job runs is not failed by its stale copy', function () {
-    $payment = pendingMidtransPayment('POK-AAAAAA-DP-1', ['created_at' => now()->subDays(2)]);
-    $loadedByTheJob = Payment::findOrFail($payment->id);
-
-    $payment->order->recordPayment($payment);
-    $loadedByTheJob->markFailed();
-
-    expect($payment->fresh()->status)->toBe(PaymentAttemptStatus::Paid);
-});
-
-test('one payment Midtrans cannot answer for does not stop the others', function () {
-    config(['services.midtrans.server_key' => 'SB-Mid-server-test', 'services.midtrans.client_key' => 'SB-Mid-client-test']);
-    Exceptions::fake();
-
-    $unreachable = pendingMidtransPayment('POK-AAAAAA-DP-1', ['created_at' => now()->subDays(2)]);
-    $settled = pendingMidtransPayment('POK-BBBBBB-DP-1');
-
-    Http::fake([
-        statusUrl('POK-AAAAAA-DP-1') => Http::failedConnection(),
-        statusUrl('POK-BBBBBB-DP-1') => Http::response(gatewayStatus('POK-BBBBBB-DP-1', 'settlement')),
-    ]);
-
-    $this->artisan('payments:sync-midtrans')
-        ->expectsOutputToContain('Midtrans could not be reached for 1 payment')
-        ->assertSuccessful();
-
-    expect($unreachable->fresh()->status)->toBe(PaymentAttemptStatus::Pending)
-        ->and($settled->fresh()->status)->toBe(PaymentAttemptStatus::Paid);
-
-    Exceptions::assertReported(ConnectionException::class);
-});
-
-test('without Midtrans keys the sync asks nothing', function () {
-    config(['services.midtrans.server_key' => null]);
-    Http::fake();
-    pendingMidtransPayment('POK-AAAAAA-DP-1');
-
-    $this->artisan('payments:sync-midtrans')->expectsOutputToContain('Midtrans is not set up')->assertSuccessful();
-
-    Http::assertNothingSent();
 });
 
 test('reminders go to buyers with a payment due, 1 and 3 days after the order last changed', function () {

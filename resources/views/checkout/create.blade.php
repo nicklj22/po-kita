@@ -89,7 +89,6 @@
                         placeholder="08xxxxxxxxxx"
                         autocomplete="tel"
                         required
-                   
                     />
 
                     <x-textarea
@@ -108,7 +107,6 @@
                         :hint="__('For updates about your order.')"
                         :value="old('customer_email')"
                         autocomplete="email"
-                   
                     />
 
                     @if ($message = $errors->first('items') ?: $errors->first('items.*'))

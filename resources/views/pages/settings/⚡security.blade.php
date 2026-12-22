@@ -178,7 +178,6 @@ new #[Title('Security settings')] class extends Component {
                 required
                 autocomplete="new-password"
                 passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
-           
             />
             <x-input
                 wire:model="password_confirmation"
@@ -187,7 +186,6 @@ new #[Title('Security settings')] class extends Component {
                 required
                 autocomplete="new-password"
                 passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
-           
             />
 
             <button type="submit" class="btn btn-primary align-self-start" data-test="update-password-button">{{ __('Save') }}</button>

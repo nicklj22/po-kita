@@ -34,7 +34,6 @@
                 inputmode="numeric"
                 maxlength="6"
                 autocomplete="one-time-code"
-           
             />
         </div>
 
@@ -48,7 +47,6 @@
                 x-bind:required="recovery"
                 class="font-monospace"
                 autocomplete="one-time-code"
-           
             />
         </div>
 

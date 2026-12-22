@@ -3,7 +3,6 @@
 use App\Enums\BatchStatus;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentAttemptStatus;
-use App\Enums\PaymentChannel;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Models\Order;
@@ -47,7 +46,6 @@ test('a buyer sends a transfer proof for the down payment', function () {
 
     expect($payment)
         ->type->toBe(PaymentType::Dp)
-        ->method->toBe(PaymentChannel::Manual)
         ->amount->toBe(100000)
         ->status->toBe(PaymentAttemptStatus::Pending);
 
@@ -89,7 +87,6 @@ test('a second proof waits until the seller checks the first, and a paid order t
 
 test('payment forms need the signed link', function () {
     $this->post(route('orders.payments.manual', $this->order), ['proof' => UploadedFile::fake()->image('transfer.jpg')])->assertForbidden();
-    $this->post(route('orders.payments.midtrans', $this->order))->assertForbidden();
 
     expect(Payment::count())->toBe(0);
 });
@@ -232,14 +229,6 @@ test('a seller cannot open or review another seller\'s proof', function () {
     $this->actingAs($this->seller)->get(route('payments.proof', $payment))
         ->assertOk()
         ->assertHeader('X-Content-Type-Options', 'nosniff');
-
-    expect($payment->fresh()->status)->toBe(PaymentAttemptStatus::Pending);
-});
-
-test('a seller cannot approve a Midtrans payment', function () {
-    $payment = Payment::factory()->midtrans()->for($this->order)->create(['amount' => 100000]);
-
-    $this->actingAs($this->seller)->patch(route('payments.approve', $payment))->assertForbidden();
 
     expect($payment->fresh()->status)->toBe(PaymentAttemptStatus::Pending);
 });

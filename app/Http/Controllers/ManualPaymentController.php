@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\PaymentChannel;
 use App\Http\Requests\UploadPaymentProofRequest;
 use App\Models\Order;
 use App\Notifications\ProofUploaded;
@@ -27,7 +26,7 @@ class ManualPaymentController extends Controller
         }
 
         try {
-            $payment = $order->startPayment(PaymentChannel::Manual, $path);
+            $payment = $order->startPayment($path);
         } catch (ValidationException $exception) {
             Storage::disk('private')->delete($path);
 

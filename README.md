@@ -52,7 +52,7 @@ The default `.env` connects to MySQL on `127.0.0.1:3306` as `root` with no passw
 
 The demo seller (Titip Rara) has a batch in every status: an open batch with variants and quotas, one that closes 10 minutes after seeding, and a fulfilling batch whose orders cover every order and payment status. Orders and payments are spread over the last weeks, counted from the day you seed. The product pictures are in `database/seeders/images`; to change one, replace the file and keep its name. Account and phone numbers have a wrong length on purpose, so they belong to nobody. Buyers need no account: open a batch's public link from the seller's Batches page.
 
-`composer run dev` also runs the scheduler and the queue. Every hour the scheduler closes batches that are past their closing time or sold out to paid orders and checks pending Midtrans payments. At 09:00 WIB it emails payment reminders. Emails are queued and, in development, written to `storage/logs/laravel.log`.
+`composer run dev` also runs the scheduler and the queue. Every hour the scheduler closes batches that are past their closing time or sold out to paid orders. At 09:00 WIB it emails payment reminders. Emails are queued and, in development, written to `storage/logs/laravel.log`.
 
 ## Notes for working on the project
 
@@ -70,23 +70,25 @@ The demo seller (Titip Rara) has a batch in every status: an open batch with var
 
 Run `composer test` before every commit. GitHub Actions runs the same checks on MySQL for every push to `main` and every pull request.
 
+### From pull request to live site
+
+1. Push a branch and open a pull request. The `ci` check has to pass before it can be merged.
+2. Merging to `main` runs the checks again. If they pass, the `deploy` job asks Laravel Cloud to deploy that exact commit. If they fail, the live site stays as it is.
+
+The `deploy` job needs this setup once:
+
+1. In Laravel Cloud, open the environment's **Settings → Deployments**, turn on **Deploy hook**, and copy its URL.
+2. In GitHub, open **Settings → Secrets and variables → Actions** and save the URL as a repository secret named `LARAVEL_CLOUD_DEPLOY_HOOK`. Anyone with the URL can start a deployment, so keep it out of the code.
+3. Back in Laravel Cloud, turn off **Push to deploy**. Otherwise every merge deploys twice, the first time without waiting for the checks.
+
+Until the secret is set, the job deploys nothing and only says so in its log.
+
 ### Running the tests on MySQL
 
 `composer test` uses an in-memory SQLite database, which is fast but more lenient than MySQL. To run the tests on MySQL as well, create an empty `po_kita_test` database, then:
 
 - macOS and Linux: `DB_CONNECTION=mysql DB_DATABASE=po_kita_test php artisan test`
 - Windows PowerShell: `$env:DB_CONNECTION="mysql"; $env:DB_DATABASE="po_kita_test"; php artisan test`, then close that terminal
-
-### Midtrans sandbox (optional)
-
-The app works without Midtrans. With empty keys, buyers pay by transfer and upload a proof, and the seller approves it on the Payments page. To try online payments, create a Midtrans account, switch the dashboard to **Sandbox**, and put the sandbox keys in `.env` (never commit them):
-
-```dotenv
-MIDTRANS_SERVER_KEY=
-MIDTRANS_CLIENT_KEY=
-```
-
-Pay with Midtrans's sandbox simulator. Midtrans cannot send notifications to a laptop, so the tracking page asks Midtrans for the payment status whenever the buyer opens it, and the scheduler checks pending payments every hour. To receive notifications locally anyway, run `cloudflared tunnel --url http://localhost:8000` and set the sandbox Payment Notification URL to `https://<name>.trycloudflare.com/payments/midtrans/notification`. The address changes every time the tunnel restarts.
 
 ## Troubleshooting
 

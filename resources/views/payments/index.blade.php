@@ -5,7 +5,7 @@
     <div class="col-xl-10 vstack gap-5">
         <div>
             <h1>{{ __('Payments') }}</h1>
-            <p class="text-body-secondary">{{ __('Check transfer proofs from buyers. Midtrans payments are confirmed automatically.') }}</p>
+            <p class="text-body-secondary">{{ __('Check transfer proofs from buyers.') }}</p>
         </div>
 
         @if (session('status'))
@@ -84,7 +84,7 @@
             <section class="vstack gap-3" aria-labelledby="overpaid-heading">
                 <div>
                     <h2 id="overpaid-heading">{{ __('Paid more than the subtotal') }}</h2>
-                    <p class="text-body-secondary">{{ __('These buyers paid one part twice, for example by transfer and through Midtrans. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</p>
+                    <p class="text-body-secondary">{{ __('These buyers paid more than their order costs. Send the extra back to them. An order leaves this list once it is completed or refunded.') }}</p>
                 </div>
 
                 <ul class="list-group list-group-flush">

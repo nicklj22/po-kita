@@ -257,9 +257,7 @@ class Batch extends Model
             throw ValidationException::withMessages(['status' => __('Set a closing time in the future before opening the batch.')]);
         }
 
-        $midtransIsSetUp = filled(config('services.midtrans.server_key')) && filled(config('services.midtrans.client_key'));
-
-        if (! $midtransIsSetUp && ! $this->store->paymentMethods()->exists()) {
+        if (! $this->store->paymentMethods()->exists()) {
             throw ValidationException::withMessages(['status' => __('Add a payment account before opening the batch, so buyers know where to pay.')]);
         }
     }

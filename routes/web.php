@@ -17,8 +17,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinalPaymentRequestController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManualPaymentController;
-use App\Http\Controllers\MidtransNotificationController;
-use App\Http\Controllers\MidtransPaymentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderRefundController;
@@ -54,10 +52,7 @@ Route::post('po/{batch:slug}/checkout', [CheckoutController::class, 'store'])->m
 Route::middleware('signed')->group(function () {
     Route::get('track/{order:code}', OrderTrackingController::class)->name('orders.track');
     Route::post('track/{order:code}/payments/manual', ManualPaymentController::class)->middleware('throttle:payments')->name('orders.payments.manual');
-    Route::post('track/{order:code}/payments/midtrans', MidtransPaymentController::class)->middleware('throttle:payments')->name('orders.payments.midtrans');
 });
-
-Route::post('payments/midtrans/notification', MidtransNotificationController::class)->name('payments.midtrans.notification');
 
 Route::middleware(['auth', 'verified', 'has.store'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

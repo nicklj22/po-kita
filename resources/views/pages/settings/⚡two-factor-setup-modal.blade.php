@@ -180,7 +180,6 @@ new class extends Component {
                             maxlength="6"
                             autocomplete="one-time-code"
                             wire:keydown.enter="confirmTwoFactor"
-                       
                         />
                     </div>
                 @else

@@ -83,7 +83,6 @@
                 placeholder="{{ __('e.g., MacBook Pro, iPhone') }}"
                 x-on:keydown.enter.prevent="register()"
                 x-init="$nextTick(() => $el.focus())"
-           
             />
 
             <p x-show="error" x-text="error" x-cloak class="text-danger-emphasis" role="alert"></p>
