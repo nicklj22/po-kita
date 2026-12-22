@@ -77,6 +77,7 @@
                     <div class="flex flex-wrap gap-2 sm:ms-auto">
                         <flux:button icon="arrow-down-tray" class="h-11!" :href="route('batches.export', ['batch' => $batch, 'report' => 'orders', 'format' => 'xlsx'] + $activeFilters)">{{ __('Excel') }}</flux:button>
                         <flux:button icon="arrow-down-tray" class="h-11!" :href="route('batches.export', ['batch' => $batch, 'report' => 'orders', 'format' => 'pdf'] + $activeFilters)">{{ __('PDF') }}</flux:button>
+                        <flux:button icon="printer" class="h-11!" :href="route('batches.export', ['batch' => $batch, 'report' => 'labels', 'format' => 'pdf'] + $activeFilters)">{{ __('Shipping labels') }}</flux:button>
                     </div>
                 </div>
             @endif

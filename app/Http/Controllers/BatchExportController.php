@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Cell;
@@ -41,9 +42,18 @@ class BatchExportController extends Controller
                 : $this->excel($fileName, ...$this->recapRows($recap));
         }
 
+        abort_if($report === 'labels' && $format !== 'pdf', 404);
+
         $batch->expireOverdueOrders();
 
-        $orders = $batch->orders()->filter(array_filter($request->only(['payment', 'fulfillment', 'search']), is_string(...)))->with('items')->oldest('id')->get();
+        $filters = array_filter($request->only(['payment', 'fulfillment', 'search']), is_string(...));
+        $orders = $batch->orders()->filter($filters)
+            ->when($report === 'labels', fn (Builder $query) => $this->needsLabel($query, isset($filters['fulfillment'])))
+            ->with('items')->oldest('id')->get();
+
+        if ($report === 'labels' && $orders->isEmpty()) {
+            return back()->withErrors(['export' => __('No labels to print: only paid orders that are not sent yet get one. Choose a fulfilment status to print other labels again.')]);
+        }
 
         if ($format === 'pdf') {
             if ($orders->count() > self::MAX_PDF_ORDERS) {
@@ -52,10 +62,26 @@ class BatchExportController extends Controller
 
             $this->raiseMemoryLimit();
 
-            return Pdf::loadView('exports.orders', ['batch' => $batch, 'orders' => $orders])->setPaper('a4', 'landscape')->download($fileName);
+            return $report === 'labels'
+                ? Pdf::loadView('exports.labels', ['batch' => $batch, 'orders' => $orders])->setPaper('a4')->download($fileName)
+                : Pdf::loadView('exports.orders', ['batch' => $batch, 'orders' => $orders])->setPaper('a4', 'landscape')->download($fileName);
         }
 
         return $this->excel($fileName, ...$this->orderRows($orders));
+    }
+
+    /**
+     * Orders with money received that are not sent yet. With a fulfilment filter the seller picks the step, to print a label again.
+     *
+     * @param  Builder<Order>  $query
+     */
+    private function needsLabel(Builder $query, bool $stepChosen): void
+    {
+        $query->committed();
+
+        if (! $stepChosen) {
+            $query->whereIn('fulfillment_status', [FulfillmentStatus::Pending, FulfillmentStatus::Processing, FulfillmentStatus::Ready]);
+        }
     }
 
     /**

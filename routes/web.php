@@ -85,7 +85,7 @@ Route::middleware(['auth', 'verified', 'role:seller'])->group(function () {
             Route::patch('batches/{batch}/orders', BulkOrderStatusController::class)->name('batches.orders.status');
             Route::get('batches/{batch}/recap', BatchRecapController::class)->name('batches.recap');
             Route::get('batches/{batch}/export/{report}.{format}', BatchExportController::class)
-                ->whereIn('report', ['orders', 'recap'])
+                ->whereIn('report', ['orders', 'recap', 'labels'])
                 ->whereIn('format', ['xlsx', 'pdf'])
                 ->name('batches.export');
         });
