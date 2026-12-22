@@ -233,6 +233,24 @@
             </section>
         </div>
 
+        @if ($batch->updates->isNotEmpty())
+            <div class="col-12">
+                <section class="card" aria-labelledby="news-heading">
+                    <div class="card-body vstack gap-3">
+                        <h2 id="news-heading">{{ __('News from the seller') }}</h2>
+                        <ul class="list-unstyled vstack gap-3">
+                            @foreach ($batch->updates as $update)
+                                <li>
+                                    <p class="text-break text-pre-line">{{ $update->message }}</p>
+                                    <p class="small text-body-secondary">{{ datetime_wib($update->created_at) }}</p>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        @endif
+
         <div class="col-lg-6">
             <section class="card h-100" aria-labelledby="link-heading">
                 <div class="card-body vstack gap-3">

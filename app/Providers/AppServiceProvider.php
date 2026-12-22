@@ -95,6 +95,13 @@ class AppServiceProvider extends ServiceProvider
                 'code' => __('Too many tries from this network. Wait a minute, then try again.'),
             ])));
 
+        // Every announcement emails all buyers of the batch, so a double click or a mistake cannot flood them.
+        RateLimiter::for('announcements', fn (Request $request) => Limit::perHour(5)
+            ->by('user|'.$request->user()?->id)
+            ->response(fn () => back()->withInput()->withErrors([
+                'message' => __('You posted news 5 times in the last hour. Wait a while, so your buyers are not flooded with emails.'),
+            ])));
+
         RateLimiter::for('reports', fn (Request $request) => Limit::perHour(10)
             ->by('ip|'.$request->ip())
             ->response(fn () => back()->withInput()->withErrors([

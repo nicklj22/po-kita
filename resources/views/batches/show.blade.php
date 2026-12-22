@@ -183,5 +183,54 @@
                 </div>
             @endif
         </section>
+
+        @if ($batch->status !== BatchStatus::Draft)
+            @php($emails = $batch->ordersToEmail()->count())
+            <section class="vstack gap-3" aria-labelledby="news-heading">
+                <h2 id="news-heading">{{ __('News for buyers') }}</h2>
+
+                <form method="POST" action="{{ route('batches.updates.store', $batch) }}" class="vstack gap-3">
+                    @csrf
+                    <x-textarea
+                        name="message"
+                        :label="__('Message')"
+                        :hint="__('For example that the goods have arrived. It appears on the order page of every buyer in this batch.')"
+                        rows="3"
+                        maxlength="1000"
+                        required
+                    >{{ old('message') }}</x-textarea>
+
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                        <button type="submit" class="btn btn-light">{{ __('Post news') }}</button>
+                        <p class="text-body-secondary">{{ trans_choice('{0} No buyer gave an email address.|{1} Also emailed to 1 buyer.|[2,*] Also emailed to :count buyers.', $emails) }}</p>
+                    </div>
+                </form>
+
+                @if ($batch->updates->isNotEmpty())
+                    <ul class="list-group list-group-flush">
+                        @foreach ($batch->updates as $update)
+                            <li class="list-group-item d-flex flex-wrap align-items-start gap-3">
+                                <div class="col-12 col-md">
+                                    <p class="text-break text-pre-line">{{ $update->message }}</p>
+                                    <p class="small text-body-secondary">{{ datetime_wib($update->created_at) }}</p>
+                                </div>
+                                <button type="button" class="btn btn-link" data-bs-toggle="modal" data-bs-target="#delete-update-{{ $update->id }}"><i class="bi bi-trash me-1" aria-hidden="true"></i> {{ __('Delete') }}</button>
+
+                                <x-modal
+                                    id="delete-update-{{ $update->id }}"
+                                    :title="__('Delete this news?')"
+                                    :action="route('batches.updates.destroy', [$batch, $update])"
+                                    method="DELETE"
+                                    :submit="__('Delete')"
+                                    color="danger"
+                                >
+                                    <p>{{ __('It disappears from the order pages. Emails that were already sent stay with the buyers.') }}</p>
+                                </x-modal>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        @endif
     </div>
 </x-layouts::app>

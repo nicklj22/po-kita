@@ -115,6 +115,24 @@ class Batch extends Model
     }
 
     /**
+     * The orders that still count and have an email, one per address, so a buyer with several orders gets one email.
+     *
+     * @return Collection<int, Order>
+     */
+    public function ordersToEmail(): Collection
+    {
+        return $this->activeOrders()->whereNotNull('customer_email')->latest('id')->get()->unique('customer_email')->values();
+    }
+
+    /**
+     * @return HasMany<BatchUpdate, $this>
+     */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(BatchUpdate::class);
+    }
+
+    /**
      * Active orders still waiting for their first payment.
      *
      * @return HasMany<Order, $this>
