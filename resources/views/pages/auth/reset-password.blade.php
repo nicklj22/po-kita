@@ -14,14 +14,9 @@
                 required
                 autocomplete="email"
             />
-            <x-input
-                name="password"
+            <x-new-password
                 :label="__('Password')"
-                type="password"
-                required
-                autocomplete="new-password"
                 :placeholder="__('Password')"
-                passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
             />
             <x-input
                 name="password_confirmation"

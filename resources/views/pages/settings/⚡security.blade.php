@@ -171,13 +171,9 @@ new #[Title('Security settings')] class extends Component {
     <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
         <form wire:submit="updatePassword" class="vstack gap-4">
             <x-input wire:model="current_password" :label="__('Current password')" type="password" required autocomplete="current-password" />
-            <x-input
+            <x-new-password
                 wire:model="password"
                 :label="__('New password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
             />
             <x-input
                 wire:model="password_confirmation"
