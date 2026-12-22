@@ -14,18 +14,16 @@ new class extends Component {}; ?>
     };
 @endphp
 
-<section class="mt-10 space-y-6">
-    <div class="relative mb-5">
-        <flux:heading>{{ __('Delete account') }}</flux:heading>
-        <flux:subheading>{{ $blocked ?? __('Delete your account and all of its resources') }}</flux:subheading>
+<section class="vstack gap-3 border-top pt-4 align-items-start">
+    <div>
+        <h2>{{ __('Delete account') }}</h2>
+        <p class="text-body-secondary">{{ $blocked ?? __('Delete your account and all of its resources') }}</p>
     </div>
 
     @unless ($blocked)
-        <flux:modal.trigger name="confirm-user-deletion">
-            <flux:button variant="danger" class="h-11!" data-test="delete-user-button">
-                {{ __('Delete account') }}
-            </flux:button>
-        </flux:modal.trigger>
+        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#confirm-user-deletion" data-test="delete-user-button">
+            {{ __('Delete account') }}
+        </button>
 
         <livewire:pages::settings.delete-user-modal />
     @endunless

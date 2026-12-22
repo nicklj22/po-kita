@@ -1,48 +1,48 @@
 <x-layouts::app :title="__('Recap · :title', ['title' => $batch->title])">
-    <div class="w-full max-w-3xl space-y-6">
-        <div class="space-y-4">
-            <div class="flex flex-wrap items-center gap-2">
-                <flux:heading size="xl" level="1">{{ $batch->title }}</flux:heading>
+    <div class="col-xl-10 vstack gap-4">
+        <div class="vstack gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h1>{{ $batch->title }}</h1>
                 <x-batch-status :status="$batch->displayStatus()" />
             </div>
 
             <x-batch-nav :batch="$batch" />
         </div>
 
-        <div class="flex flex-wrap items-start gap-4">
-            <flux:text class="min-w-0 flex-1 basis-64">
+        <div class="d-flex flex-wrap align-items-start gap-3">
+            <p class="text-body-secondary col-12 col-md">
                 {{ trans_choice('{0} No order has paid its down payment or the full amount yet.|{1} What to buy or make for the 1 order that has paid its down payment or the full amount.|[2,*] What to buy or make for the :count orders that have paid their down payment or the full amount.', $committedCount) }}
                 @if ($waitingCount > 0)
                     {{ trans_choice('{1} 1 order waiting for payment is not counted yet.|[2,*] :count orders waiting for payment are not counted yet.', $waitingCount) }}
                 @endif
-            </flux:text>
+            </p>
 
             @if ($recap->isNotEmpty())
-                <div class="flex flex-wrap gap-2">
-                    <flux:button icon="arrow-down-tray" class="h-11!" :href="route('batches.export', ['batch' => $batch, 'report' => 'recap', 'format' => 'xlsx'])">{{ __('Excel') }}</flux:button>
-                    <flux:button icon="arrow-down-tray" class="h-11!" :href="route('batches.export', ['batch' => $batch, 'report' => 'recap', 'format' => 'pdf'])">{{ __('PDF') }}</flux:button>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('batches.export', ['batch' => $batch, 'report' => 'recap', 'format' => 'xlsx']) }}" class="btn btn-light"><i class="bi bi-download me-1" aria-hidden="true"></i> {{ __('Excel') }}</a>
+                    <a href="{{ route('batches.export', ['batch' => $batch, 'report' => 'recap', 'format' => 'pdf']) }}" class="btn btn-light"><i class="bi bi-download me-1" aria-hidden="true"></i> {{ __('PDF') }}</a>
                 </div>
             @endif
         </div>
 
         @if ($recap->isEmpty())
-            <flux:callout icon="clipboard-document-list" :heading="__('Nothing to recap yet')" :text="__('Items count here once their order has the down payment or the full amount received.')" />
+            <x-notice icon="clipboard-check" :heading="__('Nothing to recap yet')" :text="__('Items count here once their order has the down payment or the full amount received.')" />
         @else
-            <div class="card divide-y divide-zinc-200 dark:divide-zinc-700">
+            <div class="list-group list-group-flush">
                 @foreach ($recap as $product)
-                    <section class="space-y-2 p-4" aria-labelledby="recap-product-{{ $product['product']->id }}">
-                        <div class="flex items-baseline justify-between gap-4">
-                            <flux:heading level="2" id="recap-product-{{ $product['product']->id }}">{{ $product['product']->name }}</flux:heading>
-                            <flux:heading class="shrink-0 tabular-nums">{{ trans_choice('{1} 1 pc|[2,*] :count pcs', $product['qty']) }}</flux:heading>
+                    <section class="vstack gap-2 list-group-item" aria-labelledby="recap-product-{{ $product['product']->id }}">
+                        <div class="d-flex align-items-baseline justify-content-between gap-3">
+                            <h2 id="recap-product-{{ $product['product']->id }}">{{ $product['product']->name }}</h2>
+                            <p class="fw-bold flex-shrink-0 font-monospace">{{ trans_choice('{1} 1 pc|[2,*] :count pcs', $product['qty']) }}</p>
                         </div>
 
-                        <dl class="space-y-1">
+                        <dl class="vstack gap-1">
                             @foreach ($product['lines'] as $line)
-                                <div class="flex items-baseline justify-between gap-4">
-                                    <dt class="min-w-0"><flux:text>{{ $line['name'] }}</flux:text></dt>
-                                    <dd class="shrink-0 text-end tabular-nums">
-                                        <flux:text variant="strong">{{ $line['qty'] }}</flux:text>
-                                        <flux:text class="text-xs">{{ rupiah($line['total']) }}</flux:text>
+                                <div class="d-flex align-items-baseline justify-content-between gap-3">
+                                    <dt class="text-body-secondary">{{ $line['name'] }}</dt>
+                                    <dd class="flex-shrink-0 text-end font-monospace">
+                                        <p>{{ $line['qty'] }}</p>
+                                        <p class="text-body-secondary small">{{ rupiah($line['total']) }}</p>
                                     </dd>
                                 </div>
                             @endforeach
@@ -50,11 +50,11 @@
                     </section>
                 @endforeach
 
-                <div class="flex items-baseline justify-between gap-4 p-4">
-                    <flux:heading>{{ __('Total') }}</flux:heading>
-                    <div class="text-end tabular-nums">
-                        <flux:heading>{{ trans_choice('{1} 1 pc|[2,*] :count pcs', $recap->sum('qty')) }}</flux:heading>
-                        <flux:text>{{ rupiah($recap->sum('total')) }}</flux:text>
+                <div class="d-flex align-items-baseline justify-content-between gap-3 list-group-item">
+                    <p class="fw-bold">{{ __('Total') }}</p>
+                    <div class="text-end font-monospace">
+                        <p class="fw-bold">{{ trans_choice('{1} 1 pc|[2,*] :count pcs', $recap->sum('qty')) }}</p>
+                        <p class="text-body-secondary">{{ rupiah($recap->sum('total')) }}</p>
                     </div>
                 </div>
             </div>

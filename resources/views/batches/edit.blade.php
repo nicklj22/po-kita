@@ -1,10 +1,10 @@
 <x-layouts::app :title="__('Edit batch')">
-    <div class="w-full max-w-lg">
-        <flux:heading size="xl" level="1">{{ __('Edit batch') }}</flux:heading>
-        <flux:subheading size="lg" class="mb-6">{{ __('Orders already placed keep the down payment they were placed with.') }}</flux:subheading>
+    <div class="col-lg-8 col-xl-6">
+        <h1>{{ __('Edit batch') }}</h1>
+        <p class="text-body-secondary mb-4">{{ __('Orders already placed keep the down payment they were placed with.') }}</p>
 
         @if (session('status'))
-            <flux:callout icon="check-circle" class="mb-6" :heading="session('status')" />
+            <x-notice icon="check-circle" class="mb-4" :heading="session('status')" />
         @endif
 
         @include('batches.form')

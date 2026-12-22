@@ -8,19 +8,8 @@
     ];
 @endphp
 
-<nav aria-label="{{ __('Batch pages') }}" class="flex gap-6 border-b border-zinc-200 dark:border-zinc-700">
+<nav aria-label="{{ __('Batch pages') }}" class="nav nav-pills nav-pills-sheet gap-1">
     @foreach ($links as $route => $label)
-        @php($current = request()->routeIs($route))
-
-        <a
-            href="{{ route($route, $batch) }}"
-            wire:navigate
-            @if ($current) aria-current="page" @endif
-            @class([
-                '-mb-px inline-flex h-11 min-w-11 items-center justify-center border-b-2 text-sm font-semibold',
-                'border-brand text-zinc-800 dark:text-white' => $current,
-                'border-transparent text-zinc-600 hover:text-zinc-800 dark:text-zinc-300 dark:hover:text-white' => ! $current,
-            ])
-        >{{ $label }}</a>
+        <a href="{{ route($route, $batch) }}" @class(['nav-link', 'active' => request()->routeIs($route)]) @if (request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>

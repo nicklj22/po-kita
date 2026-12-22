@@ -1,7 +1,7 @@
 <x-layouts::app :title="__('Add payment account')">
-    <div class="w-full max-w-lg">
-        <flux:heading size="xl" level="1">{{ __('Add payment account') }}</flux:heading>
-        <flux:subheading size="lg" class="mb-6">{{ __('Buyers who pay by transfer send their money here.') }}</flux:subheading>
+    <div class="col-lg-8 col-xl-6">
+        <h1>{{ __('Add payment account') }}</h1>
+        <p class="text-body-secondary mb-4">{{ __('Buyers who pay by transfer send their money here.') }}</p>
 
         @include('payment-methods.form', ['paymentMethod' => null])
     </div>
