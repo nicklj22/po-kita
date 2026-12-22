@@ -22,7 +22,7 @@
                         <tr>
                             <td>{{ $order->code }}<br>{{ $order->created_at?->format('j M Y, H:i') }}</td>
                             <td>{{ $order->customer_name }}<br>{{ $order->customer_whatsapp }}</td>
-                            <td>{{ $order->shipping_address }}</td>
+                            <td class="lines">{{ $order->shipping_address }}</td>
                             <td>
                                 @foreach ($order->items as $item)
                                     {{ $item->item_name }} x{{ $item->qty }}@unless ($loop->last)<br>@endunless

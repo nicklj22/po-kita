@@ -2,6 +2,7 @@
 @use('App\Enums\FulfillmentStatus')
 @use('App\Enums\PaymentAttemptStatus')
 @use('App\Enums\PaymentStatus')
+@use('Illuminate\Support\Facades\URL')
 
 @php
     $status = $order->fulfillment_status;
@@ -200,6 +201,12 @@
             </dl>
         </section>
 
+        <section class="space-y-3" aria-labelledby="link-heading">
+            <flux:heading size="lg" level="2" id="link-heading">{{ __('Buyer\'s order page') }}</flux:heading>
+            <flux:text>{{ __('Send this link if the buyer lost it. They pay, send proofs, and follow the order there.') }}</flux:text>
+            <x-share-link :url="URL::signedRoute('orders.track', $order)" :label="__('Buyer\'s order page')" />
+        </section>
+
         <section class="space-y-3" aria-labelledby="items-heading">
             <flux:heading size="lg" level="2" id="items-heading">{{ __('Items') }}</flux:heading>
 
@@ -231,7 +238,7 @@
                         <dt><flux:text>{{ __('Paid') }}</flux:text></dt>
                         <dd><flux:text>{{ rupiah($order->amount_paid) }}</flux:text></dd>
                     </div>
-                    @if ($due > 0)
+                    @if ($due > 0 && $status !== FulfillmentStatus::Cancelled && $order->batch->status !== BatchStatus::Cancelled)
                         <div class="flex justify-between gap-4">
                             <dt><flux:text variant="strong">{{ __('Still due') }}</flux:text></dt>
                             <dd><flux:text variant="strong">{{ rupiah($due) }}</flux:text></dd>

@@ -343,6 +343,7 @@ class DatabaseSeeder extends Seeder
                 'password' => config('app.demo_password'),
             ]))
             ->create(['name' => 'Sepatu Murah Banget', 'slug' => 'sepatu-murah-banget']);
+        $suspicious->paymentMethods()->create(['type' => PaymentMethodType::Bank, 'provider' => 'BRI', 'account_name' => 'Rina Wulandari', 'account_number' => '002109482715533']);
 
         $shoes = $this->batch($suspicious, 'PO Sepatu Lari Diskon 90%', '-1 day 08:00', '+3 days 21:00', BatchStatus::Open);
         $this->product($shoes, 'Sepatu Lari', 99000, 100, 'sepatu-lari.jpg');
@@ -603,7 +604,10 @@ class DatabaseSeeder extends Seeder
 
         ob_start();
         imagejpeg($image, null, 85);
-        Storage::disk('private')->put($path, (string) ob_get_clean());
+
+        if (! Storage::disk('private')->put($path, (string) ob_get_clean())) {
+            throw new RuntimeException("The demo receipt {$path} could not be saved.");
+        }
 
         return $path;
     }
@@ -617,7 +621,9 @@ class DatabaseSeeder extends Seeder
 
     private function copyImage(string $file, string $path): string
     {
-        Storage::disk('public')->put($path, File::get(database_path("seeders/images/{$file}")));
+        if (! Storage::disk('public')->put($path, File::get(database_path("seeders/images/{$file}")))) {
+            throw new RuntimeException("The demo image {$file} could not be saved.");
+        }
 
         return $path;
     }

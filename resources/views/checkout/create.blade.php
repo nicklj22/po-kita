@@ -64,6 +64,7 @@
                 <input type="hidden" name="items[{{ $index }}][qty]" value="{{ $line['qty'] }}">
             @endforeach
             <input type="hidden" name="shown_total" value="{{ $subtotal }}">
+            <input type="hidden" name="shown_down_payment" value="{{ $downPayment }}">
 
             <flux:heading size="lg" level="2">{{ __('Your details') }}</flux:heading>
 

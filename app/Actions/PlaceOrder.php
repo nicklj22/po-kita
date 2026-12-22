@@ -24,12 +24,13 @@ class PlaceOrder
      * @param  array<int, array{product_id: int, variant_id: int|null, qty: int}>  $items
      * @param  array<string, mixed>  $customer  customer_name, customer_whatsapp, customer_email, and shipping_address
      * @param  int|null  $shownTotal  the total the checkout page showed, only compared, never saved
+     * @param  int|null  $shownDownPayment  the down payment the checkout page showed, compared in the same way
      *
-     * @throws ValidationException when the batch is not taking orders, an item is sold out, the total is too large, or a price changed since the checkout page
+     * @throws ValidationException when the batch is not taking orders, an item is sold out, the total is too large, or a price or the down payment changed since the checkout page
      */
-    public function __invoke(Batch $batch, array $items, array $customer, ?int $shownTotal = null): Order
+    public function __invoke(Batch $batch, array $items, array $customer, ?int $shownTotal = null, ?int $shownDownPayment = null): Order
     {
-        return DB::transaction(function () use ($batch, $items, $customer, $shownTotal) {
+        return DB::transaction(function () use ($batch, $items, $customer, $shownTotal, $shownDownPayment) {
             // Lock the batch before its products, so closing, cancelling, or editing it waits for this order.
             $batch = Batch::whereKey($batch->id)->lockForUpdate()->firstOrFail();
 
@@ -76,9 +77,18 @@ class PlaceOrder
                 ])]);
             }
 
+            $downPayment = $batch->dpAmountFor($subtotal);
+
+            if ($shownDownPayment !== null && $shownDownPayment !== $downPayment) {
+                throw ValidationException::withMessages(['order' => $downPayment === 0
+                    ? __('The seller no longer takes a down payment, so you pay the full amount. Check your order, then place it again.')
+                    : __('The seller changed the down payment. It is now :amount. Check your order, then place it again.', ['amount' => rupiah($downPayment)]),
+                ]);
+            }
+
             // Amounts are not mass-assignable, so request input can never set them.
             $order = $batch->orders()->make([...$customer, 'code' => $this->newCode()]);
-            $order->forceFill(['subtotal' => $subtotal, 'dp_amount' => $batch->dpAmountFor($subtotal)])->save();
+            $order->forceFill(['subtotal' => $subtotal, 'dp_amount' => $downPayment])->save();
 
             $order->items()->forceCreateMany($lines->map(fn (array $line) => [
                 'product_id' => $line['product']->id,

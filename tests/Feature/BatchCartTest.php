@@ -117,3 +117,14 @@ test('the quantity buttons stay usable while a tap is loading, so a quick second
 
     $this->get(route('batches.public', $batch))->assertSee('wire:click="add(', false)->assertDontSee('data-flux-loading:pointer-events-none', false);
 });
+
+test('an item that sold out while in the cart has to be removed', function () {
+    $product = Product::factory()->for($this->batch)->create(['quota' => 2]);
+    $cart = Livewire::test('batch-cart', ['batch' => $this->batch])->call('add', $product->id, 0);
+
+    $product->update(['quota' => 0]);
+
+    $cart->call('$refresh')
+        ->assertSee('Sold out. Remove it to check out.')
+        ->assertDontSee('Lower the quantity to 0');
+});

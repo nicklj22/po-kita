@@ -21,6 +21,11 @@ use Symfony\Component\HttpFoundation\Response;
 class BatchExportController extends Controller
 {
     /**
+     * A PDF of 2,000 orders already needs 432 MB, close to the limit that raiseMemoryLimit() sets.
+     */
+    private const MAX_PDF_ORDERS = 2000;
+
+    /**
      * The order list follows the filters on the orders page, so a filtered list exports as shown.
      */
     public function __invoke(Request $request, Batch $batch, string $report, string $format): Response
@@ -39,6 +44,10 @@ class BatchExportController extends Controller
             ->each(fn (Order $order) => $order->setRelation('batch', $batch));
 
         if ($format === 'pdf') {
+            if ($orders->count() > self::MAX_PDF_ORDERS) {
+                return back()->withErrors(['export' => __('A PDF holds at most :max orders. Filter the list first, or download the Excel file.', ['max' => self::MAX_PDF_ORDERS])]);
+            }
+
             $this->raiseMemoryLimit();
 
             return Pdf::loadView('exports.orders', ['batch' => $batch, 'orders' => $orders])->setPaper('a4', 'landscape')->download($fileName);

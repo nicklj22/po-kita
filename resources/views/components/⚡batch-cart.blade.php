@@ -189,7 +189,7 @@ new class extends Component {
                     @if ($remaining !== null && $inCart > $remaining)
                         <flux:text class="mt-1 flex items-center gap-1 text-red-600 dark:text-red-400">
                             <flux:icon.exclamation-triangle variant="micro" />
-                            {{ __('Lower the quantity to :count to check out.', ['count' => $remaining]) }}
+                            {{ $remaining === 0 ? __('Sold out. Remove it to check out.') : __('Lower the quantity to :count to check out.', ['count' => $remaining]) }}
                         </flux:text>
                     @endif
                 </div>

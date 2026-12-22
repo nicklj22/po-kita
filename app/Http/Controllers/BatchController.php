@@ -48,6 +48,12 @@ class BatchController extends Controller
 
     public function update(BatchRequest $request, Batch $batch): RedirectResponse
     {
+        // A batch past its closing time already counts as closed, and a closed batch does not reopen. Saved first,
+        // so a new closing time cannot reopen it just because the hourly job has not run yet.
+        if ($batch->displayStatus() !== $batch->status) {
+            $batch->updateStatus($batch->displayStatus());
+        }
+
         $batch->update(['dp_value' => 0, ...$request->validated()]);
 
         return to_route('batches.show', $batch)->with('status', __('Batch saved.'));
