@@ -38,7 +38,13 @@
                 </flux:subheading>
             </div>
 
-            <flux:button icon="pencil-square" class="h-11!" :href="route('batches.edit', $batch)" wire:navigate>{{ __('Edit') }}</flux:button>
+            <div class="flex flex-wrap gap-2">
+                <flux:button icon="pencil-square" class="h-11!" :href="route('batches.edit', $batch)" wire:navigate>{{ __('Edit') }}</flux:button>
+                <form method="POST" action="{{ route('batches.duplicate', $batch) }}">
+                    @csrf
+                    <flux:button type="submit" icon="document-duplicate" class="h-11!">{{ __('Duplicate') }}</flux:button>
+                </form>
+            </div>
         </div>
 
         <x-batch-nav :batch="$batch" />
