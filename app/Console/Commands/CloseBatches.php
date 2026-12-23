@@ -8,7 +8,7 @@ use App\Notifications\BatchClosed;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
 
 #[Signature('batches:close')]
 #[Description('Close open batches whose closing time has passed or whose products have all sold out')]
@@ -32,14 +32,23 @@ class CloseBatches extends Command
                     return;
                 }
 
-                try {
-                    $batch->updateStatus(BatchStatus::Closed);
-                } catch (ValidationException) {
-                    return; // The seller changed it after it was loaded.
-                }
+                $done = DB::transaction(function () use ($batch, $early) {
+                    // Read again and locked: the seller may have moved the closing time or the status after it was loaded.
+                    $current = Batch::query()->lockForUpdate()->findOrFail($batch->id);
 
-                $batch->store->user->notify(new BatchClosed($batch->withoutRelations(), soldOut: $early));
-                $closed++;
+                    if ($current->status !== BatchStatus::Open || (! $early && $current->closes_at->isFuture())) {
+                        return false;
+                    }
+
+                    $batch->updateStatus(BatchStatus::Closed);
+
+                    return true;
+                });
+
+                if ($done) {
+                    $batch->store->user->notify(new BatchClosed($batch->withoutRelations(), soldOut: $early));
+                    $closed++;
+                }
             });
 
         $this->components->info(trans_choice('{0} No batches to close.|{1} Closed 1 batch.|[2,*] Closed :count batches.', $closed));

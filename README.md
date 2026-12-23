@@ -50,9 +50,32 @@ The default `.env` connects to MySQL on `127.0.0.1:3306` as `root` with no passw
 | Seller with a verified store, bank, e-wallet, and QRIS accounts | `seller@pokita.test` |
 | Seller with an unverified store, the subject of the sample reports | `newseller@pokita.test` |
 
-The demo seller (Titip Rara) has a batch in every status: an open batch with variants and quotas, one that closes 10 minutes after seeding, and a fulfilling batch whose orders cover every order and payment status. Orders and payments are spread over the last weeks, counted from the day you seed. The product pictures are in `database/seeders/images`; to change one, replace the file and keep its name. Account and phone numbers have a wrong length on purpose, so they belong to nobody. Buyers need no account: open a batch's public link from the seller's Batches page.
+The demo seller (Titip Rara) has a batch in every status: an open batch with variants and quotas, one that closes 10 minutes after seeding, and a fulfilling batch whose orders cover every order and payment status. Its store page has a few reviews, and one completed order (Hendra Wijaya, PO Tokyo Banana Batch 6) is still without one, to show the form. Orders and payments are spread over the last weeks, counted from the day you seed. The product pictures are in `database/seeders/images`; to change one, replace the file and keep its name. Account and phone numbers have a wrong length on purpose, so they belong to nobody. Buyers need no account: open a batch's public link from the seller's Batches page.
 
-`composer run dev` also runs the scheduler and the queue. Every hour the scheduler closes batches that are past their closing time or sold out to paid orders, and marks unpaid orders past their deadline as expired. At 09:00 WIB it emails payment reminders. Emails are queued and, in development, written to `storage/logs/laravel.log`.
+`composer run dev` also runs the scheduler and the queue. Every hour the scheduler closes batches that are past their closing time or sold out to paid orders, and marks unpaid orders past their deadline as expired. At 09:00 WIB it sends payment reminders. Emails are queued and, in development, written to `storage/logs/laravel.log`.
+
+## WhatsApp messages to buyers (optional)
+
+PO-Kita can send buyers their order updates on WhatsApp by itself, next to the email: payment received, order ready, order shipped, payment reminder, items not available, refund sent, order or PO cancelled, and news about a PO. It uses [Fonnte](https://fonnte.com), a paid service with a free plan. It is off until you add a token, and the one-click WhatsApp buttons for sellers work either way.
+
+1. Create an account on fonnte.com. You need a WhatsApp number for it.
+2. In the Fonnte dashboard, open **Device** and add a device. Click **Connect** and scan the QR code with the phone that will send the messages: WhatsApp → **Linked devices**. Use a spare number that you have used normally for a while, not your main one.
+3. Click **Token** next to the device to copy it. Anyone with this token can send messages from your number, so never put it in the code or in a chat.
+4. On your laptop, put it in `.env` as `FONNTE_TOKEN=...` and restart `composer run dev`. On the live site, add `FONNTE_TOKEN` to the environment variables of the host (in Laravel Cloud: the settings of the environment), then deploy again.
+5. Place an order with your own number and mark it ready. The message should arrive soon after.
+
+To turn it off, empty `FONNTE_TOKEN` and restart or deploy again.
+
+Know these limits first:
+
+- Fonnte is not an official WhatsApp service. WhatsApp can block the connected number at any time, on the free and the paid plans, and Fonnte does not pay for that. Sending many messages to people who never wrote to that number makes a block more likely.
+- WhatsApp can also hold back messages from a new number. Fonnte then shows them as sent, but the buyer never gets them. So keep telling buyers to save their order link.
+- The free plan has 1,000 messages a month, and a line about Fonnte can be added to each message. When the messages run out, or the phone is disconnected, nothing is sent until you fix it. Fonnte does not warn you about a disconnected phone on the free plan.
+- Messages to many buyers go out 5 to 10 seconds apart, so 100 messages take about 12 minutes.
+- Buyers may answer the message. The answer goes to the connected number, not to the seller.
+- Fonnte keeps the messages, with the names and numbers of buyers, in its message history. It says it deletes them after three months.
+
+When a message fails, the order is not affected. `storage/logs/laravel.log` (or the log of the host) then has the line "WhatsApp messages to buyers were not sent" with the order codes and the reason. Nothing is ever sent for the demo orders, because their phone numbers are too long on purpose.
 
 ## Notes for working on the project
 
@@ -101,4 +124,5 @@ Until the secret is set, the job deploys nothing and only says so in its log.
 | "Vite manifest not found" | Run `npm run build`, or keep `composer run dev` running. |
 | Uploaded images do not show | Run `php artisan storage:link`. |
 | Emails never arrive | In development, emails are written to `storage/logs/laravel.log` instead of being sent. |
+| WhatsApp messages never arrive | Look for "WhatsApp messages to buyers were not sent" in the log. `token invalid`: copy the token again. `insufficient quota`: the plan is used up. Otherwise check in the Fonnte dashboard that the device is connected, and look at its message history. |
 | Links in emails point to the wrong address | Set `APP_URL` in `.env` to the address you open, such as `http://localhost:8000`. |

@@ -14,6 +14,7 @@
         th { font-size: 9px; color: #404040; border-bottom: 1px solid #171717; }
         .num { text-align: right; white-space: nowrap; }
         .lines { white-space: pre-line; }
+        .wrap { overflow-wrap: anywhere; }
         .group td { font-weight: bold; background: #f5f5f5; }
         .line td:first-child { padding-left: 18px; }
         tfoot td { font-weight: bold; border-top: 1px solid #171717; border-bottom: 0; }

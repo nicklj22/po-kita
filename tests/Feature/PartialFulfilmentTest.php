@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\Refund;
 use App\Models\Store;
 use App\Notifications\ItemsUnavailable;
+use App\Notifications\OrderReady;
 use App\Notifications\RefundSent;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -136,6 +137,27 @@ test('a found piece can be put back, and the buyer then owes it', function () {
     expect($order->refresh())->total()->toBe(195000)->payment_status->toBe(PaymentStatus::DpPaid)->amountDue()->toBe(50000);
     $this->get(route('orders.show', $order))->assertSee('All items are available again, new total Rp 195.000');
     Notification::assertSentToTimes($order, ItemsUnavailable::class, 1);
+});
+
+test('the down payment counts in full again once the pieces are found after all', function () {
+    $order = ($this->makeOrder)(0, ['dp_amount' => 90000]);
+
+    ($this->missing)($order, 3);
+    ($this->missing)($order, 0)->assertSessionHasNoErrors();
+
+    expect($order->refresh())->total()->toBe(195000)->dp_amount->toBe(90000);
+});
+
+test('a piece put back on a ready order asks the buyer for the money', function () {
+    $order = ($this->makeOrder)(195000, ['fulfillment_status' => FulfillmentStatus::Ready]);
+    ($this->missing)($order, 1);
+    ($this->refund)($order);
+    Notification::assertNotSentTo($order, OrderReady::class);
+
+    ($this->missing)($order, 0)->assertSessionHasNoErrors();
+
+    $mail = Notification::sent($order, OrderReady::class)->sole()->toMail($order->fresh());
+    expect($mail->actionText)->toBe('Pay Rp 50.000');
 });
 
 test('saving the same numbers again changes nothing', function () {

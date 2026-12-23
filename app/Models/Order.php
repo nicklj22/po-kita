@@ -10,6 +10,7 @@ use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Notifications\ItemsUnavailable;
+use App\Notifications\OrderCancelled;
 use App\Notifications\OrderReady;
 use App\Notifications\OrderShipped;
 use App\Notifications\PaymentConfirmed;
@@ -21,10 +22,12 @@ use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Notifications\RoutesNotifications;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +70,11 @@ class Order extends Model implements HasLocalePreference
     use HasFactory, RoutesNotifications;
 
     /**
+     * An Indonesian mobile number the way whatsapp_number() saves it.
+     */
+    public const WHATSAPP_NUMBER = '/^628[0-9]{7,11}$/';
+
+    /**
      * The model's default values for attributes.
      *
      * @var array<string, mixed>
@@ -97,6 +105,17 @@ class Order extends Model implements HasLocalePreference
             'fulfillment_status' => FulfillmentStatus::class,
             'payment_due_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The down payment set at checkout, but never more than the items still cost. The saved amount stays, so it
+     * counts again when a missing piece is found after all.
+     *
+     * @return Attribute<int, int>
+     */
+    protected function dpAmount(): Attribute
+    {
+        return Attribute::get(fn (int|string $value) => min((int) $value, $this->subtotal ?? (int) $value));
     }
 
     /**
@@ -146,6 +165,14 @@ class Order extends Model implements HasLocalePreference
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * @return HasOne<Review, $this>
+     */
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
     }
 
     protected static function booted(): void
@@ -295,8 +322,16 @@ class Order extends Model implements HasLocalePreference
     }
 
     /**
+     * Money the buyer paid and did not get back.
+     */
+    public function amountKept(): int
+    {
+        return $this->payment_status === PaymentStatus::Refunded ? 0 : $this->amount_paid;
+    }
+
+    /**
      * Takes pieces the seller could not buy off the order and its total. They keep their quota, because there
-     * are none left to sell. The down payment never becomes more than the items cost.
+     * are none left to sell.
      *
      * @param  array<int, int>  $quantities  unavailable pieces by item id; items left out stay as they are
      *
@@ -307,7 +342,7 @@ class Order extends Model implements HasLocalePreference
         DB::transaction(function () use ($quantities) {
             $this->refreshLocked();
 
-            if (! $this->canChangeItems()) {
+            if (! $this->canChangeItems() || $this->isOverdue()) {
                 throw ValidationException::withMessages(['unavailable' => __('The items of this order can no longer change.')]);
             }
 
@@ -328,7 +363,6 @@ class Order extends Model implements HasLocalePreference
             $items->each->save();
             $this->setRelation('items', $items);
             $this->subtotal = $items->sum(fn (OrderItem $item) => $item->total());
-            $this->dp_amount = min($this->dp_amount, $this->subtotal);
             $this->updatePaidStatus();
             $this->save();
 
@@ -337,8 +371,26 @@ class Order extends Model implements HasLocalePreference
 
             if ($missing !== '') {
                 $this->notify(new ItemsUnavailable($missing));
+            } else {
+                $this->askAgainWhenReady();
             }
         });
+    }
+
+    /**
+     * A buyer who was already asked to pay a ready order gets the email again with the new amount. While their
+     * transfer proof is waiting they get nothing, because it would ask them to pay twice.
+     */
+    private function askAgainWhenReady(): void
+    {
+        if ($this->fulfillment_status === FulfillmentStatus::Ready && $this->duePayment() !== null && ! $this->hasWaitingProof()) {
+            $this->notify(new OrderReady);
+        }
+    }
+
+    public function hasWaitingProof(): bool
+    {
+        return $this->payments()->where('status', PaymentAttemptStatus::Pending)->exists();
     }
 
     /**
@@ -353,7 +405,6 @@ class Order extends Model implements HasLocalePreference
 
     /**
      * Sets the fee before the order ships. An order that was fully paid owes the fee afterwards, so it goes back to partly paid.
-     * A buyer who was already asked to pay a ready order gets the email again with the new amount.
      *
      * @throws ValidationException when the order is picked up, already sent, or no longer active
      */
@@ -362,7 +413,7 @@ class Order extends Model implements HasLocalePreference
         DB::transaction(function () use ($fee) {
             $this->refreshLocked();
 
-            if (! $this->canChangeShippingFee()) {
+            if (! $this->canChangeShippingFee() || $this->isOverdue()) {
                 throw ValidationException::withMessages(['shipping_fee' => __('The shipping fee of this order can no longer change.')]);
             }
 
@@ -373,10 +424,7 @@ class Order extends Model implements HasLocalePreference
 
             if ($changed) {
                 $this->logEvent(OrderEventType::ShippingFeeSet, $fee, userId: Auth::user()?->id);
-            }
-
-            if ($changed && $this->fulfillment_status === FulfillmentStatus::Ready && $this->duePayment() !== null) {
-                $this->notify(new OrderReady);
+                $this->askAgainWhenReady();
             }
         });
     }
@@ -391,7 +439,7 @@ class Order extends Model implements HasLocalePreference
             && $this->fulfillment_status === FulfillmentStatus::Pending
             && $this->payment_due_at !== null
             && now()->greaterThanOrEqualTo($this->payment_due_at)
-            && ! $this->payments()->where('status', PaymentAttemptStatus::Pending)->exists();
+            && ! $this->hasWaitingProof();
     }
 
     /**
@@ -473,7 +521,7 @@ class Order extends Model implements HasLocalePreference
                 throw ValidationException::withMessages(['payment' => __('This order has nothing to pay right now.')]);
             }
 
-            if ($this->payments()->where('status', PaymentAttemptStatus::Pending)->exists()) {
+            if ($this->hasWaitingProof()) {
                 throw ValidationException::withMessages(['payment' => __('The seller is still checking your transfer proof.')]);
             }
 
@@ -491,7 +539,7 @@ class Order extends Model implements HasLocalePreference
     /**
      * Marks a payment the seller has confirmed as paid, with the order row locked.
      * Only a pending payment counts, so a second approval counts once.
-     * A refunded order stays Refunded, without an email; the seller deals with money that arrives after the refund.
+     * Money confirmed after a refund has to go back too, so the order is open again for a second refund.
      *
      * @return bool whether the payment was pending and is now recorded
      */
@@ -509,14 +557,8 @@ class Order extends Model implements HasLocalePreference
             $payment->save();
             $this->logEvent(OrderEventType::PaymentReceived, $payment->amount, userId: $payment->verified_by);
 
-            $this->amount_paid += $payment->amount;
-
-            if ($this->payment_status === PaymentStatus::Refunded) {
-                $this->save();
-
-                return true;
-            }
-
+            // After a refund only this payment is still with the seller.
+            $this->amount_paid = $this->amountKept() + $payment->amount;
             $this->payment_status = $this->amountDue() <= 0 ? PaymentStatus::Paid : PaymentStatus::DpPaid;
             $this->save();
 
@@ -592,7 +634,8 @@ class Order extends Model implements HasLocalePreference
      * Checks the move against the current row, locked, so a stale copy from another tab
      * or a bulk update cannot move an order that has changed since it was loaded. Ready and Shipped email the buyer.
      * Once the PO is cancelled its orders can only be cancelled (and refunded), or completed if the buyer already has or gets them.
-     * An expired order can only be cancelled, because it no longer holds its items.
+     * An expired order can only be cancelled, because it no longer holds its items. The buyer of an expired order or
+     * a cancelled PO already knows that it stopped, so only the cancelling of a live order emails them.
      *
      * @throws ValidationException when the move is not allowed
      */
@@ -607,14 +650,16 @@ class Order extends Model implements HasLocalePreference
                 ]);
             }
 
-            if (in_array($status, [FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp], true)
-                && $this->batch()->where('status', BatchStatus::Cancelled)->exists()) {
+            $batchCancelled = $this->batch()->where('status', BatchStatus::Cancelled)->exists();
+            $expired = $this->payment_status === PaymentStatus::Expired || $this->isOverdue();
+
+            if ($batchCancelled && in_array($status, [FulfillmentStatus::Processing, FulfillmentStatus::Ready, FulfillmentStatus::Shipped, FulfillmentStatus::PickedUp], true)) {
                 throw ValidationException::withMessages([
                     'fulfillment_status' => __('This PO was cancelled, so its orders can only be cancelled.'),
                 ]);
             }
 
-            if ($status !== FulfillmentStatus::Cancelled && ($this->payment_status === PaymentStatus::Expired || $this->isOverdue())) {
+            if ($expired && $status !== FulfillmentStatus::Cancelled) {
                 throw ValidationException::withMessages([
                     'fulfillment_status' => __('This order expired because it was not paid in time.'),
                 ]);
@@ -657,20 +702,69 @@ class Order extends Model implements HasLocalePreference
             if ($status === FulfillmentStatus::Shipped) {
                 $this->notify(new OrderShipped);
             }
+
+            if ($status === FulfillmentStatus::Cancelled && ! $batchCancelled && ! $expired) {
+                $this->notify(new OrderCancelled);
+            }
         });
     }
 
     /**
+     * Only a buyer who has the goods can judge them. A partial refund does not take that away.
+     */
+    public function canBeReviewed(): bool
+    {
+        return $this->fulfillment_status === FulfillmentStatus::Completed;
+    }
+
+    /**
+     * An order has one review, so saving again changes it. With the order row locked, a double tap saves one too.
+     *
+     * @throws ValidationException when the order is not completed
+     */
+    public function saveReview(int $rating, ?string $comment): Review
+    {
+        return DB::transaction(function () use ($rating, $comment) {
+            $this->refreshLocked();
+
+            if (! $this->canBeReviewed()) {
+                throw ValidationException::withMessages(['review' => __('You can review this order once it is completed.')]);
+            }
+
+            return $this->review()->updateOrCreate([], ['rating' => $rating, 'comment' => $comment]);
+        });
+    }
+
+    /**
+     * The buyer's name on a public page: "Eka Putri" becomes "Eka P.". A single name is the full name, so only its first
+     * letter shows. Everything that is not a letter is left out, because some buyers type their phone number here.
+     */
+    public function shortCustomerName(): string
+    {
+        preg_match_all("/\p{L}[\p{L}\p{M}'’-]*/u", $this->customer_name, $matches);
+        $words = $matches[0];
+        $initial = Str::upper(Str::substr((string) end($words), 0, 1)).'.';
+
+        return match (count($words)) {
+            0 => __('Buyer'),
+            1 => $initial,
+            default => Str::ucfirst($words[0]).' '.$initial,
+        };
+    }
+
+    /**
      * After a rejected proof the buyer gets a full payment window again, because the old deadline may have
-     * passed while the seller was checking. The order held its items all that time.
+     * passed while the seller was checking. The order held its items all that time. If the seller has removed the
+     * time limit since then, the order has none either.
      */
     public function restartPaymentWindow(): void
     {
-        if ($this->payment_status !== PaymentStatus::Unpaid || $this->payment_due_at === null || $this->batch->payment_window_hours === null) {
+        if ($this->payment_status !== PaymentStatus::Unpaid || $this->payment_due_at === null) {
             return;
         }
 
-        $this->payment_due_at = $this->payment_due_at->max(now()->addHours($this->batch->payment_window_hours));
+        $hours = $this->batch->payment_window_hours;
+        $this->payment_due_at = $hours === null ? null : $this->payment_due_at->max(now()->addHours($hours));
         $this->save();
     }
 

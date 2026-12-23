@@ -29,4 +29,17 @@ class ItemsUnavailable extends BuyerNotification
 
         return $message->action(__('View your order'), $this->trackingUrl($notifiable));
     }
+
+    public function toWhatsApp(Order $notifiable): string
+    {
+        $store = $notifiable->batch->store->name;
+
+        return implode(' ', array_filter([
+            __('Hi :name, :store could not get part of your order :code: :items.', ['name' => $notifiable->customer_name, 'store' => $store, 'code' => $notifiable->code, 'items' => $this->items]),
+            __('The new total of your order is :total.', ['total' => rupiah($notifiable->total())]),
+            $notifiable->refundOwed() > 0 ? __('You paid more than that, so :store sends the difference back to you.', ['store' => $store]) : null,
+            __('Your order page:'),
+            $this->trackingUrl($notifiable),
+        ]));
+    }
 }

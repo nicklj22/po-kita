@@ -195,7 +195,7 @@ test('only a cancelled order with money paid can be marked refunded', function (
     expect($cancelled->refresh()->payment_status)->toBe(PaymentStatus::Refunded);
 });
 
-test('a payment confirmed after a refund keeps the order refunded', function () {
+test('a payment confirmed after a refund has to go back too', function () {
     $order = Order::factory()->create([
         'subtotal' => 200000,
         'amount_paid' => 100000,
@@ -207,7 +207,8 @@ test('a payment confirmed after a refund keeps the order refunded', function () 
     $order->recordPayment($late);
 
     expect($order->refresh())
-        ->payment_status->toBe(PaymentStatus::Refunded)
-        ->amount_paid->toBe(200000)
+        ->payment_status->toBe(PaymentStatus::DpPaid)
+        ->fulfillment_status->toBe(FulfillmentStatus::Cancelled)
+        ->refundOwed()->toBe(100000)
         ->and($late->refresh()->status)->toBe(PaymentAttemptStatus::Paid);
 });

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\DeliveryMethod;
 use App\Enums\PaymentType;
+use App\Enums\WhatsAppMessage;
 use App\Models\Order;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -11,6 +12,7 @@ class OrderReady extends BuyerNotification
 {
     /**
      * An order can be marked ready before anything is paid, so the amount asked for is the payment that is due now.
+     * While a transfer proof waits for the seller, nothing is asked for.
      */
     public function toMail(Order $notifiable): MailMessage
     {
@@ -18,7 +20,7 @@ class OrderReady extends BuyerNotification
             ->subject(__('Order :code is ready', ['code' => $notifiable->code]))
             ->line(__(':store has your order :code ready.', ['store' => $notifiable->batch->store->name, 'code' => $notifiable->code]));
 
-        $due = $notifiable->duePayment();
+        $due = $notifiable->hasWaitingProof() ? null : $notifiable->duePayment();
         $pickup = $notifiable->delivery_method === DeliveryMethod::Pickup;
 
         if ($due !== null) {
@@ -41,5 +43,10 @@ class OrderReady extends BuyerNotification
         }
 
         return $message->action(__('View your order'), $this->trackingUrl($notifiable));
+    }
+
+    public function toWhatsApp(Order $notifiable): string
+    {
+        return WhatsAppMessage::Ready->textFor($notifiable);
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\BatchStatus;
 use App\Enums\DeliveryMethod;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\WhatsAppMessage;
 use App\Models\Order;
 use App\Models\Payment;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -79,5 +80,21 @@ class PaymentConfirmed extends BuyerNotification
         }
 
         return $message->action(__('View your order'), $trackingUrl);
+    }
+
+    public function toWhatsApp(Order $notifiable): string
+    {
+        $store = $notifiable->batch->store->name;
+
+        $rest = match (true) {
+            $this->fulfillmentStatus === FulfillmentStatus::Cancelled => __('This order was cancelled, so :store will send this money back to you.', ['store' => $store]).' '.__('Your order page:'),
+            $this->batchCancelled => __('This PO was cancelled, so :store will send this money back to you.', ['store' => $store]).' '.__('Your order page:'),
+            $this->paymentStatus === PaymentStatus::DpPaid && $this->fulfillmentStatus === FulfillmentStatus::Ready => __(':amount is still due.', ['amount' => rupiah($this->amountDue)]).' '.__('Pay and send the proof here:'),
+            default => null,
+        };
+
+        return $rest === null
+            ? WhatsAppMessage::PaymentReceived->textFor($notifiable)
+            : __('Hi :name, :store received your payment for order :code.', ['name' => $notifiable->customer_name, 'store' => $store, 'code' => $notifiable->code])." {$rest} ".$this->trackingUrl($notifiable);
     }
 }

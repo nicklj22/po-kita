@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\LoginHistoryController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SellerController;
 use App\Http\Controllers\Admin\SellerSuspensionController;
 use App\Http\Controllers\Admin\StoreVerificationController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderLookupController;
 use App\Http\Controllers\OrderRefundController;
+use App\Http\Controllers\OrderReviewController;
 use App\Http\Controllers\OrderStatusController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\PaymentMethodController;
@@ -60,6 +62,7 @@ Route::middleware('signed')->group(function () {
     Route::get('track/{order:code}', OrderTrackingController::class)->name('orders.track');
     Route::get('track/{order:code}/refunds/{refund}/proof', RefundProofController::class)->scopeBindings()->name('orders.track.refund-proof');
     Route::post('track/{order:code}/payments/manual', ManualPaymentController::class)->middleware('throttle:payments')->name('orders.payments.manual');
+    Route::post('track/{order:code}/review', OrderReviewController::class)->middleware('throttle:reviews')->name('orders.review');
 });
 
 Route::middleware(['auth', 'verified', 'has.store'])->group(function () {
@@ -141,6 +144,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::patch('reports/{report}', [ReportController::class, 'update'])->name('reports.update');
+
+    Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
+    Route::delete('reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
 
     Route::get('logins', LoginHistoryController::class)->name('logins.index');
 });

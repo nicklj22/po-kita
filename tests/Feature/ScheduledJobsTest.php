@@ -67,6 +67,19 @@ test('closing time passed: the batch closes and the seller is told', function ()
     Notification::assertCount(1);
 });
 
+test('a batch whose closing time moves while the job runs stays open', function () {
+    $batch = Batch::factory()->open()->create(['closes_at' => now()->subMinute()]);
+    // The seller saves a later closing time right after the job loaded the batch.
+    Batch::retrieved(function (Batch $loaded) {
+        Batch::withoutEvents(fn () => Batch::query()->whereKey($loaded->id)->update(['closes_at' => now()->addDay()]));
+    });
+
+    $this->artisan('batches:close')->expectsOutputToContain('No batches to close.');
+
+    expect($batch->fresh()->status)->toBe(BatchStatus::Open);
+    Notification::assertNothingSent();
+});
+
 test('a batch closes early once orders with money received fill every quota', function () {
     $soldOut = Batch::factory()->open()->create();
     soldOutProduct($soldOut, 2, ['payment_status' => PaymentStatus::DpPaid]);

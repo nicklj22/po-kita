@@ -9,6 +9,7 @@ use App\Models\Batch;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Store;
+use App\Notifications\OrderCancelled;
 use App\Notifications\OrderReady;
 use App\Notifications\OrderShipped;
 use App\Notifications\PaymentConfirmed;
@@ -74,13 +75,10 @@ test('a full payment email says the order is paid', function () {
     ]);
 });
 
-test('a buyer without an email and a refunded order get no email', function () {
+test('a buyer without an email gets no email', function () {
     Notification::fake();
     $this->order->update(['customer_email' => null]);
     $this->order->recordPayment(Payment::factory()->for($this->order)->create(['amount' => 50000]));
-
-    $refunded = Order::factory()->create(['payment_status' => PaymentStatus::Refunded, 'fulfillment_status' => FulfillmentStatus::Cancelled, 'amount_paid' => 50000]);
-    $refunded->recordPayment(Payment::factory()->for($refunded)->create(['amount' => 50000]));
 
     Notification::assertNothingSent();
 });
@@ -125,6 +123,18 @@ test('an order marked ready before anything is paid asks for the payment due now
         return true;
     });
     Notification::assertSentTo($noDownPayment, OrderReady::class, fn (OrderReady $notification) => $notification->toMail($noDownPayment->fresh())->actionText === 'Pay Rp 80.000');
+});
+
+test('an order marked ready while a proof waits does not ask for the money again', function () {
+    Notification::fake();
+    $this->order->startPayment('proofs/siti.jpg');
+    $this->order->updateFulfillmentStatus(FulfillmentStatus::Processing);
+
+    $this->order->updateFulfillmentStatus(FulfillmentStatus::Ready);
+
+    $mail = Notification::sent($this->order, OrderReady::class)->sole()->toMail($this->order->fresh());
+    expect($mail->introLines)->toBe(['Jastip Demo has your order K7Q3MX ready.'])
+        ->and($mail->actionText)->toBe('View your order');
 });
 
 test('a down payment on an order that is already ready asks for the rest now', function () {
@@ -227,7 +237,7 @@ test('a link typed into a name or tracking number stays plain text in emails', f
     $order = $this->order->fresh();
     $payment = Payment::factory()->for($order)->create(['type' => PaymentType::Dp, 'amount' => 50000]);
 
-    foreach ([new PaymentConfirmed($payment, $order), new OrderReady, new OrderShipped, new PaymentReminder] as $notification) {
+    foreach ([new PaymentConfirmed($payment, $order), new OrderReady, new OrderShipped, new OrderCancelled, new PaymentReminder] as $notification) {
         expect((string) $notification->toMail($order)->render())
             ->not->toContain('href="https://evil.test"')
             ->toContain('Hi [Verify your account](https://evil.test),')

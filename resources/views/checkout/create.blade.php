@@ -1,4 +1,5 @@
 @use('App\Enums\DeliveryMethod')
+@use('App\Notifications\Channels\WhatsAppChannel')
 
 @php
     $subtotal = $lines->sum(fn ($line) => $line['unit_price'] * $line['qty']);
@@ -106,7 +107,7 @@
                         type="tel"
                         name="customer_whatsapp"
                         :label="__('WhatsApp number')"
-                        :hint="__('The seller contacts you here about your order.')"
+                        :hint="__('The seller contacts you here about your order.').(WhatsAppChannel::isOn() ? ' '.__('You also get order updates on WhatsApp.') : '')"
                         :value="old('customer_whatsapp')"
                         placeholder="08xxxxxxxxxx"
                         autocomplete="tel"
