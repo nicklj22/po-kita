@@ -48,7 +48,10 @@ class PaymentMethodPolicy
     {
         return Order::query()
             ->active()
-            ->whereIn('payment_status', [PaymentStatus::Unpaid, PaymentStatus::DpPaid])
+            // A fully paid order without a shipping fee gets one later, and the buyer still pays that.
+            ->where(fn (Builder $orders) => $orders
+                ->whereIn('payment_status', [PaymentStatus::Unpaid, PaymentStatus::DpPaid])
+                ->orWhereNull('shipping_fee'))
             ->whereHas('batch', fn (Builder $batches) => $batches
                 ->where('store_id', $storeId)
                 ->whereIn('status', [BatchStatus::Open, BatchStatus::Closed, BatchStatus::Fulfilling]))

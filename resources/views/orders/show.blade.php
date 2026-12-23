@@ -162,6 +162,9 @@
                     <input type="hidden" name="status" value="{{ FulfillmentStatus::Cancelled->value }}">
                     <p>
                         {{ __('Its items go back into the batch quota, and the order cannot be reopened.') }}
+                        @unless ($poCancelled)
+                        {{ __('The buyer gets an email if they gave an address.') }}
+                        @endunless
                         @if ($order->amount_paid > 0)
                         {{ __('The buyer has paid :amount; you send it back yourself, then mark the order refunded.', ['amount' => rupiah($order->amount_paid)]) }}
                         @endif

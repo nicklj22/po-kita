@@ -22,16 +22,16 @@
                     @foreach ($chunk as $order)
                         <tr>
                             <td>{{ $order->code }}<br>{{ $order->created_at?->format('j M Y, H:i') }}</td>
-                            <td>{{ $order->customer_name }}<br>{{ $order->customer_whatsapp }}</td>
-                            <td class="lines">{{ $order->shipping_address ?? $order->delivery_method->label() }}</td>
-                            <td>
+                            <td class="wrap">{{ $order->customer_name }}<br>{{ $order->customer_whatsapp }}</td>
+                            <td class="lines wrap">{{ $order->shipping_address ?? $order->delivery_method->label() }}</td>
+                            <td class="wrap">
                                 @foreach ($order->items->filter(fn ($item) => $item->availableQty() > 0) as $item)
                                     {{ $item->item_name }} x{{ $item->availableQty() }}@unless ($loop->last)<br>@endunless
                                 @endforeach
                             </td>
                             <td class="num">{{ $order->shipping_fee === null ? __('Not set yet') : rupiah($order->shipping_fee) }}</td>
                             <td class="num">{{ rupiah($order->total()) }}</td>
-                            <td class="num">{{ rupiah($order->amount_paid) }}</td>
+                            <td class="num">{{ rupiah($order->amountKept()) }}</td>
                             <td>{{ $order->paymentLabel() }}<br>{{ $order->fulfillment_status->label() }}</td>
                             <td>{{ $order->tracking_number }}</td>
                         </tr>

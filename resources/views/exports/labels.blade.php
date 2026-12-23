@@ -11,7 +11,7 @@
         p { margin: 0; }
         .sheet { width: 100%; border-collapse: collapse; table-layout: fixed; }
         /* Dashed lines to cut along. The height fits eight labels on an A4 page; a long order gets a taller one. */
-        .sheet td { width: 50%; height: 176px; padding: 10px 12px; vertical-align: top; border: 1px dashed #737373; }
+        .sheet td { width: 50%; height: 176px; padding: 10px 12px; vertical-align: top; border: 1px dashed #737373; overflow-wrap: anywhere; }
         .code { font-size: 15px; font-weight: bold; letter-spacing: 1px; }
         .small { font-size: 8px; color: #404040; }
         .name { font-size: 12px; font-weight: bold; margin-top: 6px; }

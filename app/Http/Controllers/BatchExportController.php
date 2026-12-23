@@ -48,7 +48,7 @@ class BatchExportController extends Controller
 
         $filters = array_filter($request->only(['payment', 'fulfillment', 'search']), is_string(...));
         $orders = $batch->orders()->filter($filters)
-            ->when($report === 'labels', fn (Builder $query) => $this->needsLabel($query, isset($filters['fulfillment'])))
+            ->when($report === 'labels', fn (Builder $query) => $this->needsLabel($query, isset($filters['fulfillment']), $batch))
             ->with('items')->oldest('id')->get();
 
         if ($report === 'labels' && $orders->isEmpty()) {
@@ -72,15 +72,22 @@ class BatchExportController extends Controller
 
     /**
      * Orders with money received that are not sent yet. With a fulfilment filter the seller picks the step, to print a label again.
+     * A cancelled PO sends nothing any more.
      *
      * @param  Builder<Order>  $query
      */
-    private function needsLabel(Builder $query, bool $stepChosen): void
+    private function needsLabel(Builder $query, bool $stepChosen, Batch $batch): void
     {
         $query->committed();
 
+        $notSent = [FulfillmentStatus::Pending, FulfillmentStatus::Processing, FulfillmentStatus::Ready];
+
         if (! $stepChosen) {
-            $query->whereIn('fulfillment_status', [FulfillmentStatus::Pending, FulfillmentStatus::Processing, FulfillmentStatus::Ready]);
+            $query->whereIn('fulfillment_status', $notSent);
+        }
+
+        if ($batch->status === BatchStatus::Cancelled) {
+            $query->whereNotIn('fulfillment_status', $notSent);
         }
     }
 
@@ -170,7 +177,7 @@ class BatchExportController extends Controller
                 $order->subtotal,
                 $order->shipping_fee,
                 $order->total(),
-                $order->amount_paid,
+                $order->amountKept(),
                 $this->amountOwed($order),
                 $order->paymentLabel(),
                 $order->fulfillment_status->label(),

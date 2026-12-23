@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what was decided, and why.
 
+## 2026-12: buyers are emailed when a PO or order is cancelled
+
+One email per order, for orders that are not sent yet. It says what the buyer paid and that it comes back.
+Cancelling a PO does not cancel its orders: the seller still does that and refunds each one, and the buyer gets no second email for it. An order that already expired is cancelled without an email.
+Money approved after a refund opens the order again, so the seller can send that back too.
+
 ## 2026-12: a working example PO on the home page
 
 Visitors can order as a buyer and see the seller's recap change, instead of only reading about it. It runs in the browser (`resources/js/demo.js`) and saves nothing. Turned down: moving backgrounds and scroll effects, which look busy but explain nothing.

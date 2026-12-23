@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BatchStatus;
 use App\Enums\DeliveryMethod;
 use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentStatus;
@@ -45,6 +46,25 @@ test('paid orders that are not sent yet get a label', function () {
     expect($this->printed)->toBe(['READY2']);
 
     ($this->labels)(['fulfillment' => 'cancelled'])->assertRedirect(route('batches.orders.index', $this->batch))->assertSessionHasErrors('export');
+});
+
+test('a cancelled PO has no labels to send, only those of orders already sent', function () {
+    Order::factory()->for($this->batch)->paid()->create(['code' => 'WAIT22']);
+    Order::factory()->for($this->batch)->paid()->create(['code' => 'SENT22', 'fulfillment_status' => FulfillmentStatus::Shipped]);
+    $this->batch->forceFill(['status' => BatchStatus::Cancelled])->save();
+
+    ($this->labels)()->assertSessionHasErrors('export');
+    ($this->labels)(['fulfillment' => 'pending'])->assertSessionHasErrors('export');
+    ($this->labels)(['fulfillment' => 'shipped'])->assertOk();
+    expect($this->printed)->toBe(['SENT22']);
+});
+
+test('a long name without spaces breaks inside its own label and column', function () {
+    $orders = Order::factory()->for($this->batch)->count(1)->create(['customer_name' => str_repeat('W', 100)]);
+    $page = ['batch' => $this->batch, 'orders' => $orders->load('items')];
+
+    expect((string) $this->view('exports.labels', $page))->toMatch('/\.sheet td \{[^}]*overflow-wrap: anywhere/')
+        ->and((string) $this->view('exports.orders', $page))->toContain('.wrap { overflow-wrap: anywhere; }', '<td class="wrap">'.str_repeat('W', 100));
 });
 
 test('a label shows who gets what', function () {

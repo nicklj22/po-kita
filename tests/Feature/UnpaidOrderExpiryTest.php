@@ -151,6 +151,29 @@ test('a rejected proof gives the buyer a full payment window again', function ()
     expect(($this->remaining)())->toBe(2);
 });
 
+test('a rejected proof leaves no time limit when the seller removed it', function () {
+    $order = ($this->order)(2);
+    $payment = $order->startPayment('proofs/rani.jpg');
+    $this->batch->update(['payment_window_hours' => null]);
+
+    $this->travelTo('2026-12-26 08:00');
+    $payment->reject($this->seller, 'Blurry');
+
+    expect($order->fresh()?->payment_due_at)->toBeNull()
+        ->and(($this->remaining)())->toBe(0);
+});
+
+test('an overdue order keeps its fee and its items, before anything marks it expired', function () {
+    $order = ($this->order)();
+    $order->forceFill(['shipping_fee' => null])->save();
+    $this->travelTo('2026-12-25 10:00');
+    Notification::fake();
+
+    expect(fn () => $order->setShippingFee(15000))->toThrow(ValidationException::class, 'can no longer change')
+        ->and(fn () => $order->setUnavailable([$order->items()->firstOrFail()->id => 1]))->toThrow(ValidationException::class, 'can no longer change');
+    Notification::assertNothingSent();
+});
+
 test('an expired order cannot move forward, and its page asks the seller for nothing', function () {
     $order = ($this->order)();
     $this->travelTo('2026-12-25 10:00');

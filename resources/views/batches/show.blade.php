@@ -123,7 +123,7 @@
                         color="danger"
                     >
                         <input type="hidden" name="status" value="{{ BatchStatus::Cancelled->value }}">
-                        <p>{{ __('Buyers can no longer order, and the batch cannot be reopened. Orders already placed are not changed.') }}</p>
+                        <p>{{ __('Buyers can no longer order, and the batch cannot be reopened. Buyers who are still waiting get an email if they gave an address. Cancel and refund their orders yourself.') }}</p>
                     </x-modal>
                 @endif
             @endif
