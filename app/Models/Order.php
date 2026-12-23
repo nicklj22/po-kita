@@ -67,6 +67,11 @@ class Order extends Model implements HasLocalePreference
     use HasFactory, RoutesNotifications;
 
     /**
+     * An Indonesian mobile number the way whatsapp_number() saves it.
+     */
+    public const WHATSAPP_NUMBER = '/^628[0-9]{7,11}$/';
+
+    /**
      * The model's default values for attributes.
      *
      * @var array<string, mixed>

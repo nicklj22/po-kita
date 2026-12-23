@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\DeliveryMethod;
 use App\Models\Batch;
+use App\Models\Order;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -33,7 +34,7 @@ class PlaceOrderRequest extends FormRequest
             'items.*.variant_id' => ['nullable', 'integer'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
             'customer_name' => ['required', 'string', 'max:100'],
-            'customer_whatsapp' => ['required', 'string', 'regex:/^628[0-9]{7,11}$/'],
+            'customer_whatsapp' => ['required', 'string', 'regex:'.Order::WHATSAPP_NUMBER],
             'customer_email' => ['nullable', 'string', 'email', 'max:255'],
             'delivery_method' => ['required', Rule::enum(DeliveryMethod::class)->only($this->deliveryMethods())],
             'shipping_address' => ['exclude_unless:delivery_method,shipping', 'required', 'string', 'max:500'],

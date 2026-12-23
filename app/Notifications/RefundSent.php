@@ -21,4 +21,10 @@ class RefundSent extends BuyerNotification
             ->line(__('The transfer proof is on your order page.'))
             ->action(__('View your order'), $this->trackingUrl($notifiable));
     }
+
+    public function toWhatsApp(Order $notifiable): string
+    {
+        return __('Hi :name, :store sent :amount back to you for order :code.', ['name' => $notifiable->customer_name, 'store' => $notifiable->batch->store->name, 'amount' => rupiah($this->refund->amount), 'code' => $notifiable->code])
+            .' '.__('See the transfer proof here:').' '.$this->trackingUrl($notifiable);
+    }
 }
