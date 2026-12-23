@@ -1,5 +1,6 @@
 @use('App\Enums\BatchStatus')
 @use('App\Enums\DpType')
+@use('App\Notifications\Channels\WhatsAppChannel')
 
 @php
     $downPayment = match ($batch->dp_type) {
@@ -123,7 +124,9 @@
                         color="danger"
                     >
                         <input type="hidden" name="status" value="{{ BatchStatus::Cancelled->value }}">
-                        <p>{{ __('Buyers can no longer order, and the batch cannot be reopened. Buyers who are still waiting get an email if they gave an address. Cancel and refund their orders yourself.') }}</p>
+                        <p>{{ __('Buyers can no longer order, and the batch cannot be reopened.') }}
+                            {{ WhatsAppChannel::isOn() ? __('Buyers who are still waiting are told on WhatsApp, and by email if they gave an address.') : __('Buyers who are still waiting get an email if they gave an address.') }}
+                            {{ __('Cancel and refund their orders yourself.') }}</p>
                     </x-modal>
                 @endif
             @endif
@@ -193,6 +196,7 @@
 
         @if ($batch->status !== BatchStatus::Draft)
             @php($emails = $batch->ordersToEmail()->count())
+            @php($chats = $batch->ordersToMessage()->count())
             <section class="vstack gap-3" aria-labelledby="news-heading">
                 <h2 id="news-heading">{{ __('News for buyers') }}</h2>
 
@@ -209,7 +213,14 @@
 
                     <div class="d-flex flex-wrap align-items-center gap-3">
                         <button type="submit" class="btn btn-light">{{ __('Post news') }}</button>
-                        <p class="text-body-secondary">{{ trans_choice('{0} No buyer gave an email address.|{1} Also emailed to 1 buyer.|[2,*] Also emailed to :count buyers.', $emails) }}</p>
+                        <p class="text-body-secondary">
+                            @if ($chats > 0)
+                                {{ trans_choice('{1} Also sent to 1 buyer on WhatsApp.|[2,*] Also sent to :count buyers on WhatsApp.', $chats) }}
+                            @endif
+                            @if ($emails > 0 || $chats === 0)
+                                {{ trans_choice('{0} No buyer gave an email address.|{1} Also emailed to 1 buyer.|[2,*] Also emailed to :count buyers.', $emails) }}
+                            @endif
+                        </p>
                     </div>
                 </form>
 

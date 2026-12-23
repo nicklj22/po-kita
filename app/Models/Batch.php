@@ -7,6 +7,7 @@ use App\Enums\DeliveryMethod;
 use App\Enums\DpType;
 use App\Enums\PaymentStatus;
 use App\Models\Concerns\KeepsOldLinks;
+use App\Notifications\Channels\WhatsAppChannel;
 use Carbon\CarbonImmutable;
 use Database\Factories\BatchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -122,6 +123,18 @@ class Batch extends Model
     public function ordersToEmail(): Collection
     {
         return $this->activeOrders()->whereNotNull('customer_email')->latest('id')->get()->unique('customer_email')->values();
+    }
+
+    /**
+     * The orders that still count, one per WhatsApp number. Empty while no WhatsApp gateway is set up.
+     *
+     * @return Collection<int, Order>
+     */
+    public function ordersToMessage(): Collection
+    {
+        return WhatsAppChannel::isOn()
+            ? $this->activeOrders()->latest('id')->get()->filter(WhatsAppChannel::reaches(...))->unique('customer_whatsapp')->values()
+            : new Collection;
     }
 
     /**

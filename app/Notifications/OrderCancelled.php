@@ -19,6 +19,11 @@ class OrderCancelled extends BuyerNotification
             ->action(__('View your order'), $this->trackingUrl($notifiable));
     }
 
+    public function toWhatsApp(Order $notifiable): string
+    {
+        return implode(' ', [__('Hi :name,', ['name' => $notifiable->customer_name]), ...$this->news($notifiable), __('Your order page:'), $this->trackingUrl($notifiable)]);
+    }
+
     /**
      * @return list<string>
      */

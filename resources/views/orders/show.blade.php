@@ -5,6 +5,7 @@
 @use('App\Enums\PaymentStatus')
 @use('App\Enums\WhatsAppMessage')
 @use('Illuminate\Support\Facades\URL')
+@use('App\Notifications\Channels\WhatsAppChannel')
 
 @php
     $status = $order->fulfillment_status;
@@ -163,7 +164,7 @@
                     <p>
                         {{ __('Its items go back into the batch quota, and the order cannot be reopened.') }}
                         @unless ($poCancelled)
-                        {{ __('The buyer gets an email if they gave an address.') }}
+                        {{ WhatsAppChannel::isOn() ? __('The buyer is told on WhatsApp, and by email if they gave an address.') : __('The buyer gets an email if they gave an address.') }}
                         @endunless
                         @if ($order->amount_paid > 0)
                         {{ __('The buyer has paid :amount; you send it back yourself, then mark the order refunded.', ['amount' => rupiah($order->amount_paid)]) }}
@@ -172,6 +173,22 @@
                 </x-modal>
             @endif
         </section>
+
+        @if ($order->review)
+            <section class="vstack gap-3" aria-labelledby="review-heading">
+                <h2 id="review-heading">{{ __('Review from the buyer') }}</h2>
+                <div class="vstack gap-1">
+                    <x-rating :rating="$order->review->rating" class="fw-bold" />
+                    @if ($order->review->comment !== null)
+                        <p class="text-break text-pre-line">{{ $order->review->comment }}</p>
+                    @endif
+                    <p class="text-body-secondary">{{ $order->review->updated_at->isAfter($order->review->created_at)
+                        ? __('Sent :date, changed :changed', ['date' => datetime_wib($order->review->created_at), 'changed' => datetime_wib($order->review->updated_at)])
+                        : __('Sent :date', ['date' => datetime_wib($order->review->created_at)]) }}</p>
+                </div>
+                <p class="text-body-secondary">{{ __('It is on your store page under the name :name and only the buyer can change it.', ['name' => $order->shortCustomerName()]) }}</p>
+            </section>
+        @endif
 
         @if ($status !== FulfillmentStatus::Cancelled && $order->refundOwed() > 0)
             <section class="vstack gap-3" aria-labelledby="refund-heading">

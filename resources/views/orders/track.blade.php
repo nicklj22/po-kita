@@ -66,6 +66,21 @@
             <div class="col-12">
                 <x-notice icon="check-circle" :heading="__('Proof sent')" :text="__('The seller checks your transfer and confirms the payment on this page.')" />
             </div>
+        @elseif (session('status') === 'review-saved')
+            <div class="col-12">
+                <x-notice icon="check-circle" :heading="__('Review saved')" :text="__('Thank you. You can change it here at any time.')" />
+            </div>
+        @endif
+
+        @if ($order->canBeReviewed())
+            <div class="{{ $nextStep ? 'col-12' : 'col-lg-7' }}">
+                <section class="card h-100" aria-labelledby="review-heading">
+                    <div class="card-body vstack gap-3">
+                        <h2 id="review-heading">{{ $order->review ? __('Your review') : __('How was your order?') }}</h2>
+                        <x-review-form :order="$order" />
+                    </div>
+                </section>
+            </div>
         @endif
 
         @if ($nextStep)
@@ -156,7 +171,7 @@
             </div>
         @endif
 
-        <div class="{{ $nextStep ? 'col-lg-5' : 'col-12' }}">
+        <div class="{{ $nextStep || $order->canBeReviewed() ? 'col-lg-5' : 'col-12' }}">
             <section class="card" aria-labelledby="items-heading">
                 <div class="card-body vstack gap-4">
                     <x-order-progress :order="$order" />

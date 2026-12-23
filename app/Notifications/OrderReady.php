@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\DeliveryMethod;
 use App\Enums\PaymentType;
+use App\Enums\WhatsAppMessage;
 use App\Models\Order;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -42,5 +43,10 @@ class OrderReady extends BuyerNotification
         }
 
         return $message->action(__('View your order'), $this->trackingUrl($notifiable));
+    }
+
+    public function toWhatsApp(Order $notifiable): string
+    {
+        return WhatsAppMessage::Ready->textFor($notifiable);
     }
 }

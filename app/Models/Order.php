@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Notifications\RoutesNotifications;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,11 @@ class Order extends Model implements HasLocalePreference
 {
     /** @use HasFactory<OrderFactory> */
     use HasFactory, RoutesNotifications;
+
+    /**
+     * An Indonesian mobile number the way whatsapp_number() saves it.
+     */
+    public const WHATSAPP_NUMBER = '/^628[0-9]{7,11}$/';
 
     /**
      * The model's default values for attributes.
@@ -159,6 +165,14 @@ class Order extends Model implements HasLocalePreference
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * @return HasOne<Review, $this>
+     */
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
     }
 
     protected static function booted(): void
@@ -693,6 +707,49 @@ class Order extends Model implements HasLocalePreference
                 $this->notify(new OrderCancelled);
             }
         });
+    }
+
+    /**
+     * Only a buyer who has the goods can judge them. A partial refund does not take that away.
+     */
+    public function canBeReviewed(): bool
+    {
+        return $this->fulfillment_status === FulfillmentStatus::Completed;
+    }
+
+    /**
+     * An order has one review, so saving again changes it. With the order row locked, a double tap saves one too.
+     *
+     * @throws ValidationException when the order is not completed
+     */
+    public function saveReview(int $rating, ?string $comment): Review
+    {
+        return DB::transaction(function () use ($rating, $comment) {
+            $this->refreshLocked();
+
+            if (! $this->canBeReviewed()) {
+                throw ValidationException::withMessages(['review' => __('You can review this order once it is completed.')]);
+            }
+
+            return $this->review()->updateOrCreate([], ['rating' => $rating, 'comment' => $comment]);
+        });
+    }
+
+    /**
+     * The buyer's name on a public page: "Eka Putri" becomes "Eka P.". A single name is the full name, so only its first
+     * letter shows. Everything that is not a letter is left out, because some buyers type their phone number here.
+     */
+    public function shortCustomerName(): string
+    {
+        preg_match_all("/\p{L}[\p{L}\p{M}'’-]*/u", $this->customer_name, $matches);
+        $words = $matches[0];
+        $initial = Str::upper(Str::substr((string) end($words), 0, 1)).'.';
+
+        return match (count($words)) {
+            0 => __('Buyer'),
+            1 => $initial,
+            default => Str::ucfirst($words[0]).' '.$initial,
+        };
     }
 
     /**

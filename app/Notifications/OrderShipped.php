@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\WhatsAppMessage;
 use App\Models\Order;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -18,5 +19,10 @@ class OrderShipped extends BuyerNotification
         }
 
         return $message->action(__('View your order'), $this->trackingUrl($notifiable));
+    }
+
+    public function toWhatsApp(Order $notifiable): string
+    {
+        return WhatsAppMessage::Shipped->textFor($notifiable);
     }
 }

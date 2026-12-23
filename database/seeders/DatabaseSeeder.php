@@ -19,9 +19,11 @@ use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Report;
+use App\Models\Review;
 use App\Models\Store;
 use App\Models\User;
 use App\Notifications\NewOrder;
+use App\Notifications\NewReview;
 use App\Notifications\ProofUploaded;
 use Carbon\CarbonImmutable;
 use GdImage;
@@ -187,6 +189,16 @@ class DatabaseSeeder extends Seeder
             $this->ship($order, '-32 days 14:15', $tracking);
             $this->advance($order, '-28 days 11:00', FulfillmentStatus::Completed);
         }
+
+        // Hendra has not written one, so his order page shows the empty form.
+        foreach ([
+            ['Putri Anggraini', '-27 days 19:42', 5, 'Dusnya utuh karena dibungkus bubble wrap tebal, dan kedaluwarsanya masih lama. Titip lagi kalau ada batch berikutnya.'],
+            ['Rizky Ramadhan', '-26 days 08:17', 5, null],
+            ['Citra Dewi', '-24 days 21:05', 3, "Rasanya enak dan asli, tapi dua dari delapan penyok waktu sampai.\nKirimnya juga mundur beberapa hari dari jadwal."],
+        ] as [$name, $when, $rating, $comment]) {
+            $this->at($when);
+            $batch->orders()->where('customer_name', $name)->firstOrFail()->saveReview($rating, $comment);
+        }
     }
 
     /**
@@ -250,6 +262,8 @@ class DatabaseSeeder extends Seeder
         $this->ship($kirana, '-2 days 15:10', 'JP7715093427');
         $this->advance($rizky, '-1 day 10:25', FulfillmentStatus::PickedUp);
         $this->advance($lukman, '-1 day 12:35', FulfillmentStatus::Completed);
+        $this->at('-10 hours');
+        $lukman->saveReview(4, 'Sablonnya rapi dan kanvasnya tebal. Talinya sedikit lebih pendek dari yang saya kira.');
 
         $this->at('-6 days 10:05');
         $batch->updates()->create(['message' => 'Bahan kanvas sudah datang, mulai dijahit dan disablon minggu ini.']);
@@ -444,7 +458,7 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * The seller's bell for the orders and proofs of the last day. Seeding fakes notifications, so these are saved by hand.
+     * The seller's bell for the orders, proofs and reviews of the last day. Seeding fakes notifications, so these are saved by hand.
      */
     private function seedSellerAlerts(): void
     {
@@ -456,9 +470,14 @@ class DatabaseSeeder extends Seeder
             ->whereHas('order.batch', $ownBatch)
             ->with('order')
             ->get();
+        $reviews = Review::query()->whereHas('order.batch', $ownBatch)->where('created_at', '>=', $this->now->subDay())->with('order.batch')->get();
 
-        foreach ($orders->toBase()->concat($proofs)->sortBy('created_at') as $row) {
-            $alert = $row instanceof Order ? new NewOrder($row) : new ProofUploaded($row);
+        foreach ($orders->toBase()->concat($proofs)->concat($reviews)->sortBy('created_at') as $row) {
+            $alert = match (true) {
+                $row instanceof Order => new NewOrder($row),
+                $row instanceof Review => new NewReview($row),
+                default => new ProofUploaded($row),
+            };
             Carbon::setTestNow($row->created_at);
 
             $this->seller->notifications()->create([
