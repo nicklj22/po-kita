@@ -32,7 +32,7 @@ enum WhatsAppMessage
             $order->fulfillment_status === FulfillmentStatus::Shipped => self::Shipped,
             ! in_array($order->fulfillment_status, [FulfillmentStatus::Pending, FulfillmentStatus::Processing], true) => null,
             $order->amount_paid > 0 => self::PaymentReceived,
-            $order->duePayment() !== null && ! $order->payments()->where('status', PaymentAttemptStatus::Pending)->exists() => self::PaymentDue,
+            $order->duePayment() !== null && ! $order->hasWaitingProof() => self::PaymentDue,
             default => null,
         };
 
@@ -73,8 +73,10 @@ enum WhatsAppMessage
             self::PaymentDue => [__('Hi :name, your order :code from :store is waiting for a payment of :amount.', $values, $locale), __('Pay and send the proof here:', [], $locale)],
             self::PaymentReceived => [__('Hi :name, :store received your payment for order :code. Thank you!', $values, $locale), __('Follow your order here:', [], $locale)],
             self::Ready => [__('Hi :name, your order :code from :store is ready.', $values, $locale), ...match (true) {
-                $due !== null => [__(':amount is still due.', $values, $locale), __('Pay and send the proof here:', [], $locale)],
+                // While the seller still has to check a proof, asking again would make the buyer pay twice.
+                $due !== null && ! $order->hasWaitingProof() => [__(':amount is still due.', $values, $locale), __('Pay and send the proof here:', [], $locale)],
                 $order->delivery_method === DeliveryMethod::Pickup => [__('Pick it up: :place.', $values, $locale), __('Your order page:', [], $locale)],
+                $due !== null => [__('Follow your order here:', [], $locale)],
                 default => [__('It ships soon.', [], $locale), __('Follow your order here:', [], $locale)],
             }],
             self::Shipped => [__('Hi :name, your order :code from :store is on its way.', $values, $locale), $order->tracking_number === null ? null : __('Tracking number: :number.', $values, $locale), __('Follow your order here:', [], $locale)],

@@ -1,5 +1,6 @@
 @use('App\Enums\BatchStatus')
 @use('App\Enums\DpType')
+@use('App\Notifications\Channels\WhatsAppChannel')
 
 @php
     $downPayment = match ($batch->dp_type) {
@@ -123,7 +124,9 @@
                         color="danger"
                     >
                         <input type="hidden" name="status" value="{{ BatchStatus::Cancelled->value }}">
-                        <p>{{ __('Buyers can no longer order, and the batch cannot be reopened. Orders already placed are not changed.') }}</p>
+                        <p>{{ __('Buyers can no longer order, and the batch cannot be reopened.') }}
+                            {{ WhatsAppChannel::isOn() ? __('Buyers who are still waiting are told on WhatsApp, and by email if they gave an address.') : __('Buyers who are still waiting get an email if they gave an address.') }}
+                            {{ __('Cancel and refund their orders yourself.') }}</p>
                     </x-modal>
                 @endif
             @endif

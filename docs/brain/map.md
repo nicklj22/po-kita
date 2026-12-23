@@ -18,6 +18,7 @@
 |---|---|
 | Placing an order, stock check | `app/Actions/PlaceOrder.php` |
 | Payment and order rules | `app/Models/Order.php`, `app/Models/Payment.php` |
+| Telling buyers that a PO or order was cancelled | `app/Notifications/OrderCancelled.php`, sent from `BatchStatusController` and `Order::updateFulfillmentStatus()` |
 | News for the buyers of a batch | `BatchUpdateController.php`, `app/Notifications/BatchAnnouncement.php` |
 | WhatsApp messages a seller sends by hand | `app/Enums/WhatsAppMessage.php` |
 | WhatsApp messages the app sends by itself | `app/Notifications/Channels/WhatsAppChannel.php`, `toWhatsApp()` in each `BuyerNotification`. Off without `FONNTE_TOKEN` |

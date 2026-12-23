@@ -50,6 +50,16 @@ test('only the order link is left when there is nothing to say about the step', 
     expect(WhatsAppMessage::forOrder($paid->refresh()))->toBe([WhatsAppMessage::OrderLink]);
 });
 
+test('a ready order asks for no money while the buyer\'s proof waits', function () {
+    $order = ($this->order)(['payment_status' => PaymentStatus::DpPaid, 'amount_paid' => 50000, 'fulfillment_status' => FulfillmentStatus::Ready]);
+    $order->startPayment('proofs/siti.jpg');
+
+    expect(WhatsAppMessage::Ready->textFor($order))->toBe('Hi Siti, your order K7Q3MX from Titip Rara is ready. Follow your order here: '.($this->link)($order));
+
+    $order->forceFill(['delivery_method' => DeliveryMethod::Pickup])->save();
+    expect(WhatsAppMessage::Ready->textFor($order))->toContain('is ready. Pick it up: Stasiun Tebet, Sabtu. Your order page:');
+});
+
 test('the seller\'s order page opens WhatsApp with the message in the buyer\'s language', function () {
     $order = ($this->order)(['locale' => 'id']);
 

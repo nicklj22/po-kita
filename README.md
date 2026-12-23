@@ -56,7 +56,7 @@ The demo seller (Titip Rara) has a batch in every status: an open batch with var
 
 ## WhatsApp messages to buyers (optional)
 
-PO-Kita can send buyers their order updates on WhatsApp by itself, next to the email: payment received, order ready, order shipped, payment reminder, items not available, refund sent, and news about a PO. It uses [Fonnte](https://fonnte.com), a paid service with a free plan. It is off until you add a token, and the one-click WhatsApp buttons for sellers work either way.
+PO-Kita can send buyers their order updates on WhatsApp by itself, next to the email: payment received, order ready, order shipped, payment reminder, items not available, refund sent, order or PO cancelled, and news about a PO. It uses [Fonnte](https://fonnte.com), a paid service with a free plan. It is off until you add a token, and the one-click WhatsApp buttons for sellers work either way.
 
 1. Create an account on fonnte.com. You need a WhatsApp number for it.
 2. In the Fonnte dashboard, open **Device** and add a device. Click **Connect** and scan the QR code with the phone that will send the messages: WhatsApp → **Linked devices**. Use a spare number that you have used normally for a while, not your main one.

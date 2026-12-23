@@ -156,6 +156,20 @@ test('changing the fee of a ready order tells the buyer the new amount', functio
     Notification::assertSentToTimes($order, OrderReady::class, 1);
 });
 
+test('changing the fee of a ready order asks for nothing while the buyer\'s proof waits', function () {
+    Notification::fake();
+    $order = Order::factory()->for($this->batch)->create(['subtotal' => 200000, 'dp_amount' => 50000, 'amount_paid' => 50000, 'payment_status' => PaymentStatus::DpPaid, 'fulfillment_status' => FulfillmentStatus::Ready]);
+    $payment = $order->startPayment('proofs/siti.jpg');
+
+    $order->setShippingFee(20000);
+    Notification::assertNothingSent();
+
+    // Once the seller approves the proof, the buyer is asked for the difference only.
+    $payment->approve($this->batch->store->user);
+    $mail = Notification::sent($order, PaymentConfirmed::class)->sole()->toMail($order->fresh());
+    expect($mail->actionText)->toBe('Pay Rp 20.000');
+});
+
 test('the fee is fixed once the order has left, was cancelled, or is picked up', function (array $state) {
     $order = Order::factory()->for($this->batch)->paid()->create(['shipping_fee' => 10000, ...$state]);
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\FulfillmentStatus;
 use App\Enums\PaymentMethodType;
 use App\Enums\PaymentStatus;
 use App\Models\Batch;
@@ -170,6 +171,16 @@ test('the last account stays while buyers of a closed batch still have something
 
     $this->delete(route('payment-methods.destroy', $account))->assertRedirect(route('payment-methods.index'));
     expect($account->fresh())->toBeNull();
+});
+
+test('the last account stays while a paid order still gets its shipping fee', function () {
+    $account = PaymentMethod::factory()->for($this->store)->create();
+    $order = Order::factory()->for(Batch::factory()->closed()->for($this->store))->paid()->create(['shipping_fee' => null]);
+
+    $this->delete(route('payment-methods.destroy', $account))->assertForbidden();
+
+    $order->forceFill(['fulfillment_status' => FulfillmentStatus::Cancelled])->save();
+    $this->delete(route('payment-methods.destroy', $account))->assertRedirect(route('payment-methods.index'));
 });
 
 test('the last account can be deleted when no batch is open', function () {

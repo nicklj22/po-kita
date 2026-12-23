@@ -70,6 +70,17 @@ test('the dashboard leaves out orders of a cancelled PO', function () {
         ->and($response->viewData('unpaidCount'))->toBe(0);
 });
 
+test('the order export counts money that went back as not paid', function () {
+    $refunded = Order::factory()->for($this->batch)->create(['subtotal' => 80000, 'amount_paid' => 80000, 'payment_status' => PaymentStatus::Refunded, 'fulfillment_status' => FulfillmentStatus::Cancelled]);
+    OrderItem::factory()->for($refunded)->create();
+
+    $rows = exportedRows($this->get(route('batches.export', [$this->batch, 'orders', 'xlsx']))->assertOk());
+    expect(array_column($rows, 'Paid (Rp)'))->toBe([50000, 0]);
+
+    $this->view('exports.orders', ['batch' => $this->batch, 'orders' => $this->batch->orders()->with('items')->get()])
+        ->assertSeeInOrder(['Rp 200.000', 'Rp 50.000', 'Rp 80.000', 'Rp 0', 'Refunded']);
+});
+
 test('the order export shows nothing due on cancelled orders', function () {
     $live = Batch::factory()->open()->for($this->batch->store)->create();
     $cancelled = Order::factory()->for($live)->create(['subtotal' => 80000, 'fulfillment_status' => FulfillmentStatus::Cancelled]);

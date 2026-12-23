@@ -13,6 +13,7 @@ use App\Models\Store;
 use App\Notifications\BatchAnnouncement;
 use App\Notifications\Channels\WhatsAppChannel;
 use App\Notifications\ItemsUnavailable;
+use App\Notifications\OrderCancelled;
 use App\Notifications\OrderReady;
 use App\Notifications\OrderShipped;
 use App\Notifications\PaymentConfirmed;
@@ -104,6 +105,7 @@ test('every event has its own text with the store, the order, and the link', fun
     'items not available' => [fn () => new ItemsUnavailable('1 × Kit Kat'), [], 'Hi Siti, Titip Rara could not get part of your order K7Q3MX: 1 × Kit Kat. The new total of your order is Rp 200.000. Your order page:'],
     'items not available, money back' => [fn () => new ItemsUnavailable('1 × Kit Kat'), ['payment_status' => PaymentStatus::Paid, 'amount_paid' => 250000], 'Hi Siti, Titip Rara could not get part of your order K7Q3MX: 1 × Kit Kat. The new total of your order is Rp 200.000. You paid more than that, so Titip Rara sends the difference back to you. Your order page:'],
     'refund' => [fn (Order $order) => new RefundSent($order->refunds()->create(['amount' => 50000, 'proof_path' => 'refunds/a.jpg'])), [], 'Hi Siti, Titip Rara sent Rp 50.000 back to you for order K7Q3MX. See the transfer proof here:'],
+    'cancelled, money back' => [fn () => new OrderCancelled, ['payment_status' => PaymentStatus::DpPaid, 'amount_paid' => 50000, 'fulfillment_status' => FulfillmentStatus::Cancelled], 'Hi Siti, Titip Rara cancelled your order K7Q3MX. You paid Rp 50.000. Titip Rara sends it back to you, and the transfer proof will be on your order page. Your order page:'],
     'news' => [fn (Order $order) => new BatchAnnouncement($order->batch->updates()->create(['message' => "Barang sudah datang.\r\nDikirim minggu depan."]), WhatsAppChannel::class), [], "Hi Siti, Titip Rara posted news about your order K7Q3MX:\n\nBarang sudah datang.\nDikirim minggu depan.\n\nYour order page:"],
 ]);
 
@@ -264,6 +266,21 @@ test('the news form does not say that nobody gave an email when WhatsApp reaches
     ($this->order)();
 
     $this->actingAs($this->seller)->get(route('batches.show', $this->batch))->assertSee('Also sent to 1 buyer on WhatsApp.')->assertDontSee('No buyer gave an email address.');
+});
+
+test('cancelling a PO tells every buyer who is still waiting, in one call', function () {
+    Http::fake(['*' => Http::response($this->accepted)]);
+    ($this->order)();
+    ($this->order)(['code' => 'SECOND', 'customer_whatsapp' => '6281234567891']);
+    ($this->order)(['code' => 'GOTIT', 'fulfillment_status' => FulfillmentStatus::Shipped, ...['payment_status' => PaymentStatus::Paid, 'amount_paid' => 200000]]);
+
+    $this->actingAs($this->seller)->get(route('batches.show', $this->batch))->assertSee('Buyers who are still waiting are told on WhatsApp, and by email if they gave an address.');
+    $this->patch(route('batches.status', $this->batch), ['status' => 'cancelled'])->assertSessionHasNoErrors();
+    ($this->finish)();
+
+    Http::assertSentCount(1);
+    expect(array_column(($this->sent)(), 'target'))->toBe(['6281234567890', '6281234567891'])
+        ->and(($this->sent)()[0]['message'])->toStartWith('Hi Siti, Titip Rara cancelled PO Snack, so your order K7Q3MX stops too. You have not paid anything');
 });
 
 test('payment reminders reach buyers without an email only when WhatsApp is on', function (string $token, int $messages) {
