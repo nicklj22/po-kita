@@ -22,6 +22,7 @@
 | WhatsApp messages a seller sends by hand | `app/Enums/WhatsAppMessage.php` |
 | WhatsApp messages the app sends by itself | `app/Notifications/Channels/WhatsAppChannel.php`, `toWhatsApp()` in each `BuyerNotification`. Off without `FONNTE_TOKEN` |
 | Items the seller could not get, and refunds | `Order::setUnavailable()`, `Order::refundOwed()`, `Order::markRefunded()` |
+| Reviews: who may write one, saving it, and the short name | `Order::canBeReviewed()`, `saveReview()`, `shortCustomerName()`; admins remove one in `Admin/ReviewController.php` |
 | Order history | `app/Models/OrderEvent.php`, written only through `Order::logEvent()` |
 | Batch rules | `app/Models/Batch.php` |
 | Allowed statuses and their labels | `app/Enums/` |
@@ -46,6 +47,7 @@
 7. **Emails, WhatsApp messages and alerts** are sent after the transaction commits. When one of them fails, the change stays and the others still go out.
 8. Money is a whole number of rupiah. Times are stored and shown in WIB.
 9. **Deadlines** are part of the quota query (`Order::active()`), never left to a timed job. A transfer proof waiting for the seller stops the clock.
+10. **Reviews** come only from completed orders, one per order. The seller can read them but never change or delete them, and a public page never shows the buyer's full name.
 
 ## Traps
 

@@ -170,6 +170,22 @@
             @endif
         </section>
 
+        @if ($order->review)
+            <section class="vstack gap-3" aria-labelledby="review-heading">
+                <h2 id="review-heading">{{ __('Review from the buyer') }}</h2>
+                <div class="vstack gap-1">
+                    <x-rating :rating="$order->review->rating" class="fw-bold" />
+                    @if ($order->review->comment !== null)
+                        <p class="text-break text-pre-line">{{ $order->review->comment }}</p>
+                    @endif
+                    <p class="text-body-secondary">{{ $order->review->updated_at->isAfter($order->review->created_at)
+                        ? __('Sent :date, changed :changed', ['date' => datetime_wib($order->review->created_at), 'changed' => datetime_wib($order->review->updated_at)])
+                        : __('Sent :date', ['date' => datetime_wib($order->review->created_at)]) }}</p>
+                </div>
+                <p class="text-body-secondary">{{ __('It is on your store page under the name :name and only the buyer can change it.', ['name' => $order->shortCustomerName()]) }}</p>
+            </section>
+        @endif
+
         @if ($status !== FulfillmentStatus::Cancelled && $order->refundOwed() > 0)
             <section class="vstack gap-3" aria-labelledby="refund-heading">
                 <h2 id="refund-heading">{{ __('Send :amount back', ['amount' => rupiah($order->refundOwed())]) }}</h2>
