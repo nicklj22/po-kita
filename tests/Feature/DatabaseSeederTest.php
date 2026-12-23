@@ -3,6 +3,7 @@
 use App\Actions\PlaceOrder;
 use App\Enums\BatchStatus;
 use App\Enums\FulfillmentStatus;
+use App\Enums\OrderEventType;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ReportStatus;
@@ -11,6 +12,7 @@ use App\Models\Batch;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Report;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Hash;
@@ -67,6 +69,22 @@ test('the demo data covers every status in use', function () {
         ->and(Payment::pluck('status')->unique()->values()->all())->toEqualCanonicalizing([PaymentAttemptStatus::Pending, PaymentAttemptStatus::Paid, PaymentAttemptStatus::Rejected])
         ->and(Batch::pluck('status')->unique()->values()->all())->toEqualCanonicalizing(BatchStatus::cases())
         ->and(Report::pluck('status')->unique()->values()->all())->toEqualCanonicalizing(ReportStatus::cases());
+});
+
+test('the demo reviews differ and come after their order was completed', function () {
+    $this->seed();
+
+    $reviews = Review::with('order.events')->get();
+
+    expect($reviews->pluck('rating')->unique()->count())->toBeGreaterThan(2)
+        ->and(Order::where('fulfillment_status', FulfillmentStatus::Completed)->whereDoesntHave('review')->count())->toBe(1);
+
+    $reviews->each(function (Review $review) {
+        $completed = $review->order->events->firstWhere('type', OrderEventType::Completed);
+
+        expect($review->created_at->isAfter($completed?->created_at))->toBeTrue()
+            ->and($review->created_at->isAfter(now()))->toBeFalse();
+    });
 });
 
 test('the seeder copies the demo images into storage', function () {

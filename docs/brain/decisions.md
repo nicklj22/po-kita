@@ -2,6 +2,13 @@
 
 Newest first. Each entry: what was decided, and why.
 
+## 2026-12: reviews from real buyers
+
+The buyer of a completed order rates the seller from 1 to 5 on the order page, without an account, and can change it later. Someone who never ordered has no such page. This does not stop a seller who places an order in their own store and rates it; buyers can report that.
+Only an admin can remove a review. If the seller could, only good ones would stay. The buyer can write a new one after that.
+An order with a partial refund still counts, because the buyer has the goods. The page of a suspended seller hides the reviews together with the POs, and they come back with the store.
+Public pages show "Eka P." and not the full name, and only the first letter of a single name.
+
 ## 2026-12: a working example PO on the home page
 
 Visitors can order as a buyer and see the seller's recap change, instead of only reading about it. It runs in the browser (`resources/js/demo.js`) and saves nothing. Turned down: moving backgrounds and scroll effects, which look busy but explain nothing.

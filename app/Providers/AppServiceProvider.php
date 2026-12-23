@@ -66,7 +66,7 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Buyers order without an account, so checkout is limited per IP address to stop spam orders.
      * Many phones share one mobile carrier address, so that limit is loose, and each browser session
-     * gets a tighter one. Payments are limited per order as well. Sign-ups are limited to five new
+     * gets a tighter one. Payments and reviews are limited per order as well. Sign-ups are limited to five new
      * accounts an hour per IP address, counting only sign-ups that created an account, so a form
      * sent back with a mistake does not use one up.
      */
@@ -87,6 +87,12 @@ class AppServiceProvider extends ServiceProvider
             ->by($request->ip().'|'.$request->route()?->originalParameter('order'))
             ->response(fn () => back()->withErrors([
                 'payment' => __('Too many tries for this order. Wait a minute, then try again.'),
+            ])));
+
+        RateLimiter::for('reviews', fn (Request $request) => Limit::perMinute(10)
+            ->by($request->ip().'|'.$request->route()?->originalParameter('order'))
+            ->response(fn () => back()->withInput()->withErrors([
+                'review' => __('Too many tries for this order. Wait a minute, then try again.'),
             ])));
 
         RateLimiter::for('lookup', fn (Request $request) => Limit::perMinute(20)
