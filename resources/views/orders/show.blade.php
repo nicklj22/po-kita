@@ -238,7 +238,7 @@
         <section class="vstack gap-3" aria-labelledby="buyer-heading">
             <h2 id="buyer-heading">{{ __('Buyer') }}</h2>
 
-            <dl class="row g-3 gap-3 row-cols-1 row-cols-sm-2">
+            <dl class="row g-3 row-cols-1 row-cols-sm-2">
                 <div>
                     <dt class="text-body-secondary">{{ __('Name') }}</dt>
                     <dd>{{ $order->customer_name }}</dd>
@@ -364,7 +364,7 @@
                     @endforeach
 
                     @error('unavailable')
-                        <p class="text-danger" role="alert">{{ $message }}</p>
+                        <p class="text-danger-emphasis" role="alert">{{ $message }}</p>
                     @enderror
                 </x-modal>
             @endif

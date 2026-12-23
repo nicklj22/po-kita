@@ -11,7 +11,8 @@
 | Fonts | Bricolage Grotesque for text, DM Mono for codes and amounts, Instrument Serif for one phrase on a public page |
 | Window | `window` with `data-bs-theme="dark"`. Once per page |
 | Arch | Products and store categories only |
-| Touch | Buttons and links at least 44 px high (`link-tap` for links). Most buyers are on a phone |
+| Touch | Buttons and links at least 44 px high (`link-tap` for links). In a `form-check` the whole row takes the tap, so give it no padding of its own. Most buyers are on a phone |
+| Error text | `invalid-feedback` or `text-danger-emphasis`. Plain `text-danger` is too dark to read in dark mode |
 | Dark mode | `data-bs-theme` on `<html>`, set by `partials/head` |
 | Icons | Bootstrap Icons (`bi bi-…`). No emoji |
 

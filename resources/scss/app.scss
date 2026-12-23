@@ -258,6 +258,39 @@ summary:focus-visible {
     display: none !important;
 }
 
+// The whole row of a checkbox takes the tap, not only its text.
+.form-check {
+    position: relative;
+    width: fit-content;
+    min-height: 2.75rem;
+    margin-bottom: 0;
+    padding-block: 0.6rem;
+}
+
+.form-check-label::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+// A small cross with 44px around it to tap.
+.btn-close,
+.modal-header .btn-close,
+.offcanvas-header .btn-close {
+    width: 1rem;
+    height: 1rem;
+    padding: 0.875rem;
+}
+
+// Room under the page for the cart bar, so it hides neither the last links nor a button that gets the focus.
+html:has(.card-bar) {
+    scroll-padding-bottom: 7rem;
+
+    body {
+        padding-bottom: 6rem;
+    }
+}
+
 // Links in lists are tapped with a thumb, so they are 44px high without looking bigger.
 .link-tap {
     display: inline-flex;
@@ -311,6 +344,7 @@ summary:focus-visible {
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
+    min-height: 2.75rem;
     font-weight: 800;
 
     img {

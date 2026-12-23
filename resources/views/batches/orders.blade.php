@@ -44,7 +44,6 @@
 
                 <x-select name="payment" :label="__('Payment')" wrapper="col-sm-6 col-lg-3">
                     <option value="">{{ __('Any payment') }}</option>
-                    {{-- No order can expire until unpaid orders get a payment deadline, so Expired would always match nothing. --}}
                     @foreach (PaymentStatus::cases() as $status)
                         <option value="{{ $status->value }}" @selected(($filters['payment'] ?? null) === $status->value)>{{ $status->label() }}</option>
                     @endforeach
@@ -94,7 +93,7 @@
                     @method('PATCH')
 
                     <div class="d-flex flex-wrap align-items-end gap-3 border rounded p-3">
-                        <div class="form-check py-2 mb-0">
+                        <div class="form-check">
                             <input
                                 type="checkbox"
                                 id="select-all"
@@ -120,8 +119,8 @@
 
                     <ul class="list-group list-group-flush">
                         @foreach ($orders as $order)
-                            <li class="list-group-item d-flex gap-2">
-                                <label class="p-2 ps-0">
+                            <li class="list-group-item d-flex gap-1">
+                                <label class="py-2 pe-4">
                                     <input type="checkbox" name="orders[]" value="{{ $order->id }}" class="form-check-input fs-6" x-model="selected">
                                     <span class="visually-hidden">{{ __('Select order :code', ['code' => $order->code]) }}</span>
                                 </label>

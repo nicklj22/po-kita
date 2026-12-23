@@ -1,7 +1,7 @@
 @props(['store'])
 
 <div class="d-flex flex-wrap align-items-center gap-2">
-    <a href="{{ route('stores.public', $store) }}" class="d-flex align-items-center gap-2 fw-bold text-decoration-none">
+    <a href="{{ route('stores.public', $store) }}" class="link-tap gap-2 text-decoration-none">
         <x-store-avatar :store="$store" />
         {{ $store->name }}
     </a>

@@ -37,6 +37,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// Bootstrap gives the focus back only to a button that opened the dialog itself, so do the same for a dialog opened by a script.
+document.addEventListener('show.bs.modal', ({ target, relatedTarget }) => {
+    if (!relatedTarget) {
+        const opener = document.querySelector(`[data-bs-target="#${target.id}"]`) ?? document.activeElement;
+
+        target.addEventListener('hidden.bs.modal', () => opener.focus(), { once: true });
+    }
+});
+
 // The Clipboard API exists only over HTTPS or on localhost, so a phone on http://192.168… selects the text and copies it the old way.
 // Resolves to whether the text was copied; if not, it stays selected for the buyer to copy by hand.
 window.copyText = async (element) => {
