@@ -33,5 +33,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- "server" wins over a real token in .env or the shell, so tests never send a message. -->
+        <server name="FONNTE_TOKEN" value=""/>
     </php>
 </phpunit>

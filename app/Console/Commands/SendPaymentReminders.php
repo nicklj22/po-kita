@@ -6,6 +6,7 @@ use App\Enums\BatchStatus;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Notifications\Channels\WhatsAppChannel;
 use App\Notifications\PaymentReminder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 #[Signature('orders:send-reminders')]
-#[Description('Email buyers whose order has a payment due')]
+#[Description('Remind buyers whose order has a payment due')]
 class SendPaymentReminders extends Command
 {
     /**
@@ -32,7 +33,7 @@ class SendPaymentReminders extends Command
 
         Order::query()
             ->active()
-            ->whereNotNull('customer_email')
+            ->unless(WhatsAppChannel::isOn(), fn (Builder $orders) => $orders->whereNotNull('customer_email'))
             ->whereIn('payment_status', [PaymentStatus::Unpaid, PaymentStatus::DpPaid])
             ->where(function (Builder $orders) {
                 foreach (self::REMIND_AFTER_DAYS as $days) {
@@ -48,7 +49,7 @@ class SendPaymentReminders extends Command
             ->with('batch.store.user')
             ->lazyById()
             ->each(function (Order $order) use (&$sent) {
-                // Added only once a day, so running the command again does not email the same buyers twice.
+                // Added only once a day, so running the command again does not remind the same buyers twice.
                 if ($order->duePayment() !== null && Cache::add('reminded:'.$order->id.':'.today()->toDateString(), true, now()->addDay())) {
                     $order->notify(new PaymentReminder);
                     $sent++;

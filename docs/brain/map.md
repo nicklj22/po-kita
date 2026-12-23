@@ -19,7 +19,8 @@
 | Placing an order, stock check | `app/Actions/PlaceOrder.php` |
 | Payment and order rules | `app/Models/Order.php`, `app/Models/Payment.php` |
 | News for the buyers of a batch | `BatchUpdateController.php`, `app/Notifications/BatchAnnouncement.php` |
-| WhatsApp messages to buyers | `app/Enums/WhatsAppMessage.php` |
+| WhatsApp messages a seller sends by hand | `app/Enums/WhatsAppMessage.php` |
+| WhatsApp messages the app sends by itself | `app/Notifications/Channels/WhatsAppChannel.php`, `toWhatsApp()` in each `BuyerNotification`. Off without `FONNTE_TOKEN` |
 | Items the seller could not get, and refunds | `Order::setUnavailable()`, `Order::refundOwed()`, `Order::markRefunded()` |
 | Reviews: who may write one, saving it, and the short name | `Order::canBeReviewed()`, `saveReview()`, `shortCustomerName()`; admins remove one in `Admin/ReviewController.php` |
 | Order history | `app/Models/OrderEvent.php`, written only through `Order::logEvent()` |
@@ -43,14 +44,14 @@
 4. **Payments** count only after the seller approves the transfer proof. Nothing the buyer sends marks an order paid.
 5. **Buyer links** are signed. The signature is checked before the order is looked up, so nobody can guess order codes. A lost link comes back only with the code and the last four WhatsApp digits, and wrong tries are limited per code.
 6. **Authorization** is on the route (`can:update,batch`), not in the view.
-7. **Emails and alerts** are sent after the transaction commits.
+7. **Emails, WhatsApp messages and alerts** are sent after the transaction commits. When one of them fails, the change stays and the others still go out.
 8. Money is a whole number of rupiah. Times are stored and shown in WIB.
 9. **Deadlines** are part of the quota query (`Order::active()`), never left to a timed job. A transfer proof waiting for the seller stops the clock.
 10. **Reviews** come only from completed orders, one per order. The seller can read them but never change or delete them, and a public page never shows the buyer's full name.
 
 ## Traps
 
-- Emails and seller alerts wait for the queue worker. `composer run dev` starts it; `php artisan serve` alone does not.
+- Emails and seller alerts wait for the queue worker. WhatsApp messages do not. `composer run dev` starts it; `php artisan serve` alone does not.
 - Loading a relation lazily throws an error outside production: add it to `with()` or `load()`.
 - After changing CSS or JS, run `npm run build`, or keep `npm run dev` running.
 - XAMPP brings MariaDB 10.4 and often an older PHP. PHP must be 8.3 or newer.

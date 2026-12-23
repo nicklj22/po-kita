@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Batch;
 use App\Models\BatchUpdate;
 use App\Notifications\BatchAnnouncement;
+use App\Notifications\Channels\WhatsAppChannel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\Notification;
 class BatchUpdateController extends Controller
 {
     /**
-     * Shows the news on the order pages of the batch and emails it to the buyers who gave an address.
+     * Shows the news on the order pages of the batch, emails it to the buyers who gave an address, and sends it
+     * on WhatsApp when a gateway is set up.
      */
     public function store(Request $request, Batch $batch): RedirectResponse
     {
@@ -21,15 +23,19 @@ class BatchUpdateController extends Controller
             attributes: ['message' => __('message')],
         ));
 
-        $orders = $batch->ordersToEmail();
+        $emails = $batch->ordersToEmail();
+        $chats = $batch->ordersToMessage();
 
         // After the response, because without a queue worker every email is sent right here, one by one.
-        defer(fn () => Notification::send($orders, new BatchAnnouncement($update)));
+        defer(function () use ($emails, $chats, $update) {
+            Notification::send($emails, new BatchAnnouncement($update));
+            Notification::send($chats, new BatchAnnouncement($update, WhatsAppChannel::class));
+        });
 
         return to_route('batches.show', $batch)->with('status', trans_choice(
             '{0} News posted on the order pages.|{1} News posted on the order pages and emailed to 1 buyer.|[2,*] News posted on the order pages and emailed to :count buyers.',
-            $orders->count(),
-        ));
+            $emails->count(),
+        ).($chats->isEmpty() ? '' : ' '.trans_choice('{1} It goes to 1 buyer on WhatsApp.|[2,*] It goes to :count buyers on WhatsApp.', $chats->count())));
     }
 
     public function destroy(Batch $batch, BatchUpdate $update): RedirectResponse

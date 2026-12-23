@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Enums\PaymentType;
+use App\Enums\WhatsAppMessage;
 use App\Models\Order;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -32,5 +33,10 @@ class PaymentReminder extends BuyerNotification
             ]))
             ->line(__('Already paid by transfer? Upload the proof on your order page so the seller can check it.'))
             ->action(__('Pay :amount', ['amount' => $amount]), $this->trackingUrl($notifiable));
+    }
+
+    public function toWhatsApp(Order $notifiable): string
+    {
+        return WhatsAppMessage::PaymentDue->textFor($notifiable);
     }
 }

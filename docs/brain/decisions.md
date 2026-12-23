@@ -2,6 +2,16 @@
 
 Newest first. Each entry: what was decided, and why.
 
+## 2026-12: automatic WhatsApp messages through Fonnte
+
+Every buyer gives a WhatsApp number, but email is optional, so many buyers heard nothing. With a Fonnte token, every buyer email is also sent on WhatsApp. Without one nothing changes. Setup and limits are in the README.
+
+- All messages of one request go out in one call, after the page is done, with or without a queue worker. The live site has none, so 100 calls would keep it busy for minutes.
+- Fonnte waits 5 to 10 seconds between two messages, because WhatsApp blocks numbers that send fast.
+- The link preview is off. To make one, Fonnte would open the buyer's private order link.
+- A failed message is logged and not sent again. After a timeout nobody knows if it was sent, and a buyer should not get it twice.
+- The messages never say "reply with your account number", as the seller's own buttons do. The answer would go to the connected number, not to the seller.
+
 ## 2026-12: reviews from real buyers
 
 The buyer of a completed order rates the seller from 1 to 5 on the order page, without an account, and can change it later. Someone who never ordered has no such page. This does not stop a seller who places an order in their own store and rates it; buyers can report that.
