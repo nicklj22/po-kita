@@ -21,7 +21,7 @@
         @endif
 
         @if ($notifications->isEmpty())
-            <x-notice icon="bell" :heading="__('No notifications yet')" :text="__('New orders, transfer proofs to check, and batches that close on their own show up here.')" />
+            <x-notice icon="bell" :heading="__('No notifications yet')" :text="__('New orders, transfer proofs to check, reviews, and batches that close on their own show up here.')" />
         @else
             <ul class="list-group list-group-flush">
                 @foreach ($notifications as $notification)

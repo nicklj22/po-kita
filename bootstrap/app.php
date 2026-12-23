@@ -51,6 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $exception->getStatusCode() !== 419 => null,
                 $request->routeIs('checkout.store') => ['order' => __('This page was open too long, so your order was not placed. Check your details, then place it again.')],
                 $request->routeIs('orders.payments.manual') => ['proof' => __('This page was open too long, so your proof was not sent. Choose the file again, then tap Send proof.')],
+                $request->routeIs('orders.review') => ['review' => __('This page was open too long, so your review was not saved. Check it, then send it again.')],
                 default => null,
             };
 

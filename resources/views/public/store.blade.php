@@ -44,6 +44,37 @@
                 @endif
             </div>
         </section>
+
+        <section class="card mt-3" aria-labelledby="reviews-heading">
+            <div class="card-body p-4 p-lg-5 row g-4">
+                <div class="col-lg-4 vstack gap-2">
+                    <h2 id="reviews-heading">{{ __('Reviews') }}</h2>
+
+                    @if ($reviews->total() > 0)
+                        <p class="d-flex align-items-baseline gap-2">
+                            <span class="h1 mb-0"><i class="bi bi-star-fill fs-3" aria-hidden="true"></i> {{ number_format($averageRating, 1, app()->getLocale() === 'id' ? ',' : '.') }}</span>
+                            {{ trans_choice('{1} of 5, from 1 review|[2,*] of 5, from :count reviews', $reviews->total()) }}
+                        </p>
+                    @endif
+                    <p class="text-body-secondary">{{ __('Only buyers with a completed order can write a review.') }}</p>
+                </div>
+
+                <div class="col-lg-8 vstack gap-3">
+                    @if ($reviews->total() === 0)
+                        <x-notice icon="star" :heading="__('No reviews yet')" :text="__('The first one shows up here once a buyer rates a completed order.')" />
+                    @else
+                        <ul class="list-group list-group-flush">
+                            @foreach ($reviews as $review)
+                                <li class="list-group-item">
+                                    <x-review :review="$review" />
+                                </li>
+                            @endforeach
+                        </ul>
+                        <x-pager :paginator="$reviews" />
+                    @endif
+                </div>
+            </div>
+        </section>
     @endif
 
     <p class="px-4 pt-3">

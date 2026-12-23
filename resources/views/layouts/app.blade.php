@@ -10,6 +10,7 @@
             ['admin.dashboard', __('Dashboard'), ['admin.dashboard'], 0],
             ['admin.sellers.index', __('Sellers'), ['admin.sellers.*'], 0],
             ['admin.reports.index', __('Reports'), ['admin.reports.*'], \App\Models\Report::query()->where('status', \App\Enums\ReportStatus::Open)->count()],
+            ['admin.reviews.index', __('Reviews'), ['admin.reviews.*'], 0],
             ['admin.logins.index', __('Login history'), ['admin.logins.*'], 0],
         ]
         : [

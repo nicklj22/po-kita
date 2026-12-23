@@ -17,7 +17,7 @@ class OrderController extends Controller
         $order->expireIfOverdue();
 
         return view('orders.show', [
-            'order' => $order->load(['batch', 'items' => fn ($items) => $items->oldest('id'), 'refunds' => fn ($refunds) => $refunds->oldest('id')]),
+            'order' => $order->load(['batch', 'review', 'items' => fn ($items) => $items->oldest('id'), 'refunds' => fn ($refunds) => $refunds->oldest('id')]),
             'payments' => $order->payments()->oldest()->oldest('id')->get(),
             'events' => $order->events()->with('user')->latest('created_at')->latest('id')->get(),
         ]);
