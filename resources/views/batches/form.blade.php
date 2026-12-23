@@ -95,7 +95,7 @@
 
         <div>
             <input type="hidden" name="allow_shipping" value="0">
-            <div class="form-check py-2 mb-0">
+            <div class="form-check">
                 <input type="checkbox" id="allow_shipping" name="allow_shipping" value="1" class="form-check-input" x-model="shipping" @checked($allowShipping)>
                 <label for="allow_shipping" class="form-check-label fw-bold ps-1">{{ __('Ship to the buyer') }}</label>
             </div>
@@ -115,7 +115,7 @@
 
         <div>
             <input type="hidden" name="allow_pickup" value="0">
-            <div class="form-check py-2 mb-0">
+            <div class="form-check">
                 <input type="checkbox" id="allow_pickup" name="allow_pickup" value="1" class="form-check-input" x-model="pickup" @checked($allowPickup)>
                 <label for="allow_pickup" class="form-check-label fw-bold ps-1">{{ __('Let the buyer pick it up') }}</label>
             </div>

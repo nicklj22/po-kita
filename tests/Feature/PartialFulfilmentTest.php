@@ -168,6 +168,11 @@ test('the dialog opens again after an error, with the numbers the seller typed',
     ($this->missing)($order, 4)->assertSee($opens, false)->assertSee('value="4"', false);
 });
 
+test('the error in the dialog keeps a red that is readable on the dark theme', function () {
+    $this->followingRedirects();
+    ($this->missing)(($this->makeOrder)(), 3, 1)->assertSee('<p class="text-danger-emphasis" role="alert">Nothing would be left in this order.', false);
+});
+
 test('items cannot change once the order is sent or no longer active', function (array $attributes) {
     $order = ($this->makeOrder)();
     $order->forceFill($attributes)->save();

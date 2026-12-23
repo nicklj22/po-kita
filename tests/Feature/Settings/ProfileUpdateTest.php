@@ -24,6 +24,15 @@ class ProfileUpdateTest extends TestCase
         $this->get(route('profile.edit'))->assertOk();
     }
 
+    public function test_the_current_settings_tab_keeps_its_mark_after_a_save(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('profile.edit'))
+            ->assertSee('aria-label="Settings" wire:ignore', false)
+            ->assertSeeInOrder(['class="nav-link active"', 'aria-current="page"', 'Profile</a>'], false);
+    }
+
     public function test_profile_information_can_be_updated(): void
     {
         $user = User::factory()->create();

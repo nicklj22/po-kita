@@ -155,7 +155,7 @@
                     </div>
 
                     <details>
-                        <summary class="py-2 fw-bold">{{ __('Show the daily amounts') }}</summary>
+                        <summary class="py-2 lh-lg fw-bold">{{ __('Show the daily amounts') }}</summary>
 
                         <div class="col-md-6">
                             <table class="table">

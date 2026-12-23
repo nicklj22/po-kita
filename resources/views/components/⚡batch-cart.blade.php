@@ -149,7 +149,7 @@ new class extends Component {
     x-on:offline.window="offline = true"
     x-on:online.window="offline = false"
     @if ($this->accepting) wire:poll.30s @elseif ($this->opensLater) wire:poll.30s="reloadOnceOpen" @endif
-    @class(['vstack gap-3', 'pb-5 mb-5' => $this->accepting && $lines->isNotEmpty()])
+    class="vstack gap-3"
 >
     {{-- A request that fails without a connection shows nothing by itself, so the buyer would keep tapping + with no result. --}}
     <template x-if="offline">

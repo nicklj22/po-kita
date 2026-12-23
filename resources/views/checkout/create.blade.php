@@ -117,7 +117,7 @@
                         <fieldset>
                             <legend class="form-label fs-6">{{ __('How do you get your order?') }}</legend>
                             @foreach ($methods as $method)
-                                <div class="form-check py-2 mb-0">
+                                <div class="form-check">
                                     <input type="radio" id="delivery-{{ $method->value }}" name="delivery_method" value="{{ $method->value }}" class="form-check-input" x-model="delivery" @checked($method === $delivery)>
                                     <label for="delivery-{{ $method->value }}" class="form-check-label ps-1">{{ $method === DeliveryMethod::Shipping ? __('Ship it to me') : __('I pick it up') }}</label>
                                 </div>
